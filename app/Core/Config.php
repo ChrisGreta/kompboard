@@ -10,7 +10,41 @@ final class Config
 
     public static function load(array $config): void
     {
-        self::$data = $config;
+        self::$data = self::normalize($config);
+    }
+
+    /**
+     * La configuration livrée nomme les identifiants « name », « user » et « pass » ;
+     * le code lit « database », « username » et « password ». On accepte les deux.
+     */
+    private static function normalize(array $config): array
+    {
+        if (!isset($config['db']) || !is_array($config['db'])) {
+            return $config;
+        }
+
+        $db = $config['db'];
+        $aliases = [
+            'database' => ['name', 'dbname'],
+            'username' => ['user', 'login'],
+            'password' => ['pass', 'passwd'],
+        ];
+
+        foreach ($aliases as $canonical => $sources) {
+            if (isset($db[$canonical]) && $db[$canonical] !== '') {
+                continue;
+            }
+            foreach ($sources as $source) {
+                if (isset($db[$source]) && $db[$source] !== '') {
+                    $db[$canonical] = $db[$source];
+                    break;
+                }
+            }
+        }
+
+        $config['db'] = $db;
+
+        return $config;
     }
 
     public static function get(?string $key = null, mixed $default = null): mixed
@@ -25,6 +59,7 @@ final class Config
             }
             $value = $value[$segment];
         }
+
         return $value;
     }
 
