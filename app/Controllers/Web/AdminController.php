@@ -6,7 +6,7 @@ namespace App\Controllers\Web;
 use App\Core\App;
 use App\Core\Config;
 use App\Core\Database;
-use App\Core\Migrations;
+use App\Core\Schema;
 use App\Core\Request;
 use App\Models\Board;
 use App\Models\Folder;
@@ -43,8 +43,8 @@ final class AdminController extends BaseController
         if ($sub === 'restore') {
             $this->restore();
         }
-        if ($sub === 'migrate') {
-            $this->migrate();
+        if ($sub === 'schema') {
+            $this->installSchema();
         }
 
         $this->render('admin/maintenance', [
@@ -52,7 +52,9 @@ final class AdminController extends BaseController
             'activeNav' => 'admin',
             'tab'       => 'maintenance',
             'backupDir' => Config::get('app.upload_dir'),
-            'migrationStatus' => Migrations::status(),
+            'schemaStatus'  => Schema::status(),
+            'schemaVersion' => Schema::version(),
+            'schemaCurrent' => Schema::fingerprint(),
         ]);
     }
 
@@ -125,24 +127,27 @@ final class AdminController extends BaseController
     // Maintenance : sauvegarde et restauration SQL
     // -----------------------------------------------------------------
 
-    private function migrate(): never
+    private function installSchema(): never
     {
         if (Request::method() !== 'POST') {
             throw new \App\Core\HttpException(405, 'Méthode non autorisée.');
         }
         $this->verifyCsrf();
         if (!Request::bool('backup_confirmed')) {
-            $this->flash('error', 'Confirmez avoir effectué une sauvegarde avant la migration.');
+            $this->flash('error', 'Confirmez avoir effectué une sauvegarde avant de mettre le schéma à jour.');
             $this->redirect('/admin/maintenance');
         }
         try {
-            $count = Migrations::runPending();
-            $this->flash('success', $count === 0 ? 'La base est déjà à jour.' : "$count migration(s) appliquée(s).");
+            $count = Schema::install();
+            $this->flash('success', $count === 0
+                ? 'Le schéma est déjà à jour.'
+                : $count . ' instruction(s) appliquée(s).');
         } catch (\Throwable $exception) {
             \App\Core\ErrorHandler::log($exception);
-            $this->flash('error', 'Migration interrompue : ' . $exception->getMessage());
+            $this->flash('error', 'Mise à jour du schéma interrompue : ' . $exception->getMessage());
         }
         $this->redirect('/admin/maintenance');
+    }
     }
 
     /** Télécharge un dump complet (structure + données). */
