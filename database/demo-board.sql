@@ -491,7 +491,7 @@ INSERT INTO board_card_labels (card_id, label_id) VALUES
 (7,2),(7,9),(7,6),
 (8,2),(8,4),(8,3),(8,10);
 
-INSERT INTO board_users (id, email, password_hash, first_name, last_name, role, active) VALUES
+INSERT IGNORE INTO board_users (id, email, password_hash, first_name, last_name, role, active) VALUES
 (1, 'direction@example.org', 'demo-hash-admin', 'Paul', 'Vasseur', 'admin', 1),
 (2, 'moussa.diallo@example.org', 'demo-hash-prof', 'Moussa', 'Diallo', 'professeur', 1),
 (3, 'helene.roche@example.org', 'demo-hash-prof', 'Hélène', 'Roche', 'professeur', 1);
