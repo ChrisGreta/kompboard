@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS board_sessions_log (
   session_date DATE NOT NULL,
   duration_h DECIMAL(4,1) NOT NULL DEFAULT 3.5,
   trainer VARCHAR(120) NULL,
-  trainer_user_id INT UNSIGNED NULL,
+  trainer_member_id INT UNSIGNED NULL,
   objectives TEXT NULL,
   notes TEXT NULL,
   KEY idx_slog_board (board_id)
@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS board_validations (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   card_id INT UNSIGNED NOT NULL,
   member_id INT UNSIGNED NOT NULL,
-  trainer_user_id INT UNSIGNED NOT NULL,
+  trainer_member_id INT UNSIGNED NOT NULL,
   verdict ENUM('satisfait','non_satisfait') NOT NULL,
   comment VARCHAR(500) NULL,
   validated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -528,7 +528,7 @@ INSERT INTO board_card_members (card_id, member_id, status, comment, remediation
 (8, 4, 'non_evalue', NULL, NULL, '2026-12-14 10:00:00', 2),
 (8, 5, 'non_evalue', NULL, NULL, '2026-12-14 10:00:00', 2);
 
-INSERT INTO board_sessions_log (id, board_id, session_date, duration_h, trainer, trainer_user_id, objectives, notes) VALUES
+INSERT INTO board_sessions_log (id, board_id, session_date, duration_h, trainer, trainer_member_id, objectives, notes) VALUES
 (1, 1, '2026-11-09', 3.5, 'M. Diallo', 2, 'Poser le cadre de la fonction, cartographier les agendas et les priorites de l equipe de direction.', 'Seance d ouverture, presentation du referentiel et du tableau de competences.'),
 (2, 1, '2026-11-16', 3.5, 'M. Diallo', 1, 'Construire un tableau de bord avec indicateurs et commentaire ecrit.', 'Travail sur tableur, donnees de demonstration.'),
 (3, 1, '2026-11-23', 3.5, 'Mme Roche', 3, 'Analyser un processus administratif et proposer une amelioration.', 'Cartographie de processus, reperage des points de blocage.'),
@@ -537,7 +537,7 @@ INSERT INTO board_sessions_log (id, board_id, session_date, duration_h, trainer,
 INSERT INTO board_session_log_competences (session_id, card_id) VALUES
 (1,1),(2,2),(2,3),(3,3),(4,1),(4,4);
 
-INSERT INTO board_validations (card_id, member_id, trainer_user_id, verdict, comment, validated_at) VALUES
+INSERT INTO board_validations (card_id, member_id, trainer_member_id, verdict, comment, validated_at) VALUES
 (1, 1, 2, 'satisfait', 'Critères tous atteints, preuve déposée le 12/12.', '2026-12-14 10:00:00'),
 (2, 1, 2, 'satisfait', 'Tableau de bord conforme, commentaire pertinent.', '2026-12-14 10:05:00'),
 (1, 3, 2, 'non_satisfait', 'Expression écrite en anglais insuffisante, à repasser.', '2026-12-14 10:10:00'),
