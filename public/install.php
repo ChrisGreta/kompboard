@@ -22,13 +22,21 @@ if (!is_file($configFile)) {
 }
 $config = require $configFile;
 $db = $config['db'] ?? [];
-$expectedPrefix = 'board_';
+// La configuration o2switch nomme les cles name / user / pass ; on accepte aussi
+// les formes database / username / password.
+$dbName = (string) ($db['name'] ?? $db['database'] ?? '');
+$dbUser = (string) ($db['user'] ?? $db['username'] ?? '');
+$dbPass = (string) ($db['pass'] ?? $db['password'] ?? '');
+$expectedPrefix = (string) ($db['prefix'] ?? 'board_');
+if ($expectedPrefix === '') {
+    $expectedPrefix = 'board_';
+}
 
 $pdo = null;
 $connectError = null;
 try {
-    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'] ?? 'localhost', (int) ($db['port'] ?? 3306), $db['database'] ?? '', $db['charset'] ?? 'utf8mb4');
-    $pdo = new PDO($dsn, (string) ($db['username'] ?? ''), (string) ($db['password'] ?? ''), [
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'] ?? 'localhost', (int) ($db['port'] ?? 3306), $dbName, $db['charset'] ?? 'utf8mb4');
+    $pdo = new PDO($dsn, $dbUser, $dbPass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
