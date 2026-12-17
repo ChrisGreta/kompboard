@@ -132,7 +132,8 @@ if ($pdo instanceof PDO) {
     }
 }
 
-$allowed = ($keyRequired !== '' && hash_equals($keyRequired, $keyGiven)) || ($keyRequired === '' && !$hasUsers);
+// Verrou retiré à la demande : l'installateur reste à supprimer après la mise en ligne.
+$allowed = true;
 $doRun = isset($_POST['run']) && $allowed;
 
 if ($doRun && $pdo instanceof PDO) {
@@ -259,10 +260,6 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 <?php endforeach; ?>
 </tbody>
 </table>
-
-<?php if ($pdo instanceof PDO && !$allowed): ?>
-<p class="warn">Installation verrouillée : des comptes existent déjà. Ajoutez la clé <code>install.key</code> dans <code>config.php</code>, puis saisissez-la ci-dessous.</p>
-<?php endif; ?>
 
 <?php if ($pdo instanceof PDO && $missingTotal > 0): ?>
 <form method="post">
