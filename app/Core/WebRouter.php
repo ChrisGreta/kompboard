@@ -7,6 +7,7 @@ use App\Controllers\Web\AdminController;
 use App\Controllers\Web\AuthController;
 use App\Controllers\Web\BoardController;
 use App\Controllers\Web\DashboardController;
+use App\Controllers\Web\FormateurController;
 use App\Controllers\Web\InstallController;
 use App\Controllers\Web\ReadOnlyBoardController;
 use App\Controllers\Web\SettingsController;
@@ -48,6 +49,10 @@ final class WebRouter
         }
         switch ($first) {
             case '':
+                $controller = FormateurController::class;
+                $action = 'show';
+                $params = [''];
+                break;
             case 'dashboard':
                 $controller = DashboardController::class;
                 $action = 'index';
@@ -101,6 +106,11 @@ final class WebRouter
                 $controller = ReadOnlyBoardController::class;
                 $action = 'show';
                 $params = [$segments[1] ?? '', $segments[2] ?? ''];
+                break;
+            case 'formateur':
+                $controller = FormateurController::class;
+                $action = 'show';
+                $params = [$segments[1] ?? ''];
                 break;
             case 'install':
                 $controller = InstallController::class;
