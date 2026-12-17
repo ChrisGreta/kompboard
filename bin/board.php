@@ -173,7 +173,7 @@ if ($command === 'demo') {
     if ($force) {
         $order = ['board_validations', 'board_session_log_competences', 'board_sessions_log',
             'board_card_members', 'board_card_labels', 'board_card_criteria', 'board_card_items',
-            'board_members', 'board_labels', 'board_cards', 'board_columns', 'board_boards',
+            'board_apprenants', 'board_labels', 'board_cards', 'board_columns', 'board_boards',
             'board_folders', 'board_users'];
         $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
         foreach ($order as $table) {
