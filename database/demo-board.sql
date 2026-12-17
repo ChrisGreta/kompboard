@@ -183,8 +183,7 @@ INSERT INTO board_columns (id, board_id, title, position, is_done) VALUES
 (4, 1, 'Acquis', 3, 1);
 
 
-INSERT INTO board_cards (id, board_id, column_id, title, description, position, card_type, competence_code, bloc_code, domain_code) VALUES;
-
+INSERT INTO board_cards (id, board_id, column_id, title, description, position, card_type, competence_code, bloc_code, domain_code) VALUES
 (1, 1, 1, 'CP01 - Organiser et suivre sur le plan opérationnel les activités de l’équipe de direction en français et en anglais', 'Competence 1 du referentiel : 4 criteres de performance, 28 savoir-faire, 13 savoirs.', 0, 'competence', 'CP01', 'BC01', 'Organisation'),
 (2, 1, 2, 'CP02 - Concevoir des outils de pilotage et présenter des informations chiffrées de gestion', 'Competence 2 du referentiel : 4 criteres de performance, 15 savoir-faire, 6 savoirs.', 1, 'competence', 'CP02', 'BC01', 'Pilotage'),
 (3, 1, 4, 'CP03 - Optimiser les processus administratifs', 'Competence 3 du referentiel : 4 criteres de performance, 16 savoir-faire, 4 savoirs.', 2, 'competence', 'CP03', 'BC01', 'Processus'),
@@ -194,8 +193,7 @@ INSERT INTO board_cards (id, board_id, column_id, title, description, position, 
 (7, 1, 1, 'CP07 - Organiser un événement', 'Competence 7 du referentiel : 3 criteres de performance, 27 savoir-faire, 10 savoirs.', 6, 'competence', 'CP07', 'BC02', 'Evenementiel'),
 (8, 1, 1, 'CP08 - Mettre en œuvre une action de communication en français et en anglais', 'Competence 8 du referentiel : 4 criteres de performance, 17 savoir-faire, 8 savoirs.', 7, 'competence', 'CP08', 'BC02', 'Communication');
 
-INSERT INTO board_card_items (id, card_id, item_type, label, position, source_ref, done_at, done_by) VALUES;
-
+INSERT INTO board_card_items (id, card_id, item_type, label, position, source_ref, done_at, done_by) VALUES
 (1, 1, 'savoir_faire', 'Utiliser les outils bureautiques et numériques collaboratifs de façon courante', 0, 'reac:RNCP38667:CP1:SF1', NULL, NULL),
 (2, 1, 'savoir_faire', 'Utiliser les outils collaboratifs de planification', 1, 'reac:RNCP38667:CP1:SF2', NULL, NULL),
 (3, 1, 'savoir_faire', 'Planifier et organiser un déplacement, une réunion ou une activité en français et en anglais', 2, 'reac:RNCP38667:CP1:SF3', NULL, NULL),
@@ -434,8 +432,7 @@ INSERT INTO board_card_items (id, card_id, item_type, label, position, source_re
 (236, 8, 'savoir', 'Connaissance des procédures internes à la structure en matière de protection des données personnelles', 6, 'reac:RNCP38667:CP8:S7', NULL, NULL),
 (237, 8, 'savoir', 'Connaissance des bases de la législation des droits d’utilisation, d’auteurs, droits à l’image', 7, 'reac:RNCP38667:CP8:S8', NULL, NULL);
 
-INSERT INTO board_card_criteria (id, card_id, label, position, checked_at, checked_by) VALUES;
-
+INSERT INTO board_card_criteria (id, card_id, label, position, checked_at, checked_by) VALUES
 (1, 1, 'Les priorités et les délais sont respectés, les imprévus sont pris en compte', 0, NULL, NULL),
 (2, 1, 'Les personnes concernées sont alertées', 1, NULL, NULL),
 (3, 1, 'Les procédures et les contraintes budgétaires sont respectées', 2, NULL, NULL),
@@ -502,7 +499,7 @@ INSERT INTO board_users (id, email, password_hash, first_name, last_name, role, 
 INSERT INTO board_members (id, board_id, first_name, last_name, email, access_token, active) VALUES
 (1, 1, 'Camille', 'Perrin', 'camille.perrin@example.org', REPEAT('c3', 32), 1),
 (2, 1, 'Yanis', 'Bouchard', 'yanis.bouchard@example.org', REPEAT('d4', 32), 1),
-(3, 1, 'Sofia', 'Nguyen', 'sofia.nguyen@example.org', REPEAT('e5', 32), 1)
+(3, 1, 'Sofia', 'Nguyen', 'sofia.nguyen@example.org', REPEAT('e5', 32), 1);
 
 
 INSERT INTO board_card_members (card_id, member_id, status, comment, remediation_date, updated_at, updated_by) VALUES
