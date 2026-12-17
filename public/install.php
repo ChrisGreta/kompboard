@@ -151,6 +151,59 @@ if ($doRun && $pdo instanceof PDO) {
         @file_put_contents($base . '/storage/schema.version', (string) count($report));
     }
 }
+
+// Démonstration pédagogique : chargée depuis le navigateur, sans terminal.
+$doDemo = isset($_POST['demo']) && $allowed;
+$demoReport = null;
+$demoErrors = [];
+if ($doDemo && $pdo instanceof PDO) {
+    $force = isset($_POST['force']);
+    try {
+        $existingBoards = (int) $pdo->query('SELECT COUNT(*) FROM `board_boards`')->fetchColumn();
+    } catch (Throwable $e) {
+        $existingBoards = 0;
+    }
+    if ($existingBoards > 0 && !$force) {
+        $demoErrors[] = 'Un tableau existe déjà : cochez « remplacer » pour recharger la démonstration.';
+    } else {
+        if ($existingBoards > 0) {
+            foreach ([
+                'board_validations', 'board_session_log_competences', 'board_sessions_log',
+                'board_card_item_checks', 'board_card_criterion_checks', 'board_card_items',
+                'board_card_criteria', 'board_card_labels', 'board_card_members',
+                'board_quiz_answer', 'board_quiz_attempt', 'board_quiz_option', 'board_quiz_question', 'board_quiz',
+                'board_cards', 'board_columns', 'board_labels', 'board_boards', 'board_folders', 'board_apprenants',
+            ] as $table) {
+                try {
+                    $pdo->exec('DELETE FROM `' . $table . '`');
+                } catch (Throwable $e) {
+                    // table absente : sans conséquence
+                }
+            }
+        }
+        $demoFile = $base . '/database/demo-board.sql';
+        if (!is_file($demoFile)) {
+            $demoErrors[] = 'Fichier database/demo-board.sql introuvable.';
+        } else {
+            foreach (statements((string) file_get_contents($demoFile)) as $statement) {
+                try {
+                    $pdo->exec($statement);
+                } catch (Throwable $e) {
+                    $demoErrors[] = $e->getMessage();
+                    break;
+                }
+            }
+        }
+        if ($demoErrors === []) {
+            $demoReport = [
+                'cartes' => (int) $pdo->query('SELECT COUNT(*) FROM `board_cards`')->fetchColumn(),
+                'apprenants' => (int) $pdo->query('SELECT COUNT(*) FROM `board_apprenants`')->fetchColumn(),
+                'criteres' => (int) $pdo->query('SELECT COUNT(*) FROM `board_card_criteria`')->fetchColumn(),
+                'comptes' => (int) $pdo->query('SELECT COUNT(*) FROM `board_users`')->fetchColumn(),
+            ];
+        }
+    }
+}
 ?>
 <!doctype html>
 <html lang="fr">
@@ -216,6 +269,25 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 </form>
 <?php elseif ($pdo instanceof PDO): ?>
     <p class="ok">Aucun objet manquant.</p>
+
+    <h2>Démonstration</h2>
+    <?php foreach ($demoErrors as $message): ?>
+        <p class="warn"><?= htmlspecialchars($message) ?></p>
+    <?php endforeach; ?>
+    <?php if ($demoReport !== null): ?>
+        <p class="ok">Démonstration chargée : <?= (int) $demoReport['cartes'] ?> cartes,
+        <?= (int) $demoReport['apprenants'] ?> apprenants, <?= (int) $demoReport['criteres'] ?> critères,
+        <?= (int) $demoReport['comptes'] ?> compte(s). Connectez-vous, puis ouvrez le tableau.</p>
+    <?php else: ?>
+        <p>Charge le tableau pédagogique de démonstration : 8 compétences, les 14 apprenants et leurs états.</p>
+        <form method="post">
+            <?php if ($keyRequired !== ''): ?>
+                <p><label>Clé d'installation<br><input type="password" name="key" autocomplete="off"></label></p>
+            <?php endif; ?>
+            <p><label><input type="checkbox" name="force" value="1"> Remplacer les données existantes</label></p>
+            <button type="submit" name="demo" value="1">Charger la démonstration</button>
+        </form>
+    <?php endif; ?>
 <?php endif; ?>
 
 <p class="note">Aucune table de suivi de version : l'état est lu dans <code>information_schema</code>, ce qui rend l'installation rejouable. Un script contenant une table hors préfixe <code>board_</code> est refusé.</p>
