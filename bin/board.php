@@ -2,10 +2,12 @@
 <?php
 declare(strict_types=1);
 
-/**
+/*
  * KompBoard — ligne de commande.
+ *
  *   php bin/board.php check
  *   php bin/board.php install
+ *   php bin/board.php demo [--force]
  *   php bin/board.php create-admin email motdepasse [prenom] [nom]
  */
 
@@ -65,21 +67,61 @@ function kb_objects(string $sql): array
     return $out;
 }
 
+/**
+ * Decoupe un fichier SQL en instructions, sans couper a l'interieur
+ * d'une chaine ni dans un commentaire.
+ */
 function kb_statements(string $sql): array
 {
-    $lines = preg_split("/\R/", $sql) ?: [];
-    $keep = [];
-    foreach ($lines as $line) {
-        $t = ltrim($line);
-        if ($t === '' || str_starts_with($t, '--')) { continue; }
-        $keep[] = $line;
+    $statements = [];
+    $current = '';
+    $length = strlen($sql);
+    $inSingle = false;
+    $inDouble = false;
+
+    for ($i = 0; $i < $length; $i++) {
+        $char = $sql[$i];
+        $next = $i + 1 < $length ? $sql[$i + 1] : '';
+
+        if (!$inSingle && !$inDouble) {
+            if ($char === '-' && $next === '-') {
+                while ($i < $length && $sql[$i] !== "\n") { $i++; }
+                $current .= "\n";
+                continue;
+            }
+            if ($char === '/' && $next === '*') {
+                $i += 2;
+                while ($i + 1 < $length && !($sql[$i] === '*' && $sql[$i + 1] === '/')) { $i++; }
+                $i++;
+                $current .= "\n";
+                continue;
+            }
+            if ($char === ';') {
+                $statement = trim($current);
+                if ($statement !== '') { $statements[] = $statement; }
+                $current = '';
+                continue;
+            }
+            if ($char === "'") { $inSingle = true; }
+            elseif ($char === '"') { $inDouble = true; }
+            $current .= $char;
+            continue;
+        }
+
+        if ($char === '\\') { $current .= $char . $next; $i++; continue; }
+        if ($inSingle && $char === "'") {
+            if ($next === "'") { $current .= "''"; $i++; continue; }
+            $inSingle = false;
+        } elseif ($inDouble && $char === '"') {
+            if ($next === '"') { $current .= '""'; $i++; continue; }
+            $inDouble = false;
+        }
+        $current .= $char;
     }
-    $out = [];
-    foreach (explode(";", implode("\n", $keep)) as $chunk) {
-        $chunk = trim($chunk);
-        if ($chunk !== '') { $out[] = $chunk; }
-    }
-    return $out;
+
+    $statement = trim($current);
+    if ($statement !== '') { $statements[] = $statement; }
+    return $statements;
 }
 
 $files = glob($base . '/schema/*.sql') ?: [];
@@ -120,21 +162,38 @@ if ($command === 'check' || $command === 'install') {
 
 if ($command === 'demo') {
     $file = $base . '/database/demo-board.sql';
-    if (!is_file($file)) {
-        fwrite(STDERR, "database/demo-board.sql introuvable\n");
-        exit(1);
+    if (!is_file($file)) { fwrite(STDERR, "database/demo-board.sql introuvable\n"); exit(1); }
+    $force = in_array('--force', array_slice($argv, 2), true);
+    $boards = (int) $pdo->query('SELECT COUNT(*) FROM board_boards')->fetchColumn();
+    if ($boards > 0 && !$force) {
+        fwrite(STDERR, 'Des donnees existent deja (' . $boards . " tableau(x)).\n");
+        fwrite(STDERR, "Relancez avec --force pour vider les tables board_ et recharger le jeu complet.\n");
+        exit(4);
+    }
+    if ($force) {
+        $order = ['board_validations', 'board_session_log_competences', 'board_sessions_log',
+            'board_card_members', 'board_card_labels', 'board_card_criteria', 'board_card_items',
+            'board_members', 'board_labels', 'board_cards', 'board_columns', 'board_boards',
+            'board_folders', 'board_users'];
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($order as $table) {
+            $exists = (int) $pdo->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $table . "'")->fetchColumn();
+            if ($exists === 1) { $pdo->exec('DELETE FROM `' . $table . '`'); }
+        }
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        echo "Tables board_ videes.\n";
     }
     $count = 0;
     foreach (kb_statements((string) file_get_contents($file)) as $statement) {
-        try {
-            $pdo->exec($statement);
-            $count++;
-        } catch (Throwable $e) {
+        try { $pdo->exec($statement); $count++; }
+        catch (Throwable $e) {
             fwrite(STDERR, 'Echec du jeu de demonstration : ' . $e->getMessage() . "\n");
+            fwrite(STDERR, 'Instruction : ' . substr($statement, 0, 160) . "\n");
             exit(3);
         }
     }
     echo 'Jeu de demonstration charge : ' . $count . " instruction(s).\n";
+    echo "Comptes de demonstration : admin@kompboard.test et deux professeurs (mot de passe demo).\n";
     exit(0);
 }
 
@@ -148,11 +207,11 @@ if ($command === 'create-admin') {
         exit(1);
     }
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $stmt = $pdo->prepare('INSERT INTO board_users (email, password_hash, first_name, last_name, role, active) VALUES (?, ?, ?, ?, ?, 1)');
-    $stmt->execute([$email, $hash, $firstName, $lastName, 'admin']);
-    echo "Compte administrateur cree : " . $email . "\n";
+    $stmt = $pdo->prepare('INSERT INTO board_users (email, password_hash, first_name, last_name, role, active) VALUES (?, ?, ?, ?, \'admin\', 1)');
+    $stmt->execute([$email, $hash, $firstName, $lastName]);
+    echo 'Compte administrateur cree : ' . $email . "\n";
     exit(0);
 }
 
-fwrite(STDERR, "Commandes : check, install, create-admin\n");
+fwrite(STDERR, "Commandes : check, install, demo [--force], create-admin\n");
 exit(1);
