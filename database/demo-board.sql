@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS board_users (
   UNIQUE KEY uq_user_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS board_members (
+CREATE TABLE IF NOT EXISTS board_apprenants (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   board_id INT UNSIGNED NOT NULL,
   first_name VARCHAR(80) NOT NULL,
@@ -496,7 +496,7 @@ INSERT INTO board_users (id, email, password_hash, first_name, last_name, role, 
 (2, 'moussa.diallo@example.org', 'demo-hash-prof', 'Moussa', 'Diallo', 'professeur', 1),
 (3, 'helene.roche@example.org', 'demo-hash-prof', 'Hélène', 'Roche', 'professeur', 1);
 
-INSERT INTO board_members (id, board_id, first_name, last_name, email, access_token, active) VALUES
+INSERT INTO board_apprenants (id, board_id, first_name, last_name, email, access_token, active) VALUES
 (1, 1, 'Camille', 'Perrin', 'camille.perrin@example.org', REPEAT('c3', 32), 1),
 (2, 1, 'Yanis', 'Bouchard', 'yanis.bouchard@example.org', REPEAT('d4', 32), 1),
 (3, 1, 'Sofia', 'Nguyen', 'sofia.nguyen@example.org', REPEAT('e5', 32), 1);
