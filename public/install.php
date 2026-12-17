@@ -324,7 +324,7 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
         <p><label>Email<br><input type="email" name="email" value="direction@example.org"></label></p>
         <p><label>Prénom<br><input type="text" name="first_name" value="Paul"></label></p>
         <p><label>Nom<br><input type="text" name="last_name" value="Vasseur"></label></p>
-        <p><label>Mot de passe<br><input type="text" name="password" value="demo"></label></p>
+        <p><label>Mot de passe<br><input type="text" name="password" value="demo123"></label></p>
         <button type="submit" name="account" value="1">Créer ou réinitialiser</button>
     </form>
 
