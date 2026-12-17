@@ -234,7 +234,7 @@ if ($doDemo && $pdo instanceof PDO) {
             // Les comptes de démonstration reçoivent un vrai mot de passe : « demo ».
             try {
                 $stmt = $pdo->prepare("UPDATE board_users SET password_hash = :hash WHERE email LIKE '%@example.org'");
-                $stmt->execute(['hash' => password_hash('demo', PASSWORD_DEFAULT)]);
+                $stmt->execute(['hash' => password_hash('demo123', PASSWORD_DEFAULT)]);
             } catch (Throwable $e) {
                 $demoErrors[] = 'Comptes de démonstration non mis à jour : ' . $e->getMessage();
             }
