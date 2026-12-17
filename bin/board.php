@@ -118,6 +118,26 @@ if ($command === 'check' || $command === 'install') {
     exit(0);
 }
 
+if ($command === 'demo') {
+    $file = $base . '/database/demo-board.sql';
+    if (!is_file($file)) {
+        fwrite(STDERR, "database/demo-board.sql introuvable\n");
+        exit(1);
+    }
+    $count = 0;
+    foreach (kb_statements((string) file_get_contents($file)) as $statement) {
+        try {
+            $pdo->exec($statement);
+            $count++;
+        } catch (Throwable $e) {
+            fwrite(STDERR, 'Echec du jeu de demonstration : ' . $e->getMessage() . "\n");
+            exit(3);
+        }
+    }
+    echo 'Jeu de demonstration charge : ' . $count . " instruction(s).\n";
+    exit(0);
+}
+
 if ($command === 'create-admin') {
     $email = $argv[2] ?? '';
     $password = $argv[3] ?? '';
