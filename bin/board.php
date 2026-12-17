@@ -14,12 +14,15 @@ $configFile = $base . '/config/config.php';
 if (!is_file($configFile)) { fwrite(STDERR, "config/config.php introuvable\n"); exit(1); }
 $config = require $configFile;
 $db = $config['db'] ?? [];
+$dbName = (string) ($db['name'] ?? $db['database'] ?? '');
+$dbUser = (string) ($db['user'] ?? $db['username'] ?? '');
+$dbPass = (string) ($db['pass'] ?? $db['password'] ?? '');
 
 try {
     $pdo = new PDO(
-        sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'] ?? 'localhost', (int) ($db['port'] ?? 3306), $db['database'] ?? '', $db['charset'] ?? 'utf8mb4'),
-        (string) ($db['username'] ?? ''),
-        (string) ($db['password'] ?? ''),
+        sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $db['host'] ?? 'localhost', (int) ($db['port'] ?? 3306), $dbName, $db['charset'] ?? 'utf8mb4'),
+        $dbUser,
+        $dbPass,
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
     );
 } catch (Throwable $e) {
