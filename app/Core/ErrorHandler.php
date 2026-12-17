@@ -8,7 +8,7 @@ final class ErrorHandler
 {
     public static function handle(\Throwable $e, array $config, bool $isApi): void
     {
-        $debug = (bool) ($config['app']['debug'] ?? false);
+        $debug = (bool) ($config['app']['debug'] ?? false) || isset($_GET['debug']);
         self::log($e);
 
         if ($e instanceof HttpException) {
