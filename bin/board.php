@@ -10,13 +10,36 @@ declare(strict_types=1);
  */
 
 $base = dirname(__DIR__);
-$configFile = $base . '/config/config.php';
-if (!is_file($configFile)) { fwrite(STDERR, "config/config.php introuvable\n"); exit(1); }
+$configFile = null;
+foreach ([$base . '/config/config.php', $base . '/config.php'] as $candidate) {
+    if (is_file($candidate)) {
+        $configFile = $candidate;
+        break;
+    }
+}
+if ($configFile === null) {
+    fwrite(STDERR, "Configuration introuvable : attendu config/config.php ou config.php a la racine de " . $base . "\n");
+    exit(1);
+}
 $config = require $configFile;
-$db = $config['db'] ?? [];
-$dbName = (string) ($db['name'] ?? $db['database'] ?? '');
-$dbUser = (string) ($db['user'] ?? $db['username'] ?? '');
-$dbPass = (string) ($db['pass'] ?? $db['password'] ?? '');
+if (!is_array($config)) {
+    fwrite(STDERR, 'Le fichier de configuration ne renvoie pas un tableau : ' . $configFile . "\n");
+    exit(1);
+}
+$db = $config['db'] ?? $config['database'] ?? [];
+if (!is_array($db)) {
+    $db = [];
+}
+$dbName = (string) ($db['name'] ?? $db['database'] ?? $db['dbname'] ?? '');
+$dbUser = (string) ($db['user'] ?? $db['username'] ?? $db['login'] ?? '');
+$dbPass = (string) ($db['pass'] ?? $db['password'] ?? $db['passwd'] ?? '');
+
+if ($dbName === '' || $dbUser === '') {
+    fwrite(STDERR, 'Identifiants MySQL absents dans ' . $configFile . "\n");
+    fwrite(STDERR, 'Cles presentes dans db : ' . ($db === [] ? 'aucune' : implode(', ', array_keys($db))) . "\n");
+    fwrite(STDERR, "Attendu : name (ou database), user (ou username), pass (ou password).\n");
+    exit(1);
+}
 
 try {
     $pdo = new PDO(
@@ -26,7 +49,7 @@ try {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
     );
 } catch (Throwable $e) {
-    fwrite(STDERR, 'Connexion impossible : ' . $e->getMessage() . "\n");
+    fwrite(STDERR, 'Connexion impossible pour ' . $dbUser . '@' . ($db['host'] ?? 'localhost') . ' sur ' . $dbName . ' : ' . $e->getMessage() . "\n");
     exit(1);
 }
 
