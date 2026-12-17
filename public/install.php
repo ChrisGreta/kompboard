@@ -134,6 +134,41 @@ if ($pdo instanceof PDO) {
 
 // Verrou retiré à la demande : l'installateur reste à supprimer après la mise en ligne.
 $allowed = true;
+
+// Creation ou reinitialisation d'un compte administrateur, depuis le navigateur.
+$accountReport = null;
+$accountErrors = [];
+if (isset($_POST['account']) && $pdo instanceof PDO) {
+    $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
+    $pass = (string) ($_POST['password'] ?? '');
+    $firstName = trim((string) ($_POST['first_name'] ?? 'Admin'));
+    $lastName = trim((string) ($_POST['last_name'] ?? 'KompBoard'));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $accountErrors[] = 'Adresse email invalide.';
+    }
+    if (mb_strlen($pass) < 6) {
+        $accountErrors[] = 'Mot de passe trop court (6 caracteres minimum).';
+    }
+    if ($accountErrors === []) {
+        try {
+            $hash = password_hash($pass, PASSWORD_DEFAULT);
+            $stmt = $pdo->prepare('SELECT id FROM board_users WHERE email = :email');
+            $stmt->execute(['email' => $email]);
+            $existing = $stmt->fetchColumn();
+            if ($existing === false) {
+                $stmt = $pdo->prepare('INSERT INTO board_users (email, password_hash, first_name, last_name, role, active) VALUES (:email, :hash, :f, :l, :role, 1)');
+                $stmt->execute(['email' => $email, 'hash' => $hash, 'f' => $firstName, 'l' => $lastName, 'role' => 'admin']);
+                $accountReport = 'Compte cree : ' . $email;
+            } else {
+                $stmt = $pdo->prepare('UPDATE board_users SET password_hash = :hash, role = :role, active = 1 WHERE id = :id');
+                $stmt->execute(['hash' => $hash, 'role' => 'admin', 'id' => $existing]);
+                $accountReport = 'Mot de passe reinitialise : ' . $email;
+            }
+        } catch (Throwable $e) {
+            $accountErrors[] = $e->getMessage();
+        }
+    }
+}
 $doRun = isset($_POST['run']) && $allowed;
 
 if ($doRun && $pdo instanceof PDO) {
@@ -277,6 +312,21 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 </form>
 <?php elseif ($pdo instanceof PDO): ?>
     <p class="ok">Aucun objet manquant.</p>
+
+    <h2>Compte administrateur</h2>
+    <?php foreach ($accountErrors as $message): ?>
+        <p class="warn"><?= htmlspecialchars($message) ?></p>
+    <?php endforeach; ?>
+    <?php if ($accountReport !== null): ?>
+        <p class="ok"><?= htmlspecialchars($accountReport) ?> — vous pouvez vous connecter.</p>
+    <?php endif; ?>
+    <form method="post">
+        <p><label>Email<br><input type="email" name="email" value="direction@example.org"></label></p>
+        <p><label>Prénom<br><input type="text" name="first_name" value="Paul"></label></p>
+        <p><label>Nom<br><input type="text" name="last_name" value="Vasseur"></label></p>
+        <p><label>Mot de passe<br><input type="text" name="password" value="demo"></label></p>
+        <button type="submit" name="account" value="1">Créer ou réinitialiser</button>
+    </form>
 
     <h2>Démonstration</h2>
     <?php foreach ($demoErrors as $message): ?>
