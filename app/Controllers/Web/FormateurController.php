@@ -1,0 +1,139 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers\Web;
+
+use App\Core\Response;
+use App\Core\Session;
+use App\Models\Pedagogie;
+
+/** Tableau formateur : une ligne par controle, etat majoritaire et detail par apprenant. */
+final class FormateurController extends BaseController
+{
+    /** Severite croissante : sert a departager deux etats aussi frequents. */
+    private const SEVERITY = [
+        'satisfait' => 3, 'fait' => 3, 'partiel' => 2,
+        'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
+    ];
+
+    public function show(string $boardId = ''): never
+    {
+        if ((int) Session::get('user_id', 0) <= 0) {
+            Response::redirect('/login');
+        }
+
+        $id = $boardId !== '' ? (int) $boardId : (int) (Pedagogie::firstBoardId() ?? 0);
+        $board = $id > 0 ? Pedagogie::board($id) : null;
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null]);
+        }
+
+        $members = Pedagogie::members($id);
+        $blocks = [
+            $this->block(
+                'criteres',
+                'Critères d’évaluation',
+                Pedagogie::criteria($id),
+                Pedagogie::criterionStates($id),
+                $members,
+                ['satisfait', 'partiel', 'non_satisfait', 'non_applicable']
+            ),
+            $this->block(
+                'savoir-faire',
+                'Savoir-faire',
+                Pedagogie::items($id, 'savoir_faire'),
+                Pedagogie::itemStates($id),
+                $members,
+                ['fait', 'non_fait', 'non_applicable']
+            ),
+            $this->block(
+                'savoirs',
+                'Savoirs',
+                Pedagogie::items($id, 'savoir'),
+                Pedagogie::itemStates($id),
+                $members,
+                ['fait', 'non_fait', 'non_applicable']
+            ),
+        ];
+
+        Response::view('formateur/show', [
+            'layout'  => null,
+            'board'   => $board,
+            'members' => $members,
+            'blocks'  => $blocks,
+        ]);
+    }
+
+    private function block(string $key, string $title, array $rows, array $states, array $members, array $order): array
+    {
+        $groups = [];
+        foreach ($rows as $row) {
+            $label = trim((string) $row['label']);
+            $groupKey = (string) ($row['competence_code'] ?? '') . ' · ' . (string) ($row['card_title'] ?? '');
+            $total = count($members);
+            $counts = [];
+            $detail = [];
+            foreach ($members as $member) {
+                $state = $states[(int) $row['id']][(int) $member['id']] ?? null;
+                if ($state === null) {
+                    continue;
+                }
+                $counts[$state] = ($counts[$state] ?? 0) + 1;
+                $detail[] = [
+                    'name'  => trim((string) $member['first_name'] . ' ' . (string) $member['last_name']),
+                    'state' => $state,
+                ];
+            }
+            $majority = $this->majority($counts, $order);
+            $groups[$groupKey][] = [
+                'label'    => $label,
+                'counts'   => $counts,
+                'total'    => $total,
+                'majority' => $majority,
+                'reach'    => $counts[$majority ?? ''] ?? 0,
+                'detail'   => $detail,
+            ];
+        }
+
+        $evaluated = 0;
+        $closed = 0;
+        foreach ($groups as $group) {
+            foreach ($group as $line) {
+                if ($line['majority'] !== null) {
+                    $evaluated++;
+                    if (in_array($line['majority'], ['satisfait', 'fait'], true)) {
+                        $closed++;
+                    }
+                }
+            }
+        }
+
+        return [
+            'key'       => $key,
+            'title'     => $title,
+            'groups'    => $groups,
+            'lines'     => $evaluated,
+            'closed'    => $closed,
+        ];
+    }
+
+    private function majority(array $counts, array $order): ?string
+    {
+        if ($counts === []) {
+            return null;
+        }
+        $best = null;
+        $bestCount = -1;
+        $bestSeverity = -1;
+        foreach ($order as $state) {
+            $count = $counts[$state] ?? 0;
+            $severity = self::SEVERITY[$state] ?? 0;
+            if ($count > $bestCount || ($count === $bestCount && $severity < $bestSeverity)) {
+                $best = $state;
+                $bestCount = $count;
+                $bestSeverity = $severity;
+            }
+        }
+        return $best;
+    }
+}
