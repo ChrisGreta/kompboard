@@ -163,6 +163,11 @@ if (isset($_POST['account']) && $pdo instanceof PDO) {
                 $stmt = $pdo->prepare('UPDATE board_users SET password_hash = :hash, role = :role, active = 1 WHERE id = :id');
                 $stmt->execute(['hash' => $hash, 'role' => 'admin', 'id' => $existing]);
                 $accountReport = 'Mot de passe reinitialise : ' . $email;
+                try {
+                    $pdo->exec('DELETE FROM board_login_attempts');
+                } catch (Throwable $e) {
+                    // table absente : sans consequence
+                }
             }
         } catch (Throwable $e) {
             $accountErrors[] = $e->getMessage();
@@ -312,6 +317,31 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 </form>
 <?php elseif ($pdo instanceof PDO): ?>
     <p class="ok">Aucun objet manquant.</p>
+
+    <h2>Diagnostic de connexion</h2>
+    <?php
+    $diag = [];
+    try {
+        $diag['comptes'] = (int) $pdo->query('SELECT COUNT(*) FROM board_users')->fetchColumn();
+        $row = $pdo->query("SELECT email, password_hash, role, active FROM board_users WHERE email = 'direction@example.org'")->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            $diag['compte'] = 'direction@example.org absent';
+        } else {
+            $hash = (string) $row['password_hash'];
+            $diag['compte'] = $row['email'] . ' · role ' . $row['role'] . ' · actif ' . $row['active']
+                . ' · hash ' . substr($hash, 0, 7) . '…'
+                . ' · demo123 ' . (password_verify('demo123', $hash) ? 'OK' : 'refuse')
+                . ' · demo ' . (password_verify('demo', $hash) ? 'OK' : 'refuse');
+        }
+        $diag['tentatives'] = (int) $pdo->query('SELECT COUNT(*) FROM board_login_attempts')->fetchColumn();
+        $diag['echecs_recents'] = (int) $pdo->query('SELECT COUNT(*) FROM board_login_attempts WHERE success = 0 AND created_at > (NOW() - INTERVAL 10 MINUTE)')->fetchColumn();
+    } catch (Throwable $e) {
+        $diag['erreur'] = $e->getMessage();
+    }
+    ?>
+    <?php foreach ($diag as $k => $v): ?>
+        <p><code><?= htmlspecialchars((string) $k) ?></code> : <?= htmlspecialchars((string) $v) ?></p>
+    <?php endforeach; ?>
 
     <h2>Compte administrateur</h2>
     <?php foreach ($accountErrors as $message): ?>
