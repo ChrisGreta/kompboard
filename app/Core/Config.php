@@ -19,6 +19,20 @@ final class Config
      */
     private static function normalize(array $config): array
     {
+        // L'adresse de base suit le dossier reellement servi : le projet peut etre
+        // deploye sous /kompboard alors que la configuration vient de /kanban.
+        $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+        if ($script !== '') {
+            $dir = str_replace('\\', '/', dirname($script));
+            if ($dir === '.' || $dir === '/') {
+                $dir = '';
+            }
+            if (!isset($config['app']) || !is_array($config['app'])) {
+                $config['app'] = [];
+            }
+            $config['app']['base_url'] = $dir;
+        }
+
         if (!isset($config['db']) || !is_array($config['db'])) {
             return $config;
         }
