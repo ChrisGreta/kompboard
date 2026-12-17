@@ -43,3 +43,16 @@ CREATE TABLE IF NOT EXISTS board_card_members (
   PRIMARY KEY (card_id, member_id),
   KEY idx_cm_member (member_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Tentatives de connexion : limitation de debit (anti force brute).
+CREATE TABLE IF NOT EXISTS board_login_attempts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scope VARCHAR(40) NOT NULL,
+  attempt_key VARCHAR(190) NOT NULL,
+  ip VARCHAR(45) NOT NULL DEFAULT '',
+  user_agent VARCHAR(255) NULL,
+  success TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  KEY idx_attempt_lookup (scope, attempt_key, ip, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
