@@ -260,6 +260,10 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 </tbody>
 </table>
 
+<?php if ($pdo instanceof PDO && !$allowed): ?>
+<p class="warn">Installation verrouillée : des comptes existent déjà. Ajoutez la clé <code>install.key</code> dans <code>config.php</code>, puis saisissez-la ci-dessous.</p>
+<?php endif; ?>
+
 <?php if ($pdo instanceof PDO && $missingTotal > 0): ?>
 <form method="post">
     <?php if ($keyRequired !== ''): ?>
