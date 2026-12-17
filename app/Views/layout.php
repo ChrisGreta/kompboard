@@ -188,5 +188,13 @@ $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('
 <?php if (!empty($pageScripts)): foreach ($pageScripts as $script): ?>
 <script src="<?= asset('js/' . $script) ?>" type="module"></script>
 <?php endforeach; endif; ?>
+<?php $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt')); $kbStamp = (int) @filemtime(BASE_PATH . '/version.txt'); ?>
+<footer class="app-footer" style="padding:16px 24px 22px;text-align:center;font-size:12px;color:#6B7280">
+    <span>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></span>
+    <?php if ($kbStamp > 0): ?>
+        <span> · fichiers du <?= e(date('d/m/Y H:i', $kbStamp)) ?></span>
+    <?php endif; ?>
+</footer>
+
 </body>
 </html>
