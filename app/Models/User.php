@@ -9,14 +9,14 @@ use App\Core\HttpException;
 use App\Core\Session;
 
 /**
- * Compte de l'équipe pédagogique (table board_users).
- * Rôles : admin (direction) et professeur.
+ * Compte de l'Ã©quipe pÃ©dagogique (table board_users).
+ * RÃ´les : admin (direction) et professeur.
  */
 final class User
 {
     public const ROLE_ADMIN = 'admin';
     public const ROLE_PROFESSEUR = 'professeur';
-    /** Alias hérités du kanban, pour ne rien casser. */
+    /** Alias hÃ©ritÃ©s du kanban, pour ne rien casser. */
     public const ROLE_CONTRIBUTOR = 'professeur';
     public const ROLE_JUNIOR = 'professeur';
 
@@ -25,7 +25,7 @@ final class User
 
     private static function table(): string
     {
-        return `` . Config::get('db.prefix', 'board_') . 'users`';
+        return (string) Config::get('db.prefix', 'board_') . 'users';
     }
 
     public static function isBoundToBoard(string $role): bool
@@ -71,7 +71,7 @@ final class User
     {
         $user = self::requireLogin();
         if ($user['role'] !== self::ROLE_ADMIN) {
-            throw new HttpException(403, 'Accès réservé à l\'administration.');
+            throw new HttpException(403, 'AccÃ¨s rÃ©servÃ© Ã  l\'administration.');
         }
         return $user;
     }
@@ -114,7 +114,7 @@ final class User
             throw new \InvalidArgumentException('Un email est requis pour un compte.');
         }
         if (self::byEmail($email) !== null) {
-            throw new \InvalidArgumentException('Cet email est déjà utilisé.');
+            throw new \InvalidArgumentException('Cet email est dÃ©jÃ  utilisÃ©.');
         }
         $parts = preg_split('/\s+/u', $name, 2) ?: [''];
         $first = $parts[0] !== '' ? $parts[0] : $email;
@@ -147,7 +147,7 @@ final class User
         try {
             Database::fetchAll('UPDATE ' . self::table() . ' SET last_login_at = NOW() WHERE id = :id', ['id' => $id]);
         } catch (\Throwable $e) {
-            // colonne absente : sans conséquence
+            // colonne absente : sans consÃ©quence
         }
     }
 
@@ -187,7 +187,7 @@ final class User
 
     public static function setTheme(int $id, string $theme): void
     {
-        // pas de préférence de thème dans board_users
+        // pas de prÃ©fÃ©rence de thÃ¨me dans board_users
     }
 
     public static function remove(int $id): int
