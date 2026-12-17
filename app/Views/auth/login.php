@@ -66,7 +66,7 @@
                 <span class="auth__mark auth__mark--sm" aria-hidden="true">K</span>
                 <div>
                     <h1>Connexion</h1>
-                    <p class="auth__sub">Accédez à vos tableaux Kanban.</p>
+                    <p class="auth__sub">Accédez à vos tableaux pédagogiques.</p>
                 </div>
             </header>
 
@@ -123,5 +123,8 @@
         </div>
     </div>
 </section>
+<footer style="text-align:center;font-size:12px;color:#6B7280;padding:18px 0 26px">
+    KompBoard <?= e(trim((string) @file_get_contents(BASE_PATH . '/version.txt'))) ?>
+</footer>
 </body>
 </html>
