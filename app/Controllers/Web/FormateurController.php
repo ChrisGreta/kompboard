@@ -22,46 +22,54 @@ final class FormateurController extends BaseController
             Response::redirect('/login');
         }
 
-        $id = $boardId !== '' ? (int) $boardId : (int) (Pedagogie::firstBoardId() ?? 0);
-        $board = $id > 0 ? Pedagogie::board($id) : null;
-        if ($board === null) {
-            Response::view('formateur/vide', ['layout' => null]);
+        try {
+            $id = $boardId !== '' ? (int) $boardId : (int) (Pedagogie::firstBoardId() ?? 0);
+            $board = $id > 0 ? Pedagogie::board($id) : null;
+            if ($board === null) {
+                Response::view('formateur/vide', ['layout' => null]);
+            }
+
+            $members = Pedagogie::members($id);
+            $blocks = [
+                $this->block(
+                    'criteres',
+                    'Critères d’évaluation',
+                    Pedagogie::criteria($id),
+                    Pedagogie::criterionStates($id),
+                    $members,
+                    ['satisfait', 'partiel', 'non_satisfait', 'non_applicable']
+                ),
+                $this->block(
+                    'savoir-faire',
+                    'Savoir-faire',
+                    Pedagogie::items($id, 'savoir_faire'),
+                    Pedagogie::itemStates($id),
+                    $members,
+                    ['fait', 'non_fait', 'non_applicable']
+                ),
+                $this->block(
+                    'savoirs',
+                    'Savoirs',
+                    Pedagogie::items($id, 'savoir'),
+                    Pedagogie::itemStates($id),
+                    $members,
+                    ['fait', 'non_fait', 'non_applicable']
+                ),
+            ];
+
+            Response::view('formateur/show', [
+                'layout'  => null,
+                'board'   => $board,
+                'members' => $members,
+                'blocks'  => $blocks,
+            ]);
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            Response::view('formateur/vide', [
+                'layout'  => null,
+                'message' => 'Le tableau ne peut pas etre charge : le schema est probablement incomplet. Ouvrez l installateur, appliquez les scripts manquants, puis rechargez cette page.',
+            ]);
         }
-
-        $members = Pedagogie::members($id);
-        $blocks = [
-            $this->block(
-                'criteres',
-                'Critères d’évaluation',
-                Pedagogie::criteria($id),
-                Pedagogie::criterionStates($id),
-                $members,
-                ['satisfait', 'partiel', 'non_satisfait', 'non_applicable']
-            ),
-            $this->block(
-                'savoir-faire',
-                'Savoir-faire',
-                Pedagogie::items($id, 'savoir_faire'),
-                Pedagogie::itemStates($id),
-                $members,
-                ['fait', 'non_fait', 'non_applicable']
-            ),
-            $this->block(
-                'savoirs',
-                'Savoirs',
-                Pedagogie::items($id, 'savoir'),
-                Pedagogie::itemStates($id),
-                $members,
-                ['fait', 'non_fait', 'non_applicable']
-            ),
-        ];
-
-        Response::view('formateur/show', [
-            'layout'  => null,
-            'board'   => $board,
-            'members' => $members,
-            'blocks'  => $blocks,
-        ]);
     }
 
     private function block(string $key, string $title, array $rows, array $states, array $members, array $order): array
