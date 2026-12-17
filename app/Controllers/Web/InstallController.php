@@ -106,14 +106,15 @@ final class InstallController extends BaseController
             $errors[] = 'Copiez config/config.example.php vers config/config.php, puis renseignez vos identifiants MySQL o2switch.';
         }
 
-        $prefixOk = (string) Config::get('db.prefix', '') === '';
+        $prefix = (string) Config::get('db.prefix', '');
+        $prefixOk = $prefix === 'board_';
         $rows[] = [
             'label' => 'Préfixe des tables',
-            'value' => $prefixOk ? 'aucun' : 'non pris en charge par l’installateur',
+            'value' => $prefix === '' ? 'vide' : $prefix,
             'ok' => $prefixOk,
         ];
         if (!$prefixOk) {
-            $errors[] = 'Laissez db.prefix vide pour installer le schéma fourni.';
+            $errors[] = "Renseignez db.prefix = 'board_' : le schéma fourni crée des tables board_*.";
         }
 
         $appKey = (string) Config::get('security.app_key', '');
