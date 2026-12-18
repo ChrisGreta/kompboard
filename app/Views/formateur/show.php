@@ -93,8 +93,17 @@ form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
 .voltable button{background:#F3F4F6;color:#374151;padding:5px 9px;font-size:11.5px}
 .tag-manual{font-size:10px;color:#8A6D00;background:#FEF7E0;border-radius:999px;padding:1px 6px;margin-left:5px}
 @media(max-width:680px){.volbar{margin:10px 14px 0}}
-.bhead__bar{height:10px;border-radius:999px;background:#E5E7EB;overflow:hidden;margin:0 0 8px}
-.bhead__bar span{display:block;height:100%;background:#4904FD;border-radius:999px}
+.bhead__bar{display:flex;height:10px;border-radius:999px;background:#E5E7EB;overflow:hidden;margin:0 0 8px}
+.bhead__bar span{display:block;height:100%}
+.bhead__bar .g{background:#16A34A}
+.bhead__bar .a{background:#F2B01E}
+.bhead__bar .r{background:#DC2626}
+.bhead__bar .b{background:#E5E7EB}
+.dlg{width:min(560px,94vw);border:0;border-radius:16px;padding:0;box-shadow:0 24px 60px rgba(15,23,42,.28)}
+.dlg::backdrop{background:rgba(15,23,42,.45)}
+.dlg__h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #E5E7EB}
+.dlg__h strong{font-size:15px;color:#1B3A4B}
+.dlg__b{padding:12px 16px 16px}
 .bhead__row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bhead__sum{margin:0;font-size:12.5px;color:#475569;flex:1 1 220px;min-width:0}
 .bhead__sum b{color:#1B3A4B}
@@ -125,8 +134,17 @@ form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
     $kbChecks = (int) $totals['criteria'] + (int) $totals['savoir_faire'] + (int) $totals['savoirs'];
     $kbOk = (int) $totals['green'] + (int) $totals['savoir_faire_green'] + (int) $totals['savoirs_green'];
     $kbPct = $kbChecks > 0 ? (int) round(100 * $kbOk / max(1, $kbChecks)) : 0;
+    $kbRed = (int) ($totals['red'] ?? 0);
+    $kbAmber = (int) ($totals['amber'] ?? 0);
+    $kbEmpty = max(0, $kbChecks - $kbOk - $kbRed - $kbAmber);
+    $kbBase = max(1, $kbChecks);
     ?>
-    <div class="bhead__bar" title="<?= $kbOk ?> validations sur <?= $kbChecks ?>"><span style="width:<?= $kbPct ?>%"></span></div>
+    <div class="bhead__bar" title="<?= $kbOk ?> validés, <?= $kbAmber ?> en cours, <?= $kbRed ?> à revoir, <?= $kbEmpty ?> non évalués sur <?= $kbChecks ?>">
+        <?php foreach ([['g', $kbOk], ['a', $kbAmber], ['r', $kbRed], ['b', $kbEmpty]] as [$kbCls, $kbN]): ?>
+            <?php $kbW = round(100 * (int) $kbN / $kbBase, 2); if ($kbW <= 0) { continue; } ?>
+            <span class="<?= $kbCls ?>" style="width:<?= $kbW ?>%"></span>
+        <?php endforeach; ?>
+    </div>
     <div class="bhead__row">
         <p class="bhead__sum"><b><?= $kbPct ?> %</b> · <?= (int) $totals['cards'] ?> compétences · <?= (int) $totals['green'] ?>/<?= (int) $totals['criteria'] ?> critères · <?= (int) $totals['savoir_faire_green'] ?>/<?= (int) $totals['savoir_faire'] ?> savoir-faire · <?= (int) $totals['savoirs_green'] ?>/<?= (int) $totals['savoirs'] ?> savoirs</p>
         <div class="menus">
@@ -143,6 +161,7 @@ form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
             <details class="menu">
                 <summary>Gérer</summary>
                 <div class="menu__b">
+                    <a href="#kb-volumes" data-dialog="kb-volumes">Horaires</a>
                     <a href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>">Dossier auditeur</a>
                     <a href="<?= url('/formateur/' . (int) $board['id'] . '/livret') ?>">Livret ECF</a>
                     <a href="<?= url('/formateur/' . (int) $board['id'] . '/etiquettes') ?>">Étiquettes</a>
@@ -164,7 +183,10 @@ $volLabel = $vol['total'] !== null
     ? rtrim(rtrim(number_format((float) $vol['total'], 1, ',', ' '), '0'), ',') . ' h'
     : 'non défini';
 ?>
-<section class="volbar">
+<dialog id="kb-volumes" class="dlg">
+    <form method="dialog" class="dlg__h"><strong>Horaires de la session</strong><button class="ghost small">Fermer</button></form>
+    <div class="dlg__b">
+<section class="volbar" style="margin:0">
     <form method="post" action="<?= url('/formateur/' . (int) $board['id'] . '/volumes') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="total">
@@ -206,6 +228,8 @@ $volLabel = $vol['total'] !== null
     </details>
     <?php endif; ?>
 </section>
+    </div>
+</dialog>
 
 <div class="board">
 <?php foreach ($columns as $column): ?>
@@ -428,5 +452,6 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 <script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
+<script src="<?= url('/public/js/kompboard-ui.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 </body>
 </html>
