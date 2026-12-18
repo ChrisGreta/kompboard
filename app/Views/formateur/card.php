@@ -180,51 +180,6 @@ textarea{min-height:76px;resize:vertical}
     <p class="muted" style="background:#FEF7E0;border-radius:8px;padding:8px 10px">Vous consultez cette compétence sans y être rattaché : la saisie est réservée aux chargés de formation affectés à la session.</p>
 <?php endif; ?>
 
-<section class="sect">
-    <h2>Équipe de la compétence</h2>
-    <p class="sub">Seuls les chargés de formation rattachés à la session peuvent être affectés à cette compétence.</p>
-    <?php if ($trainers === []): ?>
-        <p class="muted">Aucun formateur affecté pour l’instant.</p>
-    <?php endif; ?>
-    <?php foreach ($trainers as $t): ?>
-        <div class="line">
-            <span class="txt"><?= e(trim((string) ($t['first_name'] ?? '') . ' ' . (string) ($t['last_name'] ?? ''))) ?></span>
-            <span class="count"><?= (string) ($t['role'] ?? 'intervenant') === 'responsable' ? 'Responsable' : 'Intervenant' ?></span>
-            <?php if ($canEdit && ((int) ($t['user_id'] ?? 0) === (int) ($currentUser ?? 0) || !empty($isAdmin))): ?>
-                <form class="chk" method="post" action="<?= url($base) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="do" value="unassign_trainer">
-                    <input type="hidden" name="user_id" value="<?= (int) ($t['user_id'] ?? 0) ?>">
-                    <input type="hidden" name="tab" value="competence">
-                    <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-                    <button class="nil" type="submit" title="Retirer" aria-label="Retirer">✕</button>
-                </form>
-            <?php endif; ?>
-        </div>
-    <?php endforeach; ?>
-    <?php if ($canEdit): ?>
-        <form method="post" action="<?= url($base) ?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
-            <?= csrf_field() ?>
-            <input type="hidden" name="do" value="assign_trainer">
-            <input type="hidden" name="tab" value="competence">
-            <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-            <?php if (!empty($isAdmin) || ($role ?? '') === 'cfc'): ?>
-                <select name="user_id" required>
-                    <option value="">Choisir un chargé de formation</option>
-                    <?php foreach ($sessionTrainers as $st): ?>
-                        <option value="<?= (int) $st['id'] ?>"><?= e(trim((string) $st['first_name'] . ' ' . (string) $st['last_name'])) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <select name="role"><option value="intervenant">Intervenant</option><option value="responsable">Responsable</option></select>
-                <button class="btn" type="submit">Affecter</button>
-            <?php else: ?>
-                <input type="hidden" name="user_id" value="<?= (int) ($currentUser ?? 0) ?>">
-                <button class="btn" type="submit">M’affecter à cette compétence</button>
-            <?php endif; ?>
-        </form>
-    <?php endif; ?>
-</section>
-
 <?php
 $lists = [
     'criteres'     => ['Critères d’évaluation', 'criterion', $detail['criteria']],
