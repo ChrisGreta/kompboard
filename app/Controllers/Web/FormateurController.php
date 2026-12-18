@@ -18,7 +18,7 @@ final class FormateurController extends BaseController
         'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
     ];
 
-    /** Progression globale : toutes les cases élève × contrôle des trois listes. */
+    /** Progression globale : une check-list est validée quand tous les apprenants du tableau le sont. */
     private function progression(array $blocks): array
     {
         $total = 0;
@@ -26,20 +26,37 @@ final class FormateurController extends BaseController
         $amber = 0;
         $red = 0;
         $grey = 0;
+        $blue = 0;
         foreach ($blocks as $block) {
             foreach ($block['groups'] as $lines) {
                 foreach ($lines as $line) {
-                    $total += (int) $line['total'];
+                    $total++;
+                    $members = (int) $line['total'];
+                    $ok = 0;
+                    $part = 0;
+                    $ko = 0;
+                    $na = 0;
                     foreach ($line['counts'] as $state => $count) {
                         if (in_array($state, ['satisfait', 'fait', 'acquis'], true)) {
-                            $green += (int) $count;
+                            $ok += (int) $count;
                         } elseif (in_array($state, ['partiel', 'en_cours'], true)) {
-                            $amber += (int) $count;
+                            $part += (int) $count;
                         } elseif (in_array($state, ['non_satisfait', 'non_fait', 'non_acquis'], true)) {
-                            $red += (int) $count;
+                            $ko += (int) $count;
                         } else {
-                            $grey += (int) $count;
+                            $na += (int) $count;
                         }
+                    }
+                    if ($ok + $part + $ko + $na === 0) {
+                        $blue++;
+                    } elseif ($members > 0 && $ok > 0 && ($ok + $na) >= $members) {
+                        $green++;
+                    } elseif ($ko > 0) {
+                        $red++;
+                    } elseif ($ok > 0 || $part > 0) {
+                        $amber++;
+                    } else {
+                        $grey++;
                     }
                 }
             }
@@ -53,8 +70,8 @@ final class FormateurController extends BaseController
             'amber'  => $amber,
             'red'    => $red,
             'grey'   => $grey,
-            'empty'  => max(0, $total - $filled),
-            'pct'    => $total > 0 ? (int) round(100 * $filled / $total) : 0,
+            'empty'  => $blue,
+            'pct'    => $total > 0 ? (int) round(100 * $green / $total) : 0,
         ];
     }
 
