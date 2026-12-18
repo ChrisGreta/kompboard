@@ -15,6 +15,17 @@ $stateOf = static function (array $line) use ($studentId): string {
     $s = (string) ($line['states'][$studentId] ?? '');
     return in_array($s, ['acquis', 'en_cours', 'non_acquis'], true) ? $s : '';
 };
+$cycle = ['', 'en_cours', 'acquis', 'non_acquis'];
+$nextState = static function (string $s) use ($cycle): string {
+    $pos = array_search($s, $cycle, true);
+    return $cycle[(($pos === false ? 0 : (int) $pos) + 1) % 4];
+};
+$stateClass = static function (string $s): string {
+    return $s === 'acquis' ? 'ok on' : ($s === 'en_cours' ? 'mid on' : ($s === 'non_acquis' ? 'ko on' : 'nil on'));
+};
+$stateSymbol = static function (string $s): string {
+    return $s === 'acquis' ? '✓' : ($s === 'en_cours' ? '~' : ($s === 'non_acquis' ? '✕' : '·'));
+};
 $ratio = static function (array $line) use ($learners): array {
     $ok = 0;
     $total = 0;
@@ -248,21 +259,19 @@ $current = $lists[$tab] ?? $lists['criteres'];
         $cur = $stateOf($line);
         $total = count($learners);
         ?>
-        <section class="sect">
+        <section class="sect" data-ok="<?= (int) $ok ?>" data-total="<?= (int) $total ?>">
             <div class="line" style="align-items:flex-start">
                 <span class="txt"><?= e((string) $line['label']) ?></span>
-                <span class="count"><?= (int) $ok ?>/<?= $total ?></span>
+                <span class="count" data-role="group-count"><?= (int) $ok ?>/<?= $total ?></span>
                 <?php if ($canEdit && $total > 0): ?>
-                    <form class="chk" method="post" action="<?= url($base) ?>">
+                    <form class="chk" method="post" action="<?= url($base) ?>" data-ajax="1">
                         <?= csrf_field() ?>
                         <input type="hidden" name="do" value="check_all">
                         <input type="hidden" name="kind" value="<?= e($listKind) ?>">
                         <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
                         <input type="hidden" name="tab" value="<?= e($tab) ?>">
-                        <button class="ok <?= $cur === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis pour tout le groupe" aria-label="Acquis pour tout le groupe">✓</button>
-                        <button class="mid <?= $cur === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours pour tout le groupe" aria-label="En cours pour tout le groupe">~</button>
-                        <button class="ko <?= $cur === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis pour tout le groupe" aria-label="Non acquis pour tout le groupe">✕</button>
-                        <button class="nil" type="submit" name="state" value="" title="À venir pour tout le groupe" aria-label="À venir pour tout le groupe">·</button>
+                        <input type="hidden" name="state" value="<?= e($nextState($cur)) ?>">
+                        <button class="<?= $stateClass($cur) ?>" type="submit" data-state="<?= e($cur) ?>" title="Groupe : cliquez pour changer l’état de tous les élèves" aria-label="État du groupe : <?= e($statesLabel[$cur] ?? 'À venir') ?>"><?= $stateSymbol($cur) ?></button>
                     </form>
                 <?php else: ?>
                     <span class="count"><?= e($statesLabel[$cur] ?? 'À venir') ?></span>
@@ -284,7 +293,7 @@ $current = $lists[$tab] ?? $lists['criteres'];
                     ?>
                     <div class="line">
                         <span class="txt"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></span>
-                        <form class="chk" method="post" action="<?= url($base) ?>">
+                        <form class="chk" method="post" action="<?= url($base) ?>" data-ajax="1">
                             <?= csrf_field() ?>
                             <input type="hidden" name="do" value="check">
                             <input type="hidden" name="kind" value="<?= e($listKind) ?>">
@@ -292,10 +301,8 @@ $current = $lists[$tab] ?? $lists['criteres'];
                             <input type="hidden" name="member" value="<?= (int) $m['id'] ?>">
                             <input type="hidden" name="etudiant" value="<?= $studentId ?>">
                             <input type="hidden" name="tab" value="<?= e($tab) ?>">
-                            <button class="ok <?= $mine === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis" aria-label="Acquis">✓</button>
-                            <button class="mid <?= $mine === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours" aria-label="En cours">~</button>
-                            <button class="ko <?= $mine === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis" aria-label="Non acquis">✕</button>
-                            <button class="nil <?= $mine === '' ? 'on' : '' ?>" type="submit" name="state" value="" title="À venir" aria-label="À venir">·</button>
+                            <input type="hidden" name="state" value="<?= e($nextState($mine)) ?>">
+                            <button class="<?= $stateClass($mine) ?>" type="submit" data-state="<?= e($mine) ?>" title="Cliquez pour changer l’état" aria-label="État actuel : <?= e($statesLabel[$mine] ?? 'À venir') ?>"><?= $stateSymbol($mine) ?></button>
                         </form>
                     </div>
                 <?php endforeach; ?>
@@ -449,5 +456,6 @@ $current = $lists[$tab] ?? $lists['criteres'];
 </nav>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<script src="<?= url('/js/kompboard-checks.js') ?>" defer></script>
 </body>
 </html>
