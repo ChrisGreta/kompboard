@@ -1,5 +1,12 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.3 — Formateurs en pastilles et échéance masquée
+
+- La fiche de compétence affiche les formateurs affectés en pastilles rondes avec leurs deux initiales, prêtes à recevoir une image d'avatar quand elle existera.
+- Un bouton plus ouvre la liste des formateurs de la session, avec le choix du rôle, pour en affecter un autre manuellement.
+- Le champ Échéance est masqué pour le moment, le code reste en place pour le réintégrer plus tard.
+
+
 ## 0.35.2 — Erreur interne sur le tableau et la vue apprenant
 
 - Le calcul des statistiques par compétence et de la progression de l'apprenant ne peut plus faire tomber la page : une requête en échec renvoie des compteurs à zéro et l'erreur part au journal au lieu de s'afficher à l'écran.
