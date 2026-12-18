@@ -118,8 +118,13 @@ final class WebRouter
                 break;
             case 'formateur':
                 $controller = FormateurController::class;
-                $action = 'show';
-                $params = [$segments[1] ?? ''];
+                if (($segments[2] ?? '') === 'carte') {
+                    $action = 'card';
+                    $params = [$segments[1] ?? '', $segments[3] ?? ''];
+                } else {
+                    $action = 'show';
+                    $params = [$segments[1] ?? ''];
+                }
                 break;
             case 'install':
                 $controller = InstallController::class;
