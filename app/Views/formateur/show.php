@@ -38,6 +38,30 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .peek .foot a{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;text-decoration:none}
 .peek .foot .primary{background:#4904FD;color:#fff}
 .peek .foot .ghost{background:#F3F4F6;color:#374151}
+.pk-launch{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}
+.pk-launch a{flex:1 1 30%;min-width:120px;display:flex;justify-content:space-between;align-items:center;gap:6px;background:#fff;border:1px solid #E5E7EB;border-radius:9px;padding:8px 10px;font-size:12.5px;font-weight:600;color:#1B3A4B;text-decoration:none}
+.pk-launch a b{background:#EEF2FF;color:#3730A3;border-radius:999px;padding:0 7px;font-size:11px}
+.pk-sheet{display:none;position:fixed;inset:0;z-index:95}
+.pk-sheet:target{display:block}
+.pk-sheet__back{position:absolute;inset:0;background:rgba(15,23,42,.5)}
+.pk-sheet__c{position:absolute;left:0;right:0;bottom:0;top:6%;background:#F8FAFC;border-radius:14px 14px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.pk-sheet__h{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:#fff;border-bottom:1px solid #E5E7EB;font-size:15px;font-weight:700;color:#1B3A4B}
+.pk-sheet__h a{text-decoration:none;color:#6B7280;font-size:16px;padding:2px 6px}
+.pk-sheet__t{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #E5E7EB}
+.pk-sheet__t a{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;text-decoration:none;font-size:12px;font-weight:600;color:#475569;background:#F1F5F9;border-radius:999px;padding:6px 4px}
+.pk-sheet__t a span{font-size:10.5px;font-weight:700;color:#64748B;background:#fff;border-radius:999px;padding:0 5px;line-height:1.6}
+.pk-sheet__t a.on{background:#4904FD;color:#fff}
+.pk-sheet__t a.on span{color:#4904FD;background:#fff}
+.pk-sheet__b{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 28px}
+.pki{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid #E5E7EB;border-radius:9px;padding:5px 8px;margin-bottom:5px}
+.pki .chk{margin:0;flex:0 0 auto;padding-top:2px}
+.pki__d{flex:1;min-width:0}
+.pki__d>summary{list-style:none;display:flex;gap:8px;align-items:baseline;cursor:pointer;padding:2px 0}
+.pki__d>summary::-webkit-details-marker{display:none}
+.pki__l{flex:1;font-size:12.5px;color:#111827;line-height:1.35}
+.pki__b{padding:5px 0 2px;border-top:1px dashed #EEF2F7;margin-top:3px}
+.pk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0;color:#374151}
+.pk-vide{font-size:12.5px;color:#6B7280}
 @media(max-width:600px){.peek{padding:10px}.peek__panel{max-height:92vh;padding:16px}}
 .volbar{margin:10px 20px 0;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:11px 14px}
 .volbar form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
@@ -219,6 +243,110 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <li>Savoirs <?= count($peek['savoirs']) ?></li>
             <li>Élèves <?= count($peek['learners']) ?></li>
         </ul>
+        <?php
+        $pkBase = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
+        $pkLearners = $peek['learners'] ?? [];
+        $pkTotal = count($pkLearners);
+        $pkLabels = ['' => 'À venir', 'acquis' => 'Acquis', 'en_cours' => 'En cours', 'non_acquis' => 'Non acquis'];
+        $pkCycle = ['', 'en_cours', 'acquis', 'non_acquis'];
+        $pkNext = static function (string $s) use ($pkCycle): string {
+            $pos = array_search($s, $pkCycle, true);
+            return $pkCycle[(($pos === false ? 0 : (int) $pos) + 1) % 4];
+        };
+        $pkClass = static function (string $s): string {
+            return $s === 'acquis' ? 'ok on' : ($s === 'en_cours' ? 'mid on' : ($s === 'non_acquis' ? 'ko on' : 'nil on'));
+        };
+        $pkSym = static function (string $s): string {
+            return $s === 'acquis' ? '✓' : ($s === 'en_cours' ? '~' : ($s === 'non_acquis' ? '✕' : '·'));
+        };
+        $pkLists = [
+            'criteres'     => ['Critères', 'criterion', $peek['criteria']],
+            'savoir-faire' => ['Savoir-faire', 'item', $peek['savoir_faire']],
+            'savoirs'      => ['Savoirs', 'item', $peek['savoirs']],
+        ];
+        ?>
+        <div class="pk-launch">
+            <?php foreach ($pkLists as $pkKey => [$pkTitle, , $pkRows]): ?>
+                <a href="#pk-<?= e($pkKey) ?>"><span><?= e($pkTitle) ?></span><b><?= count($pkRows) ?></b></a>
+            <?php endforeach; ?>
+        </div>
+
+        <?php foreach ($pkLists as $pkKey => [$pkTitle, $pkKind, $pkRows]): ?>
+            <div class="pk-sheet" id="pk-<?= e($pkKey) ?>">
+                <a class="pk-sheet__back" href="#" aria-label="Fermer"></a>
+                <div class="pk-sheet__c">
+                    <div class="pk-sheet__h">
+                        <span><?= e($pkTitle) ?></span>
+                        <a href="#" aria-label="Fermer">✕</a>
+                    </div>
+                    <div class="pk-sheet__t">
+                        <?php foreach ($pkLists as $pkKey2 => [$pkTitle2, , $pkRows2]): ?>
+                            <a class="<?= $pkKey2 === $pkKey ? 'on' : '' ?>" href="#pk-<?= e($pkKey2) ?>"><?= e($pkTitle2) ?><span><?= count($pkRows2) ?></span></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="pk-sheet__b">
+                        <?php foreach ($pkRows as $pkLine): ?>
+                            <?php
+                            $pkCur = '';
+                            $pkOk = 0;
+                            $pkSeen = 0;
+                            foreach ($pkLearners as $pkM) {
+                                $s = (string) ($pkLine['states'][(int) $pkM['id']] ?? '');
+                                if ($s === '') {
+                                    continue;
+                                }
+                                $pkSeen++;
+                                if ($s === 'acquis') {
+                                    $pkOk++;
+                                }
+                                $pkCur = $s;
+                            }
+                            ?>
+                            <div class="pki" data-ok="<?= (int) $pkOk ?>" data-total="<?= (int) $pkTotal ?>">
+                                <?php if ($pkTotal > 0): ?>
+                                    <form class="chk" method="post" action="<?= url($pkBase) ?>" data-ajax="1">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="do" value="check_all">
+                                        <input type="hidden" name="kind" value="<?= e($pkKind) ?>">
+                                        <input type="hidden" name="item" value="<?= (int) $pkLine['id'] ?>">
+                                        <input type="hidden" name="tab" value="<?= e($pkKey) ?>">
+                                        <input type="hidden" name="etudiant" value="0">
+                                        <input type="hidden" name="state" value="<?= e($pkNext($pkCur)) ?>">
+                                        <button class="<?= $pkClass($pkCur) ?>" type="submit" data-state="<?= e($pkCur) ?>"><?= $pkSym($pkCur) ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <details class="pki__d">
+                                    <summary>
+                                        <span class="pki__l"><?= e((string) $pkLine['label']) ?></span>
+                                        <span class="count" data-role="group-count"><?= (int) $pkOk ?>/<?= (int) $pkTotal ?></span>
+                                    </summary>
+                                    <div class="pki__b">
+                                        <?php foreach ($pkLearners as $pkM): ?>
+                                            <?php $pkMine = (string) ($pkLine['states'][(int) $pkM['id']] ?? ''); ?>
+                                            <div class="pk-row">
+                                                <span><?= e($pkM['first_name'] . ' ' . $pkM['last_name']) ?></span>
+                                                <form class="chk" method="post" action="<?= url($pkBase) ?>" data-ajax="1">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="do" value="check">
+                                                    <input type="hidden" name="kind" value="<?= e($pkKind) ?>">
+                                                    <input type="hidden" name="item" value="<?= (int) $pkLine['id'] ?>">
+                                                    <input type="hidden" name="member" value="<?= (int) $pkM['id'] ?>">
+                                                    <input type="hidden" name="etudiant" value="0">
+                                                    <input type="hidden" name="tab" value="<?= e($pkKey) ?>">
+                                                    <input type="hidden" name="state" value="<?= e($pkNext($pkMine)) ?>">
+                                                    <button class="<?= $pkClass($pkMine) ?>" type="submit" data-state="<?= e($pkMine) ?>"><?= $pkSym($pkMine) ?></button>
+                                                </form>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </details>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php if ($pkRows === []): ?><p class="pk-vide">Aucun élément enregistré.</p><?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
         <div class="foot">
             <a class="primary" href="<?= url($peekUrl) ?>">Ouvrir la fiche complète</a>
             <a class="ghost" href="<?= url($peekUrl . '/commentaires') ?>">Commentaires équipe</a>
@@ -231,5 +359,6 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
 <?php endif; ?>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 </body>
 </html>
