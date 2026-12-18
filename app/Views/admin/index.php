@@ -259,17 +259,36 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
             <tr>
                 <td style="white-space:nowrap"><?= e(trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? ''))) ?></td>
                 <td>
+                    <?php $mySessions = $trainerSessions[(int) $u['id']] ?? []; ?>
+                    <?php if ($mySessions === []): ?>
+                        <span class="muted" style="font-size:12px">Rattachez d’abord une session : les étiquettes en découlent.</span>
+                    <?php else: ?>
+                    <?php
+                    $mineLabels = $trainerLabels[(int) $u['id']] ?? [];
+                    $offered = [];
+                    foreach ($mySessions as $sessionId) {
+                        foreach (($boardLabels[$sessionId] ?? []) as $name) {
+                            $offered[$name] = $name;
+                        }
+                    }
+                    foreach ($mineLabels as $name) {
+                        $offered[$name] = $name;
+                    }
+                    ksort($offered);
+                    ?>
                     <form class="inline" method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:6px;flex-wrap:wrap">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="user_labels">
                         <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                        <?php $mineLabels = $trainerLabels[(int) $u['id']] ?? []; ?>
                         <select name="labels[]" multiple size="4" style="min-width:240px;border:1px solid #D1D5DB;border-radius:8px;padding:4px">
-                        <?php foreach (($allLabels ?? []) as $lbl): ?>
-                            <option value="<?= e((string) $lbl['name']) ?>" <?= in_array((string) $lbl['name'], $mineLabels, true) ? 'selected' : '' ?>><?= e((string) $lbl['name']) ?></option>
+                        <?php foreach ($offered as $name): ?>
+                            <option value="<?= e($name) ?>" <?= in_array($name, $mineLabels, true) ? 'selected' : '' ?>><?= e($name) ?></option>
                         <?php endforeach; ?>
                         </select>
                         <button class="btn ghost" type="submit">Enregistrer</button>
+                    </form>
+                    <p class="muted" style="font-size:11px;margin:4px 0 0">Étiquettes des compétences de ses sessions.</p>
+                    <?php endif; ?>                        <button class="btn ghost" type="submit">Enregistrer</button>
                     </form>
                 </td>
                 <td>
