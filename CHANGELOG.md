@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.9 — Comptage par apprenant
+
+- Chaque contrôle est désormais compté pour chaque apprenant : le pourcentage est le nombre de validations obtenues divisé par les 270 contrôles multipliés par le nombre d'apprenants du tableau.
+- La correction individuelle après validation de groupe se lit donc directement : une case jaune ou rouge retire sa part au chiffre global, une case jamais renseignée reste bleue.
+
+
 ## 0.34.8 — Pourcentage des check-lists validées
 
 - Le pourcentage d'une formation est le nombre de check-lists validées divisé par les 270 contrôles du référentiel, 33 critères, 172 savoir-faire et 65 savoirs.
