@@ -121,6 +121,9 @@ final class WebRouter
                 if (($segments[2] ?? '') === 'carte') {
                     $action = 'card';
                     $params = [$segments[1] ?? '', $segments[3] ?? ''];
+                } elseif (($segments[2] ?? '') === 'etudiants') {
+                    $action = 'students';
+                    $params = [$segments[1] ?? ''];
                 } else {
                     $action = 'show';
                     $params = [$segments[1] ?? ''];
