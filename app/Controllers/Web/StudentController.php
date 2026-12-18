@@ -101,6 +101,36 @@ final class StudentController extends BaseController
             }
         }
 
+        $prog = ['total' => 0, 'filled' => 0, 'green' => 0, 'amber' => 0, 'red' => 0, 'grey' => 0, 'empty' => 0, 'pct' => 0];
+        if ($boardId > 0) {
+            $critStates = Pedagogie::criterionStates($boardId);
+            $itemStates = Pedagogie::itemStates($boardId);
+            $lists = [
+                [Pedagogie::criteria($boardId), $critStates],
+                [Pedagogie::items($boardId, 'savoir_faire'), $itemStates],
+                [Pedagogie::items($boardId, 'savoir'), $itemStates],
+            ];
+            foreach ($lists as $list) {
+                foreach ($list[0] as $row) {
+                    $prog['total']++;
+                    $state = (string) ($list[1][(int) $row['id']][$studentId] ?? '');
+                    if (in_array($state, ['acquis', 'satisfait', 'fait'], true)) {
+                        $prog['green']++;
+                    } elseif (in_array($state, ['en_cours', 'partiel'], true)) {
+                        $prog['amber']++;
+                    } elseif (in_array($state, ['non_acquis', 'non_satisfait', 'non_fait'], true)) {
+                        $prog['red']++;
+                    } elseif ($state === 'non_applicable') {
+                        $prog['grey']++;
+                    } else {
+                        $prog['empty']++;
+                    }
+                }
+            }
+            $prog['filled'] = $prog['green'] + $prog['amber'] + $prog['red'] + $prog['grey'];
+            $prog['pct'] = $prog['total'] > 0 ? (int) round(100 * $prog['filled'] / $prog['total']) : 0;
+        }
+
         Response::view('eleve/board', [
             'layout'  => null,
             'student' => $student,
@@ -108,6 +138,7 @@ final class StudentController extends BaseController
             'cards'   => $cards,
             'acquis'  => $acquis,
             'enCours' => $enCours,
+            'prog'    => $prog,
             'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
         ]);
     }
