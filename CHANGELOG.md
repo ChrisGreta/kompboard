@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.7 — Compteurs dans les onglets
+
+- Chaque onglet de la carte affiche son compteur en pastille : commentaires, activités et cahier de texte.
+- Les onglets prennent la forme de pastilles, celle de l'onglet actif en violet, pour rester lisibles sur mobile.
+
+
 ## 0.35.6 — Onglets au-dessus des formulaires
 
 - L'onglet s'appelle désormais Commentaires, sur la carte comme dans le popover du plateau.
