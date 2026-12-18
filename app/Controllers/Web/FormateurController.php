@@ -182,14 +182,16 @@ final class FormateurController extends BaseController
         ]);
     }
 
-    /** Detail d une carte (competence). */
-    public function card(string $boardId = '', string $cardId = ''): never
+    /** Detail d une carte : competence, commentaires, activites, cahier de texte. */
+    public function card(string $boardId = '', string $cardId = '', string $tab = ''): never
     {
         \App\Core\App::requireUser();
+        $boardIdI = (int) $boardId;
+        $cardIdI = (int) $cardId;
 
         try {
-            $board = Pedagogie::board((int) $boardId);
-            $detail = $board !== null ? Pedagogie::cardDetail((int) $boardId, (int) $cardId) : null;
+            $board = Pedagogie::board($boardIdI);
+            $detail = $board !== null ? Pedagogie::cardDetail($boardIdI, $cardIdI) : null;
             if ($board === null || $detail === null) {
                 Response::view('formateur/vide', [
                     'layout'  => null,
@@ -197,23 +199,276 @@ final class FormateurController extends BaseController
                 ]);
             }
 
+            if (Request::method() === 'POST') {
+                $this->cardAction($boardIdI, $cardIdI);
+            }
+
             $user = \App\Core\App::requireUser();
+            $role = (string) ($user['role'] ?? '');
+            $isAdmin = $role === 'admin';
+            $canEdit = in_array($role, ['admin', 'cfc', 'professeur'], true);
+
+            $tab = in_array($tab, ['commentaires', 'activites', 'cahier'], true) ? $tab : 'competence';
+
+            $learners = $detail['learners'];
+            $studentId = (int) ($_GET['etudiant'] ?? 0);
+            if ($studentId <= 0 && $learners !== []) {
+                $studentId = (int) $learners[0]['id'];
+            }
+
+            $comments = [];
+            $activities = [];
+            $notebook = [];
+            try {
+                $comments = Database::fetchAll(
+                    'SELECT c.id, c.audience, c.body, c.created_at, c.user_id, u.first_name, u.last_name
+                     FROM board_card_comments c LEFT JOIN board_users u ON u.id = c.user_id
+                     WHERE c.card_id = :c ORDER BY c.created_at DESC, c.id DESC',
+                    ['c' => $cardIdI]
+                );
+                $activities = Database::fetchAll(
+                    'SELECT id, title, kind, activity_date, notes FROM board_card_activities
+                     WHERE card_id = :c ORDER BY activity_date DESC, id DESC',
+                    ['c' => $cardIdI]
+                );
+                $notebook = Database::fetchAll(
+                    'SELECT n.id, n.session_date, n.title, n.body, n.file_name, n.file_path, n.trainer_id,
+                            u.first_name, u.last_name
+                     FROM board_notebook n LEFT JOIN board_users u ON u.id = n.trainer_id
+                     WHERE n.board_id = :b AND (n.card_id = :c OR n.card_id IS NULL)
+                     ORDER BY n.session_date DESC, n.id DESC',
+                    ['b' => $boardIdI, 'c' => $cardIdI]
+                );
+            } catch (\Throwable $ignored) {
+                // Tables non installées : on affiche la carte sans ces blocs.
+            }
+
+            $due = (string) ($detail['card']['due_date'] ?? '');
+
             Response::view('formateur/card', [
-                'layout'  => null,
-                'board'   => $board,
-                'detail'  => $detail,
-                'isAdmin' => ($user['role'] ?? '') === 'admin',
-                'canCreate' => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true),
-                'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+                'layout'      => null,
+                'board'       => $board,
+                'detail'      => $detail,
+                'due'         => $due !== '' ? substr($due, 0, 10) : '',
+                'tab'         => $tab,
+                'learners'    => $learners,
+                'studentId'   => $studentId,
+                'comments'    => $comments,
+                'activities'  => $activities,
+                'notebook'    => $notebook,
+                'isAdmin'     => $isAdmin,
+                'canCreate'   => in_array($role, ['admin', 'cfc'], true),
+                'canEdit'     => $canEdit,
+                'currentUser' => (int) ($user['id'] ?? 0),
+                'flashes'     => Session::takeFlashes(),
+                'version'     => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             ]);
         } catch (\Throwable $e) {
             \App\Core\ErrorHandler::log($e);
             Response::view('formateur/vide', [
                 'layout'  => null,
                 'message' => 'La carte ne peut pas etre chargee.'
-                    . ' Détail technique : ' . substr(preg_replace("/[^\x20-\x7E\x{00C0}-\x{017F}]/u", "?", (string) $e->getMessage()), 0, 240),
+                    . ' Détail technique : ' . substr(preg_replace('/[^\x20-\x7E]/', '?', (string) $e->getMessage()), 0, 240),
             ]);
         }
+    }
+
+    /** Enregistre une action de la carte (echeance, description, coche, commentaire, cahier). */
+    private function cardAction(int $boardId, int $cardId): never
+    {
+        $this->verifyCsrf();
+        $user = \App\Core\App::requireUser();
+        $userId = (int) ($user['id'] ?? 0);
+        $role = (string) ($user['role'] ?? '');
+        $tab = (string) ($_POST['tab'] ?? 'competence');
+        $student = (int) ($_POST['etudiant'] ?? 0);
+        $back = '/formateur/' . $boardId . '/carte/' . $cardId
+            . (in_array($tab, ['commentaires', 'activites', 'cahier'], true) ? '/' . $tab : '')
+            . ($student > 0 ? '?etudiant=' . $student : '');
+
+        try {
+            if (!in_array($role, ['admin', 'cfc', 'professeur'], true)) {
+                throw new \RuntimeException('Action réservée à l équipe pédagogique.');
+            }
+            $do = (string) ($_POST['do'] ?? '');
+
+            switch ($do) {
+                case 'check':
+                    $kind = (string) ($_POST['kind'] ?? '');
+                    $itemId = (int) ($_POST['item'] ?? 0);
+                    $memberId = (int) ($_POST['member'] ?? 0);
+                    $state = (string) ($_POST['state'] ?? '');
+                    if ($itemId <= 0 || $memberId <= 0 || !in_array($kind, ['criterion', 'item'], true)) {
+                        throw new \RuntimeException('Coche invalide.');
+                    }
+                    if ($state === '') {
+                        if ($kind === 'criterion') {
+                            Database::run('DELETE FROM board_card_criterion_checks WHERE criterion_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                        } else {
+                            Database::run('DELETE FROM board_card_item_checks WHERE card_item_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                        }
+                        $this->flash('success', 'État remis à venir.');
+                        break;
+                    }
+                    if (!in_array($state, ['acquis', 'en_cours', 'non_acquis'], true)) {
+                        throw new \RuntimeException('État inconnu.');
+                    }
+                    if ($kind === 'criterion') {
+                        Database::run(
+                            'INSERT INTO board_card_criterion_checks (criterion_id, member_id, state, checked_by, checked_at)
+                             VALUES (:i, :m, :s, :u, NOW())
+                             ON DUPLICATE KEY UPDATE state = VALUES(state), checked_by = VALUES(checked_by), checked_at = NOW()',
+                            ['i' => $itemId, 'm' => $memberId, 's' => $state, 'u' => $userId]
+                        );
+                    } else {
+                        Database::run(
+                            'INSERT INTO board_card_item_checks (card_item_id, member_id, state, checked_by, checked_at)
+                             VALUES (:i, :m, :s, :u, NOW())
+                             ON DUPLICATE KEY UPDATE state = VALUES(state), checked_by = VALUES(checked_by), checked_at = NOW()',
+                            ['i' => $itemId, 'm' => $memberId, 's' => $state, 'u' => $userId]
+                        );
+                    }
+                    $this->flash('success', 'État enregistré.');
+                    break;
+
+                case 'due':
+                    $due = trim((string) ($_POST['due_date'] ?? ''));
+                    if ($due !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $due)) {
+                        throw new \RuntimeException('Date d échéance invalide.');
+                    }
+                    Database::run(
+                        'UPDATE board_cards SET due_date = :d WHERE id = :c AND board_id = :b',
+                        ['d' => $due !== '' ? $due : null, 'c' => $cardId, 'b' => $boardId]
+                    );
+                    $this->flash('success', 'Échéance enregistrée.');
+                    break;
+
+                case 'description':
+                    $description = trim((string) ($_POST['description'] ?? ''));
+                    Database::run(
+                        'UPDATE board_cards SET description = :d WHERE id = :c AND board_id = :b',
+                        ['d' => $description, 'c' => $cardId, 'b' => $boardId]
+                    );
+                    $this->flash('success', 'Description enregistrée.');
+                    break;
+
+                case 'comment':
+                    $body = trim((string) ($_POST['body'] ?? ''));
+                    $audience = (string) ($_POST['audience'] ?? 'equipe');
+                    if ($body === '') {
+                        throw new \RuntimeException('Le commentaire est vide.');
+                    }
+                    if (!in_array($audience, ['equipe', 'apprenant'], true)) {
+                        $audience = 'equipe';
+                    }
+                    Database::insert('board_card_comments', [
+                        'card_id'  => $cardId,
+                        'user_id'  => $userId,
+                        'audience' => $audience,
+                        'body'     => mb_substr($body, 0, 4000),
+                    ]);
+                    $this->flash('success', 'Commentaire ajouté.');
+                    break;
+
+                case 'comment_delete':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new \RuntimeException('Commentaire invalide.');
+                    }
+                    if ($role !== 'admin') {
+                        Database::run('DELETE FROM board_card_comments WHERE id = :i AND card_id = :c AND user_id = :u', ['i' => $id, 'c' => $cardId, 'u' => $userId]);
+                    } else {
+                        Database::run('DELETE FROM board_card_comments WHERE id = :i AND card_id = :c', ['i' => $id, 'c' => $cardId]);
+                    }
+                    $this->flash('success', 'Commentaire supprimé.');
+                    break;
+
+                case 'activity':
+                    $title = trim((string) ($_POST['title'] ?? ''));
+                    $date = trim((string) ($_POST['activity_date'] ?? ''));
+                    if ($title === '') {
+                        throw new \RuntimeException('Le titre de l activité est obligatoire.');
+                    }
+                    Database::insert('board_card_activities', [
+                        'card_id'       => $cardId,
+                        'title'         => mb_substr($title, 0, 180),
+                        'kind'          => mb_substr(trim((string) ($_POST['kind'] ?? '')), 0, 40),
+                        'activity_date' => $date !== '' ? $date : null,
+                        'notes'         => trim((string) ($_POST['notes'] ?? '')),
+                        'created_by'    => $userId,
+                    ]);
+                    $this->flash('success', 'Activité ajoutée.');
+                    break;
+
+                case 'activity_delete':
+                    Database::run('DELETE FROM board_card_activities WHERE id = :i AND card_id = :c', ['i' => (int) ($_POST['id'] ?? 0), 'c' => $cardId]);
+                    $this->flash('success', 'Activité supprimée.');
+                    break;
+
+                case 'notebook':
+                    $title = trim((string) ($_POST['title'] ?? ''));
+                    $date = trim((string) ($_POST['session_date'] ?? ''));
+                    if ($title === '') {
+                        throw new \RuntimeException('Le titre du cahier de texte est obligatoire.');
+                    }
+                    $fileName = null;
+                    $filePath = null;
+                    $upload = $_FILES['support'] ?? null;
+                    if (is_array($upload) && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+                        $original = (string) ($upload['name'] ?? 'support');
+                        $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+                        if (!in_array($ext, ['pdf', 'doc', 'docx', 'odt', 'ppt', 'pptx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'zip'], true)) {
+                            throw new \RuntimeException('Format de support non accepté.');
+                        }
+                        if ((int) $upload['size'] > 20 * 1024 * 1024) {
+                            throw new \RuntimeException('Support trop volumineux (20 Mo maximum).');
+                        }
+                        $dir = BASE_PATH . '/public/upload/cahier';
+                        if (!is_dir($dir) && !@mkdir($dir, 0o775, true)) {
+                            throw new \RuntimeException('Dossier de dépôt inutilisable.');
+                        }
+                        $stored = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+                        if (!@move_uploaded_file((string) $upload['tmp_name'], $dir . '/' . $stored)) {
+                            throw new \RuntimeException('Le support n a pas pu être enregistré.');
+                        }
+                        $fileName = mb_substr($original, 0, 180);
+                        $filePath = 'upload/cahier/' . $stored;
+                    }
+                    Database::insert('board_notebook', [
+                        'board_id'     => $boardId,
+                        'card_id'      => $cardId,
+                        'trainer_id'   => $userId,
+                        'session_date' => $date !== '' ? $date : null,
+                        'title'        => mb_substr($title, 0, 180),
+                        'body'         => trim((string) ($_POST['body'] ?? '')),
+                        'file_name'    => $fileName,
+                        'file_path'    => $filePath,
+                    ]);
+                    $this->flash('success', 'Séance ajoutée au cahier de texte.');
+                    break;
+
+                case 'notebook_delete':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $row = Database::fetch('SELECT file_path FROM board_notebook WHERE id = :i AND board_id = :b', ['i' => $id, 'b' => $boardId]);
+                    if ($row !== null && ($row['file_path'] ?? '') !== '') {
+                        $path = BASE_PATH . '/public/' . ltrim((string) $row['file_path'], '/');
+                        if (is_file($path)) {
+                            @unlink($path);
+                        }
+                    }
+                    Database::run('DELETE FROM board_notebook WHERE id = :i AND board_id = :b', ['i' => $id, 'b' => $boardId]);
+                    $this->flash('success', 'Séance supprimée.');
+                    break;
+
+                default:
+                    throw new \RuntimeException('Action inconnue.');
+            }
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            $this->flash('error', $e instanceof \RuntimeException ? $e->getMessage() : 'Action impossible : ' . $e->getMessage());
+        }
+
+        $this->redirect($back);
     }
 
     public function show(string $boardId = ''): never
