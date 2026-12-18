@@ -59,7 +59,15 @@ final class AdminController extends BaseController
     /** Rendu commun des onglets, avec traitement des formulaires. */
     private function renderTab(string $tab): never
     {
-        $user = App::requireAdmin();
+        $user = App::requireUser();
+        $role = (string) ($user['role'] ?? '');
+        if (!in_array($role, ['admin', 'cfc'], true)) {
+            throw new \App\Core\HttpException(403, 'Acces reserve a l equipe pedagogique.');
+        }
+        if ($tab !== 'tableaux' && $role !== 'admin') {
+            $this->flash('error', 'Seul un administrateur peut ouvrir cet onglet.');
+            $this->redirect('/admin/tableaux');
+        }
         if (Request::method() === 'POST') {
             $this->handleAction($tab);
         }
@@ -99,7 +107,8 @@ final class AdminController extends BaseController
 
         \App\Core\Response::view('admin/index', [
             'layout'       => null,
-            'isAdmin'      => true,
+            'isAdmin'      => ($user['role'] ?? '') === 'admin',
+            'canCreate'    => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true),
             'tab'          => $tab,
             'folders'      => $folders,
             'grouped'      => $grouped,
@@ -243,6 +252,11 @@ final class AdminController extends BaseController
     private function handleAction(string $tab): never
     {
         $action = (string) ($_POST['action'] ?? '');
+        $role = (string) (App::requireUser()['role'] ?? '');
+        if ($role !== 'admin' && $action !== 'board_create') {
+            $this->flash('error', 'Action reservee aux administrateurs.');
+            $this->redirect('/admin/tableaux');
+        }
         $back = '/admin/' . $tab;
 
         try {
