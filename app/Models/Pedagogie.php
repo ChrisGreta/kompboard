@@ -78,6 +78,92 @@ final class Pedagogie
         ];
     }
 
+    /** Cartes d un tableau avec l avancement d un etudiant donne. */
+    public static function studentCards(int $boardId, int $memberId): array
+    {
+        $cards = Database::fetchAll(
+            'SELECT c.id, c.title, c.competence_code, c.bloc_code, c.domain_code
+             FROM board_cards c WHERE c.board_id = :b ORDER BY c.position, c.id',
+            ['b' => $boardId]
+        );
+        $critStates = self::criterionStates($boardId);
+        $itemStates = self::itemStates($boardId);
+
+        foreach ($cards as &$card) {
+            $cardId = (int) $card['id'];
+            $criteria = Database::fetchAll(
+                'SELECT id, label, position FROM board_card_criteria WHERE card_id = :c ORDER BY position, id',
+                ['c' => $cardId]
+            );
+            $items = Database::fetchAll(
+                'SELECT id, label, item_type FROM board_card_items WHERE card_id = :c ORDER BY item_type, position, id',
+                ['c' => $cardId]
+            );
+
+            $critTotal = count($criteria);
+            $critAcquis = 0;
+            $started = false;
+            foreach ($criteria as &$criterion) {
+                $state = (string) ($critStates[(int) $criterion['id']][$memberId] ?? '');
+                $criterion['state'] = $state;
+                if ($state !== '') {
+                    $started = true;
+                }
+                if ($state === 'acquis' || $state === 'satisfait') {
+                    $critAcquis++;
+                }
+            }
+            unset($criterion);
+
+            $itemAcquis = 0;
+            foreach ($items as &$item) {
+                $state = (string) ($itemStates[(int) $item['id']][$memberId] ?? '');
+                $item['state'] = $state;
+                if ($state !== '') {
+                    $started = true;
+                }
+                if ($state === 'acquis' || $state === 'fait') {
+                    $itemAcquis++;
+                }
+            }
+            unset($item);
+
+            $toConsolidate = false;
+            foreach ($criteria as $criterion) {
+                if (in_array((string) ($criterion['state'] ?? ''), ['non_acquis', 'non_satisfait'], true)) {
+                    $toConsolidate = true;
+                }
+            }
+            foreach ($items as $item) {
+                if (in_array((string) ($item['state'] ?? ''), ['non_acquis', 'non_fait'], true)) {
+                    $toConsolidate = true;
+                }
+            }
+
+            $status = 'a_venir';
+            if ($toConsolidate) {
+                $status = 'a_consolider';
+            } elseif ($critTotal > 0 && $critAcquis >= $critTotal) {
+                $status = 'acquis';
+            } elseif ($started) {
+                $status = 'en_cours';
+            }
+
+            $card['criteria'] = $criteria;
+            $card['items'] = $items;
+            $card['crit_total'] = $critTotal;
+            $card['crit_acquis'] = $critAcquis;
+            $card['items_total'] = count($items);
+            $card['items_acquis'] = $itemAcquis;
+            $card['status'] = $status;
+            $card['to_consolidate'] = $toConsolidate;
+            $card['percent'] = $critTotal > 0 ? (int) round(100 * $critAcquis / $critTotal) : 0;
+        }
+        unset($card);
+
+        return $cards;
+    }
+
     /** Plateau kanban : colonnes, cartes, compteurs et etiquettes. */
     public static function kanban(int $boardId): array
     {
