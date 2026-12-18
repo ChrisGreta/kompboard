@@ -128,6 +128,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <div class="formrow">
             <label>Début <input type="date" name="start_date"></label>
             <label>Fin <input type="date" name="end_date"></label>
+            <label>Volume (h) <input type="number" step="0.5" min="0" max="9999" name="volume" placeholder="600" style="width:100px"></label>
             <label>Dossier
                 <select name="folder_id">
                     <option value="0">Sans dossier</option>
