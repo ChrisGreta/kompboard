@@ -27,6 +27,19 @@
     if (label) { label.textContent = ok + '/' + total; }
   }
 
+  function syncGroup(form, data) {
+    var scope = form.closest('[data-ok]');
+    if (!scope) { return; }
+    var forms = scope.querySelectorAll('form[data-ajax]');
+    for (var i = 0; i < forms.length; i++) {
+      if (forms[i] === form) { continue; }
+      var b = forms[i].querySelector('button[type="submit"]');
+      var h = forms[i].querySelector('input[name="state"]');
+      if (b) { paint(b, data.state); }
+      if (h) { h.value = data.next; }
+    }
+  }
+
   document.addEventListener('submit', function (event) {
     var form = event.target;
     if (!form || !form.matches || !form.matches('form[data-ajax]')) { return; }
@@ -50,7 +63,8 @@
       if (!data || !data.ok) { throw new Error('refus'); }
       paint(btn, data.state);
       hidden.value = data.next;
-      refreshCount(form.closest('section'), isGroup, data, previous);
+      refreshCount(form.closest('[data-ok]'), isGroup, data, previous);
+      if (isGroup) { syncGroup(form, data); }
       btn.disabled = false;
     }).catch(function () {
       btn.disabled = false;
