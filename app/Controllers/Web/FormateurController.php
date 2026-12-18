@@ -363,6 +363,236 @@ final class FormateurController extends BaseController
     }
 
     /** Enregistre une action de la carte (echeance, description, coche, commentaire, cahier). */
+    /** Livret d evaluations passees en cours de formation. */
+    public function livret(string $boardId = '', string $studentId = ''): never
+    {
+        $user = \App\Core\App::requireUser();
+        $role = (string) ($user['role'] ?? '');
+        $boardIdI = (int) $boardId;
+        $board = Database::fetch('SELECT id, title FROM board_boards WHERE id = :i', ['i' => $boardIdI]);
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette formation n existe pas.']);
+            exit;
+        }
+        $isAdmin = in_array($role, ['admin', 'cfc'], true);
+        $isTrainer = Pedagogie::isSessionTrainer($boardIdI, (int) ($user['id'] ?? 0));
+        $canEdit = $isAdmin || $isTrainer;
+
+        if (Request::method() === 'POST') {
+            $this->livretAction($boardIdI, (int) ($user['id'] ?? 0), $role);
+        }
+
+        $studentIdI = (int) $studentId;
+        $learners = Pedagogie::learners($boardIdI);
+        $missing = false;
+        $activities = [];
+        try {
+            $activities = Database::fetchAll(
+                'SELECT id, code, title, position FROM board_ecf_activities WHERE board_id = :b ORDER BY position, id',
+                ['b' => $boardIdI]
+            );
+        } catch (\Throwable $e) {
+            $missing = true;
+        }
+
+        $cards = [];
+        $critByCard = [];
+        $itemByCard = [];
+        $trainersByCard = [];
+        try {
+            foreach (Database::fetchAll('SELECT id, competence_code, title FROM board_cards WHERE board_id = :b ORDER BY position, id', ['b' => $boardIdI]) as $c) {
+                $cards[(int) $c['id']] = $c;
+            }
+            foreach (Database::fetchAll('SELECT cc.id, cc.card_id FROM board_card_criteria cc JOIN board_cards c ON c.id = cc.card_id WHERE c.board_id = :b', ['b' => $boardIdI]) as $r) {
+                $critByCard[(int) $r['card_id']][] = (int) $r['id'];
+            }
+            foreach (Database::fetchAll('SELECT ci.id, ci.card_id FROM board_card_items ci JOIN board_cards c ON c.id = ci.card_id WHERE c.board_id = :b', ['b' => $boardIdI]) as $r) {
+                $itemByCard[(int) $r['card_id']][] = (int) $r['id'];
+            }
+            foreach (Database::fetchAll('SELECT ct.card_id, u.id, u.first_name, u.last_name FROM board_card_trainers ct JOIN board_users u ON u.id = ct.user_id JOIN board_cards c ON c.id = ct.card_id WHERE c.board_id = :b', ['b' => $boardIdI]) as $r) {
+                $trainersByCard[(int) $r['card_id']][] = $r;
+            }
+        } catch (\Throwable $ignored) {
+            // Tables optionnelles absentes.
+        }
+
+        $critStates = Pedagogie::criterionStates($boardIdI);
+        $itemStates = Pedagogie::itemStates($boardIdI);
+
+        $links = [];
+        $livrets = [];
+        $visas = [];
+        try {
+            foreach (Database::fetchAll('SELECT activity_id, card_id FROM board_ecf_activity_cards') as $r) {
+                $links[(int) $r['activity_id']][] = (int) $r['card_id'];
+            }
+            foreach (Database::fetchAll('SELECT * FROM board_ecf_livrets') as $r) {
+                $livrets[(int) $r['activity_id']][(int) $r['student_id']] = $r;
+            }
+            foreach (Database::fetchAll('SELECT v.*, u.first_name, u.last_name FROM board_ecf_visas v LEFT JOIN board_users u ON u.id = v.user_id') as $r) {
+                $visas[(int) $r['livret_id']][] = $r;
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        $seances = [];
+        try {
+            foreach (Database::fetchAll('SELECT id, card_id, session_date, title, file_name FROM board_notebook WHERE board_id = :b ORDER BY session_date, id', ['b' => $boardIdI]) as $r) {
+                $seances[(int) ($r['card_id'] ?? 0)][] = $r;
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        $stateOfCard = static function (int $cardId, int $member) use ($critByCard, $itemByCard, $critStates, $itemStates): array {
+            $seen = 0;
+            $ok = 0;
+            $ko = 0;
+            foreach ($critByCard[$cardId] ?? [] as $critId) {
+                $s = (string) ($critStates[$critId][$member] ?? '');
+                if ($s !== '') { $seen++; }
+                if ($s === 'acquis') { $ok++; }
+                if ($s === 'non_acquis') { $ko++; }
+            }
+            if ($seen === 0) {
+                foreach ($itemByCard[$cardId] ?? [] as $itemId) {
+                    $s = (string) ($itemStates[$itemId][$member] ?? '');
+                    if ($s !== '') { $seen++; }
+                    if ($s === 'acquis') { $ok++; }
+                    if ($s === 'non_acquis') { $ko++; }
+                }
+            }
+            if ($seen === 0) { return ['', 'Non abordee']; }
+            if ($ko === 0 && $ok > 0) { return ['ok', 'Acquise']; }
+            if ($ok > 0) { return ['mid', 'En cours']; }
+            return ['ko', 'Abordee, non acquise'];
+        };
+
+        $total = count($cards);
+        $covered = 0;
+        if ($studentIdI > 0) {
+            foreach ($cards as $cardId => $c) {
+                [$code] = $stateOfCard((int) $cardId, $studentIdI);
+                if ($code !== '') { $covered++; }
+            }
+        }
+
+        Response::view('formateur/livret', [
+            'layout'         => null,
+            'board'          => $board,
+            'learners'       => $learners,
+            'activities'     => $activities,
+            'links'          => $links,
+            'cards'          => $cards,
+            'livrets'        => $livrets,
+            'visas'          => $visas,
+            'seances'        => $seances,
+            'trainersByCard' => $trainersByCard,
+            'stateOfCard'    => $stateOfCard,
+            'studentId'      => $studentIdI,
+            'covered'        => $covered,
+            'total'          => $total,
+            'missing'        => $missing,
+            'canEdit'        => $canEdit,
+            'isAdmin'        => $isAdmin,
+            'currentUser'    => (int) ($user['id'] ?? 0),
+            'flashes'        => Session::takeFlashes(),
+            'version'        => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
+    /** Actions du livret : activites, verdicts, visas, avis du jury. */
+    private function livretAction(int $boardId, int $userId, string $role): void
+    {
+        $this->verifyCsrf();
+        $isAdmin = in_array($role, ['admin', 'cfc'], true);
+        $student = (int) ($_POST['etudiant'] ?? 0);
+        $activityId = (int) ($_POST['activity'] ?? 0);
+        $do = (string) ($_POST['do'] ?? '');
+        $back = '/formateur/' . $boardId . '/livret' . ($student > 0 ? '/' . $student : '');
+
+        if (!$isAdmin && !Pedagogie::isSessionTrainer($boardId, $userId)) {
+            Session::flash('error', 'Le livret est reserve a l equipe pedagogique de la session.');
+            Response::redirect($back);
+        }
+
+        try {
+            if ($do === 'ecf_activity_create' && $isAdmin) {
+                $title = trim((string) ($_POST['title'] ?? ''));
+                if ($title === '') {
+                    throw new \RuntimeException('Donnez un intitule a l activite type.');
+                }
+                $next = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_ecf_activities WHERE board_id = :b', ['b' => $boardId]);
+                $newId = Database::insert('board_ecf_activities', [
+                    'board_id' => $boardId,
+                    'code'     => trim((string) ($_POST['code'] ?? '')),
+                    'title'    => $title,
+                    'position' => $next,
+                ]);
+                foreach ((array) ($_POST['cards'] ?? []) as $cardId) {
+                    $cardIdI = (int) $cardId;
+                    if ($cardIdI > 0) {
+                        Database::run('INSERT IGNORE INTO board_ecf_activity_cards (activity_id, card_id) VALUES (:a, :c)', ['a' => $newId, 'c' => $cardIdI]);
+                    }
+                }
+                Session::flash('success', 'Activite type creee.');
+            } elseif ($do === 'ecf_activity_delete' && $isAdmin) {
+                Database::run('DELETE FROM board_ecf_activity_cards WHERE activity_id = :a', ['a' => $activityId]);
+                Database::run('DELETE FROM board_ecf_activities WHERE id = :a AND board_id = :b', ['a' => $activityId, 'b' => $boardId]);
+                Session::flash('success', 'Activite type supprimee.');
+            } elseif ($do === 'ecf_verdict' && $activityId > 0 && $student > 0) {
+                $verdict = (string) ($_POST['verdict'] ?? '');
+                if (!in_array($verdict, ['', 'satisfait', 'non_satisfait'], true)) {
+                    $verdict = '';
+                }
+                Database::run(
+                    'INSERT INTO board_ecf_livrets (activity_id, student_id, verdict, attention, reevaluer) VALUES (:a, :s, :v, :t, :r)'
+                    . ' ON DUPLICATE KEY UPDATE verdict = VALUES(verdict), attention = VALUES(attention), reevaluer = VALUES(reevaluer)',
+                    [
+                        'a' => $activityId,
+                        's' => $student,
+                        'v' => $verdict,
+                        't' => trim((string) ($_POST['attention'] ?? '')),
+                        'r' => trim((string) ($_POST['reevaluer'] ?? '')),
+                    ]
+                );
+                Session::flash('success', 'Verdict enregistre.');
+            } elseif ($do === 'ecf_visa' && $activityId > 0 && $student > 0) {
+                $livretId = (int) Database::fetchColumn('SELECT id FROM board_ecf_livrets WHERE activity_id = :a AND student_id = :s', ['a' => $activityId, 's' => $student]);
+                if ($livretId === 0) {
+                    $livretId = Database::insert('board_ecf_livrets', ['activity_id' => $activityId, 'student_id' => $student]);
+                }
+                $allowed = $isAdmin;
+                if (!$allowed) {
+                    $cnt = (int) Database::fetchColumn(
+                        'SELECT COUNT(*) FROM board_card_trainers ct JOIN board_ecf_activity_cards ac ON ac.card_id = ct.card_id WHERE ac.activity_id = :a AND ct.user_id = :u',
+                        ['a' => $activityId, 'u' => $userId]
+                    );
+                    $allowed = $cnt > 0;
+                }
+                if (!$allowed) {
+                    throw new \RuntimeException('Vous ne portez aucune competence de cette activite.');
+                }
+                Database::run('INSERT IGNORE INTO board_ecf_visas (livret_id, user_id) VALUES (:l, :u)', ['l' => $livretId, 'u' => $userId]);
+                Session::flash('success', 'Visa appose.');
+            } elseif ($do === 'ecf_jury' && $isAdmin && $activityId > 0 && $student > 0) {
+                $jury = (string) ($_POST['jury'] ?? '');
+                if (!in_array($jury, ['', 'valide', 'refuse'], true)) {
+                    $jury = '';
+                }
+                Database::run(
+                    'INSERT INTO board_ecf_livrets (activity_id, student_id, jury_verdict, observations, jury_user_id, jury_at) VALUES (:a, :s, :j, :o, :u, NOW())'
+                    . ' ON DUPLICATE KEY UPDATE jury_verdict = VALUES(jury_verdict), observations = VALUES(observations), jury_user_id = VALUES(jury_user_id), jury_at = NOW()',
+                    ['a' => $activityId, 's' => $student, 'j' => $jury, 'o' => trim((string) ($_POST['observations'] ?? '')), 'u' => $userId]
+                );
+                Session::flash('success', 'Avis du jury enregistre.');
+            }
+        } catch (\Throwable $e) {
+            Session::flash('error', $e->getMessage());
+        }
+
+        Response::redirect($back);
+    }
+
     private function cardAction(int $boardId, int $cardId): never
     {
         $this->verifyCsrf();
