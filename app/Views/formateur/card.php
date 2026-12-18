@@ -152,6 +152,15 @@ textarea{min-height:76px;resize:vertical}
 .flash.error{background:#FDECEA;color:#B3261E}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .muted{font-size:12px;color:#6B7280}
+.avat{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ava{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:#1B3A4B;color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em}
+.ava img{width:100%;height:100%;border-radius:999px;object-fit:cover}
+.ava-add{position:relative;display:inline-block}
+.ava-add>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;border:1px dashed #9CA3AF;color:#4B5563;font-size:15px;font-weight:700}
+.ava-add>summary::-webkit-details-marker{display:none}
+.ava-add form{position:absolute;z-index:20;top:34px;left:0;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:10px;box-shadow:0 8px 24px rgba(15,23,42,.12);display:grid;gap:6px;min-width:230px}
+.ava-add select,.ava-add button{font-size:12px;padding:5px 7px;border-radius:7px;border:1px solid #D1D5DB;background:#fff}
+.ava-add button{background:#1B3A4B;color:#fff;border:0;font-weight:600}
 @media(max-width:680px){main.cardmain{padding:14px}.meta{grid-template-columns:1fr}}
 </style>
 </head>
@@ -182,6 +191,8 @@ textarea{min-height:76px;resize:vertical}
     <?php endif; ?>
 
     <div class="meta2">
+        <?php /* Échéance masquée pour le moment, à réintégrer plus tard. */ ?>
+        <?php if (false): ?>
         <span class="meta2__i"><b>Échéance</b>
             <?php if ($canEdit): ?>
                 <form method="post" action="<?= url($base) ?>" class="row" style="display:inline-flex">
@@ -195,7 +206,41 @@ textarea{min-height:76px;resize:vertical}
                 <span><?= e($due !== '' ? $due : 'non fixée') ?></span>
             <?php endif; ?>
         </span>
-        <span class="meta2__i"><b>Formateurs</b> <span><?= count($trainers) ?></span></span>
+        <?php endif; ?>
+        <span class="meta2__i"><b>Formateurs</b>
+            <span class="avat">
+                <?php foreach ($trainers as $t): ?>
+                    <?php
+                    $tFirst = (string) ($t['first_name'] ?? '');
+                    $tLast = (string) ($t['last_name'] ?? '');
+                    $tInitials = mb_strtoupper(mb_substr($tFirst, 0, 1) . mb_substr($tLast, 0, 1));
+                    $tName = trim($tFirst . ' ' . $tLast);
+                    $tAvatar = (string) ($t['avatar'] ?? '');
+                    ?>
+                    <span class="ava" title="<?= e($tName !== '' ? $tName : 'Formateur') ?>"><?php if ($tAvatar !== ''): ?><img src="<?= e($tAvatar) ?>" alt="<?= e($tName) ?>"><?php else: ?><?= e($tInitials !== '' ? $tInitials : '?') ?><?php endif; ?></span>
+                <?php endforeach; ?>
+                <?php if (!empty($canCreate) && $sessionTrainers !== []): ?>
+                <details class="ava-add">
+                    <summary title="Affecter un formateur" aria-label="Affecter un formateur">+</summary>
+                    <form method="post" action="<?= url($base) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="do" value="assign_trainer">
+                        <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+                        <select name="user_id" aria-label="Formateur">
+                            <?php foreach ($sessionTrainers as $st): ?>
+                                <option value="<?= (int) $st['id'] ?>"><?= e(trim((string) ($st['first_name'] ?? '') . ' ' . (string) ($st['last_name'] ?? ''))) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <select name="role" aria-label="Rôle">
+                            <option value="intervenant">Intervenant</option>
+                            <option value="responsable">Responsable</option>
+                        </select>
+                        <button type="submit">Affecter</button>
+                    </form>
+                </details>
+                <?php endif; ?>
+            </span>
+        </span>
     </div>
 </section>
 
