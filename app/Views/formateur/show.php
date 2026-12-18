@@ -32,6 +32,7 @@ main.boardmain{max-width:none;padding:0 0 28px}
     'navSub'    => trim(((string) ($board['code_rncp'] ?? '')) . ' · ' . count($members) . ' étudiant(s) · ' . (string) ($board['folder_name'] ?? ''), ' ·'),
     'navActive' => 'dashboard',
     'isAdmin'   => $isAdmin ?? false,
+    'canCreate' => $canCreate ?? ($isAdmin ?? false),
 ]) ?>
 <main class="boardmain">
 <section class="bhead">
@@ -44,6 +45,8 @@ main.boardmain{max-width:none;padding:0 0 28px}
         <span class="kpi">Savoir-faire <b><?= (int) $totals['savoir_faire_green'] ?>/<?= (int) $totals['savoir_faire'] ?></b></span>
         <span class="kpi">Savoirs <b><?= (int) $totals['savoirs_green'] ?>/<?= (int) $totals['savoirs'] ?></b></span>
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>" style="text-decoration:none">Étudiants <b><?= count($members) ?></b></a>
+        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>" style="text-decoration:none">Dossier auditeur</a>
+        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/activite') ?>" style="text-decoration:none">Suivi de l’activité</a>
     </div>
 </section>
 
