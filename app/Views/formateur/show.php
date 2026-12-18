@@ -79,6 +79,8 @@ main.boardmain{max-width:none;padding:0 0 28px}
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>" style="text-decoration:none">Étudiants <b><?= count($members) ?></b></a>
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>" style="text-decoration:none">Dossier auditeur</a>
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/activite') ?>" style="text-decoration:none">Suivi de l’activité</a>
+        <a class="kpi" href="<?= url('/admin/utilisateurs') ?>" style="text-decoration:none">Équipe pédagogique</a>
+        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/etiquettes') ?>" style="text-decoration:none">Étiquettes</a>
     </div>
 </section>
 
