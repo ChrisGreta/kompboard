@@ -872,6 +872,13 @@ final class AdminController extends BaseController
             $committedAt = trim((string) @shell_exec('cd ' . $dir . ' && git log -1 --pretty=format:"%ad" --date=format:"%d/%m/%Y %H:%M" 2>/dev/null'));
         }
 
+        $journalPath = BASE_PATH . '/CHANGELOG.md';
+        $readmePath = BASE_PATH . '/README.md';
+        $journal = is_readable($journalPath) ? (string) @file_get_contents($journalPath) : '';
+        $readme = is_readable($readmePath) ? (string) @file_get_contents($readmePath) : '';
+        $journal = mb_substr($journal, 0, 40000);
+        $readme = mb_substr($readme, 0, 40000);
+
         \App\Core\Response::view('admin/deploiement', [
             'layout'        => null,
             'isAdmin'       => true,
@@ -884,6 +891,10 @@ final class AdminController extends BaseController
             'installedAt'   => @filemtime(BASE_PATH . '/version.txt') ?: null,
             'schemaVersion' => Schema::version(),
             'report'        => $report,
+            'journal'       => $journal,
+            'journalAt'     => is_readable($journalPath) ? (@filemtime($journalPath) ?: null) : null,
+            'readme'        => $readme,
+            'readmeAt'      => is_readable($readmePath) ? (@filemtime($readmePath) ?: null) : null,
             'flashes'       => Session::takeFlashes(),
         ]);
     }
