@@ -1,5 +1,10 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.5 — Popover réduit à la barre
+
+- Le popover d'une compétence ne garde que la barre de progression : le statut, l'échéance, les compteurs de listes et le détail des cases ne s'affichent plus, seuls le pourcentage et la barre restent.
+
+
 ## 0.35.4 — Compteurs du popover et échéance
 
 - Le popover d'une compétence reprend les compteurs calculés pour la carte : il affiche désormais le même pourcentage, au lieu de 0 % sur 0 case.
