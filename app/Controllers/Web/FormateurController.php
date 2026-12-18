@@ -588,6 +588,74 @@ final class FormateurController extends BaseController
         $this->redirect('/formateur/' . $id);
     }
 
+    /** Etiquettes de la session : liste, creation et rattachement aux competences. */
+    public function etiquettes(string $boardId = ''): never
+    {
+        \App\Core\App::requireUser();
+        $id = (int) $boardId;
+        $board = Pedagogie::board($id);
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette formation n existe pas.']);
+        }
+
+        $user = \App\Core\App::requireUser();
+        $canEdit = in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true);
+
+        if (\App\Core\Request::method() === 'POST') {
+            $this->verifyCsrf();
+            if (!$canEdit) {
+                $this->flash('error', 'Seuls le CFC et l’administration gèrent les étiquettes.');
+                $this->redirect('/formateur/' . $id . '/etiquettes');
+            }
+            try {
+                $name = trim((string) ($_POST['name'] ?? ''));
+                if ($name === '') {
+                    throw new \RuntimeException('Le nom de l’étiquette est obligatoire.');
+                }
+                $color = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($_POST['color'] ?? '')) ? (string) $_POST['color'] : '#64748b';
+                $labelId = (int) Database::fetchColumn('SELECT id FROM board_labels WHERE name = :n LIMIT 1', ['n' => $name]);
+                if ($labelId <= 0) {
+                    $labelId = Database::insert('board_labels', ['name' => mb_substr($name, 0, 60), 'color' => $color]);
+                }
+                foreach ((array) ($_POST['cards'] ?? []) as $cardId) {
+                    Database::run(
+                        'INSERT IGNORE INTO board_card_labels (card_id, label_id) VALUES (:c, :l)',
+                        ['c' => (int) $cardId, 'l' => $labelId]
+                    );
+                }
+                $this->flash('success', 'Étiquette enregistrée.');
+            } catch (\Throwable $e) {
+                $this->flash('error', $e->getMessage());
+            }
+            $this->redirect('/formateur/' . $id . '/etiquettes');
+        }
+
+        $labels = [];
+        try {
+            $labels = Database::fetchAll(
+                'SELECT l.id, l.name, l.color, COUNT(cl.card_id) AS cards
+                 FROM board_labels l
+                 JOIN board_card_labels cl ON cl.label_id = l.id
+                 JOIN board_cards c ON c.id = cl.card_id AND c.board_id = :b
+                 GROUP BY l.id, l.name, l.color
+                 ORDER BY l.name',
+                ['b' => $id]
+            );
+        } catch (\Throwable $ignored) {
+            $labels = [];
+        }
+
+        Response::view('formateur/etiquettes', [
+            'layout'  => null,
+            'board'   => $board,
+            'cards'   => Database::fetchAll('SELECT id, title, competence_code FROM board_cards WHERE board_id = :b ORDER BY position, id', ['b' => $id]),
+            'labels'  => $labels,
+            'canEdit' => $canEdit,
+            'isAdmin' => (string) ($user['role'] ?? '') === 'admin',
+            'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
     /** Suivi de l activite : journal des validations, par eleve et par competence. */
     public function activite(string $boardId = ''): never
     {
