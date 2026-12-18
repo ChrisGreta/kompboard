@@ -130,6 +130,11 @@ final class AdminController extends BaseController
         $folderId = (int) ($_POST['folder_id'] ?? 0);
         $start = trim((string) ($_POST['start_date'] ?? ''));
         $end = trim((string) ($_POST['end_date'] ?? ''));
+        $volumeRaw = trim((string) ($_POST['volume'] ?? ''));
+        $volume = $volumeRaw === '' ? null : (float) str_replace(',', '.', $volumeRaw);
+        if ($volume !== null && ($volume < 0 || $volume > 9999)) {
+            throw new \RuntimeException('Le volume de formation doit être compris entre 0 et 9 999 heures.');
+        }
 
         if ($code === '' || $label === '') {
             throw new \RuntimeException('Choisissez un titre et nommez la session.');
@@ -183,7 +188,7 @@ final class AdminController extends BaseController
         $millesime = $certification['millesime'] ?? null;
         $title = mb_substr($certification['intitule'] . ' · ' . $label, 0, 150);
 
-        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $competences, $millesime): void {
+        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $competences, $millesime, $volume): void {
             $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
             $boardId = Database::insert('board_boards', [
                 'folder_id'   => $folderId > 0 ? $folderId : null,
@@ -245,6 +250,10 @@ final class AdminController extends BaseController
                         'position'   => (int) $savoir['ordre'],
                     ]);
                 }
+            }
+
+            if ($volume !== null) {
+                Pedagogie::saveVolumes($boardId, $volume, 'reac', true);
             }
         });
     }
