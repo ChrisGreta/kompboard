@@ -222,8 +222,11 @@ final class FormateurController extends BaseController
             $notebook = [];
             try {
                 $comments = Database::fetchAll(
-                    'SELECT c.id, c.audience, c.body, c.created_at, c.user_id, u.first_name, u.last_name
-                     FROM board_card_comments c LEFT JOIN board_users u ON u.id = c.user_id
+                    'SELECT c.id, c.audience, c.body, c.created_at, c.user_id, c.student_id,
+                            u.first_name, u.last_name, s.first_name AS student_first, s.last_name AS student_last
+                     FROM board_card_comments c
+                     LEFT JOIN board_users u ON u.id = c.user_id
+                     LEFT JOIN board_students s ON s.id = c.student_id
                      WHERE c.card_id = :c ORDER BY c.created_at DESC, c.id DESC',
                     ['c' => $cardIdI]
                 );
