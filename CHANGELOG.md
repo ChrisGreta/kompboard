@@ -1,0 +1,76 @@
+# Journal des évolutions — KompBoard
+
+Ce fichier retrace les demandes successives et leur livraison. La version en service est lue dans `version.txt` ; l'onglet Déploiement affiche ce journal et le README installés.
+
+## 0.32.0
+- Les listes de contrôle (critères, savoir-faire, savoirs) sont accessibles depuis la carte qui s'ouvre en popover sur le plateau, dans la même fenêtre à trois onglets.
+
+## 0.31.0
+- Onglet « Élève » retiré du bas de carte : les élèves se trouvent sous chaque liste de contrôle.
+- Onglet Activités transformé en journal des derniers événements : coches, séances du cahier de texte, notes internes et messages, activités.
+
+## 0.30.2
+- La coche de groupe s'applique réellement à tous les élèves et repeint les pastilles individuelles ; compteur rafraîchi sans rechargement.
+
+## 0.30.1
+- Onglets de la fenêtre de contrôle lisibles : trois segments égaux, onglet actif en blanc sur violet.
+
+## 0.30.0
+- Listes de contrôle déplacées dans une fenêtre à trois onglets ouverte depuis la carte ; chaque ligne devient un accordéon.
+
+## 0.29.3
+- Champ description supprimé de la carte et du popover (redondant avec les listes de contrôle).
+
+## 0.29.2
+- En-tête de carte réduit : échéance et formateurs seulement ; bloc, domaine et étape retirés car déjà portés par les pastilles et le fil d'Ariane.
+
+## 0.29.1
+- Bloc « Équipe de la compétence » retiré : l'évaluation reste réservée aux formateurs affectés à la carte.
+
+## 0.29.0
+- Étiquettes du formateur présentées en pastilles colorées dans un sélecteur multiple.
+
+## 0.28.0
+- Rattachement à une session obligatoire avant les étiquettes ; les étiquettes proposées découlent des compétences des sessions rattachées ; table de liaison créée à la volée si absente.
+
+## 0.27.0
+- Étiquettes de charge de formation en sélection multiple ; création d'étiquette (nom, famille, couleur).
+
+## 0.26.0
+- Rattachement aux sessions par boutons, une erreur explicite remplace l'échec silencieux.
+
+## 0.25.0
+- Affectation d'un formateur depuis le popover du plateau ; affectation automatique du professeur qui ouvre une compétence sans porteur.
+
+## 0.24.1
+- Correction du chemin du script des coches (`/public/js/...`), cause du rechargement constaté.
+
+## 0.24.0
+- Coche unique à cycle vide → en cours → acquis → non acquis → vide, enregistrée en Ajax, compteur rafraîchi sans rechargement.
+
+## 0.23.0
+- Onglet admin « Utilisateurs », panneau d'ajout d'un utilisateur.
+
+## 0.22.0
+- Listes de contrôle séparées en trois onglets ; coche de groupe ; accordéon « Élèves » par ligne.
+
+## 0.21.0
+- Autorisation liée à la session : un professeur non rattaché est en lecture seule ; bloc « Équipe de la compétence » et page Étiquettes.
+
+## 0.20.0
+- Onglet « Chargés de formation » (table `board_session_trainers`).
+
+## 0.19.0
+- Assistant de création de session en quatre étapes ; étiquettes de charge de formation.
+
+## 0.18.0
+- Volumes horaires par session.
+
+## 0.17.0
+- Journal des validations (schéma 009).
+
+## Principes retenus
+- Une carte = une compétence (CP) ; les listes portent les critères, les savoir-faire et les savoirs.
+- Seuls les formateurs affectés à la carte évaluent ; le groupe d'abord, l'individu ensuite.
+- Pas de JavaScript en ligne : les scripts sont servis depuis `public/js/`.
+- Le buffer de certification reste en lecture seule ; seules les familles `board_` et `buffer_` sont écrites.
