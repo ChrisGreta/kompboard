@@ -1339,6 +1339,22 @@ final class FormateurController extends BaseController
                 }
             }
 
+            // Le popover reprend les compteurs calcules pour la grille.
+            if ($peek !== null && isset($peek['card'])) {
+                foreach (($kanban['columns'] ?? []) as $kbColumn) {
+                    foreach (($kbColumn['cards'] ?? []) as $kbCard) {
+                        if ((int) ($kbCard['id'] ?? 0) !== $peekId) {
+                            continue;
+                        }
+                        foreach (['cells_total', 'cells_ok', 'cells_part', 'cells_ko', 'cells_na', 'cells_empty', 'pct_valid'] as $kbKey) {
+                            if (array_key_exists($kbKey, $kbCard)) {
+                                $peek['card'][$kbKey] = $kbCard[$kbKey];
+                            }
+                        }
+                    }
+                }
+            }
+
             Response::view('formateur/show', [
                 'layout'  => null,
                 'board'   => $board,
