@@ -52,6 +52,13 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
 </style>
 </head>
 <body>
+<?php if ((int) \App\Core\Session::get('student_preview', 0) === 1): ?>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:#4904FD;color:#fff;font:600 13px/1.35 system-ui,sans-serif">
+    <span>Aperçu — vue apprenant</span>
+    <a href="<?= url('/eleve/apercu/sortie') ?>" style="color:#fff;font-weight:700;text-decoration:underline">Quitter l’aperçu</a>
+</div>
+<?php endif; ?>
+
 <div class="top">
     <b><?= e($board !== null ? (string) $board['title'] : 'KompBoard') ?></b>
     <a href="<?= url('/eleve/cahier') ?>">Cahier de texte</a>
