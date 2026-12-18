@@ -20,6 +20,11 @@
 .cardf .stats{margin:10px 0 0;font-size:12px;color:#6B7280;display:flex;flex-wrap:wrap;gap:8px}
 .cardf .stats span{background:#F3F4F6;border-radius:999px;padding:2px 8px}
 .vide{background:#fff;border:1px dashed #CBD5E1;border-radius:12px;padding:24px;color:#6B7280}
+.newf{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:170px;background:linear-gradient(135deg,#F5F2FF,#EFE9FF);border:1.5px dashed #C4B5FD;border-radius:12px;padding:18px;text-decoration:none;color:#3B0764}
+.newf:hover{background:linear-gradient(135deg,#EFE9FF,#E4DAFF);border-color:#8B5CF6}
+.newf .plus{font-size:26px;line-height:1;color:#6D28D9}
+.newf b{font-size:15px}
+.newf span{font-size:12.5px;color:#5B21B6}
 </style>
 </head>
 <body>
@@ -49,6 +54,13 @@
         </p>
     </a>
 <?php endforeach; ?>
+    <?php if (!empty($canCreate)): ?>
+    <a class="newf" href="<?= url('/admin/session/nouvelle') ?>">
+        <span class="plus">＋</span>
+        <b>Nouvelle formation</b>
+        <span>Nouvelle session de formation à venir : titre RNCP, volume horaire, apprenants, formateurs.</span>
+    </a>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
 </main>
