@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.6 — Onglets au-dessus des formulaires
+
+- L'onglet s'appelle désormais Commentaires, sur la carte comme dans le popover du plateau.
+- La barre d'onglets passe au-dessus du contenu : le formulaire de note ou de réponse apparaît sous la sélection de l'onglet, et non plus au-dessus.
+
+
 ## 0.35.5 — Popover réduit à la barre
 
 - Le popover d'une compétence ne garde que la barre de progression : le statut, l'échéance, les compteurs de listes et le détail des cases ne s'affichent plus, seuls le pourcentage et la barre restent.
