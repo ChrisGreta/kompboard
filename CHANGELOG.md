@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.4 — Progression globale des listes de contrôle
+
+- Le pourcentage d'une formation ne porte plus sur les seuls critères : il mesure la part des listes de contrôle évaluées, critères de performance, savoir-faire et savoirs confondus. Il atteint 100 % quand toutes les lignes ont un état.
+- La barre de progression est désormais tricolore et proportionnelle aux lignes vertes, ambre et rouges, avec le détail chiffré sous la barre et le rappel des critères au vert.
+
+
 ## 0.34.3 — Couleurs des pastilles dans les listes
 
 - Les cases d'état des trois listes ouvertes depuis le plateau (critères, savoir-faire, savoirs) sont de nouveau colorées : vert pour acquis, ambre pour en cours, rouge pour non acquis, gris pour non évalué.
