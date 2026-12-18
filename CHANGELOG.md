@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.8 — Pourcentage des check-lists validées
+
+- Le pourcentage d'une formation est le nombre de check-lists validées divisé par les 270 contrôles du référentiel, 33 critères, 172 savoir-faire et 65 savoirs.
+- Une check-list ne compte validée que lorsque tous les apprenants du tableau le sont ; une correction individuelle la fait ressortir en jaune ou en rouge, et une ligne jamais renseignée reste bleue. La correction individuelle reste possible après la validation de groupe.
+
+
 ## 0.34.7 — Progression réelle de la session et progression de l'apprenant
 
 - La barre d'une formation compte désormais chaque case élève × contrôle des trois listes : bleu tant qu'une case n'est pas renseignée, vert pour un acquis, jaune pour un en cours, rouge hachuré pour un à revoir. Une session qui démarre est donc majoritairement bleue, et 100 % signifie que tous les contrôles ont été renseignés pour tous les élèves.
