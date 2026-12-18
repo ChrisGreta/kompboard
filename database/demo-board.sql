@@ -572,3 +572,16 @@ SELECT i.id, a.id,
 FROM board_card_items i
 JOIN board_cards bd ON bd.id = i.card_id
 JOIN board_apprenants a ON a.board_id = bd.board_id;
+
+-- ---------------------------------------------------------------------
+-- Affectation des formateurs aux competences (schema 006)
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO board_card_trainers (card_id, user_id, role) VALUES
+(1, 2, 'responsable'), (1, 3, 'intervenant'),
+(2, 3, 'responsable'), (2, 2, 'intervenant'),
+(3, 2, 'responsable'),
+(4, 3, 'responsable'), (4, 1, 'intervenant'),
+(5, 2, 'responsable'), (5, 3, 'intervenant'),
+(6, 3, 'responsable'),
+(7, 2, 'responsable'), (7, 1, 'intervenant'),
+(8, 1, 'responsable'), (8, 2, 'intervenant');
