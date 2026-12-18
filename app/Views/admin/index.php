@@ -248,7 +248,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 
 <section class="panel">
     <h2>Étiquettes et sessions</h2>
-    <p class="sub2">Une étiquette générique sert à proposer le formateur sur les compétences qui la portent. Un chargé de formation peut suivre plusieurs sessions à la fois.</p>
+    <p class="sub2">Une étiquette générique sert à proposer le formateur sur les compétences qui la portent. Sélectionnez-en plusieurs avec Ctrl ou Maj. Un chargé de formation peut suivre plusieurs sessions.</p>
     <?php if ($users === []): ?>
         <p class="vide">Aucun compte.</p>
     <?php else: ?>
@@ -263,7 +263,12 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="user_labels">
                         <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                        <input type="text" name="labels" value="<?= e(implode(', ', $trainerLabels[(int) $u['id']] ?? [])) ?>" placeholder="Informatique, Gestion de projet" style="min-width:240px">
+                        <?php $mineLabels = $trainerLabels[(int) $u['id']] ?? []; ?>
+                        <select name="labels[]" multiple size="4" style="min-width:240px;border:1px solid #D1D5DB;border-radius:8px;padding:4px">
+                        <?php foreach (($allLabels ?? []) as $lbl): ?>
+                            <option value="<?= e((string) $lbl['name']) ?>" <?= in_array((string) $lbl['name'], $mineLabels, true) ? 'selected' : '' ?>><?= e((string) $lbl['name']) ?></option>
+                        <?php endforeach; ?>
+                        </select>
                         <button class="btn ghost" type="submit">Enregistrer</button>
                     </form>
                 </td>
@@ -291,6 +296,25 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         </tbody>
     </table>
     <?php endif; ?>
+</section>
+
+<section class="panel">
+    <h2>Nouvelle étiquette</h2>
+    <p class="sub2">Si aucune étiquette existante ne correspond, créez-la ici : elle sera ensuite proposée pour tous les formateurs et rattachable aux compétences.</p>
+    <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="label_create">
+        <input type="text" name="name" placeholder="Nom de l’étiquette" required style="min-width:220px">
+        <select name="family">
+            <option value="domaine">Domaine</option>
+            <option value="transverse">Transverse</option>
+            <option value="vigilance">Vigilance</option>
+            <option value="langue">Langue</option>
+            <option value="bloc">Bloc</option>
+        </select>
+        <input type="color" name="color" value="#64748b" style="width:44px;height:34px;border:0;background:none">
+        <button class="btn" type="submit">Créer l’étiquette</button>
+    </form>
 </section>
 
 <?php else: ?>
