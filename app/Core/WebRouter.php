@@ -42,6 +42,12 @@ final class WebRouter
         $first = $segments[0] ?? '';
         $params = [];
 
+        // Les pages kanban historiques (tableau de bord, calendrier, recherche globale)
+        // lisent des colonnes absentes du schema board_* : on renvoie vers le tableau formateur.
+        if (in_array($first, ['dashboard', 'calendar', 'search'], true)) {
+            Response::redirect('/');
+        }
+
         // Le contributeur junior n'a accès qu'à son tableau et à son compte.
         if (in_array($first, ['calendar', 'search'], true)
             && (User::current()['role'] ?? '') === User::ROLE_JUNIOR) {
