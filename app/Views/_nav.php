@@ -1,18 +1,53 @@
-<?php /** En-tete commun : titre, sous-titre et menu. */ 
+<?php /** Barre superieure et volet lateral, repris du kanban d origine. */
 $navTitle  = $navTitle ?? 'KompBoard';
 $navSub    = $navSub ?? '';
 $navActive = $navActive ?? '';
 $isAdmin   = $isAdmin ?? false;
+
+$navFolders = [];
+try {
+    $navFolders = \App\Models\Pedagogie::folders();
+} catch (\Throwable $e) {
+    $navFolders = [];
+}
+$navQuery = trim((string) ($_GET['q'] ?? ''));
+$navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
 ?>
-<header class="top">
-    <h1><?= e($navTitle) ?></h1>
-    <?php if ($navSub !== ''): ?><p class="sub"><?= e($navSub) ?></p><?php endif; ?>
-    <nav class="topnav">
-        <a class="<?= $navActive === 'dashboard' ? 'is-on' : '' ?>" href="<?= url('/') ?>">Tableau de bord</a>
-        <?php if ($isAdmin): ?>
-            <a class="<?= $navActive === 'admin' ? 'is-on' : '' ?>" href="<?= url('/admin') ?>">Administration</a>
-            <a class="<?= $navActive === 'deploiement' ? 'is-on' : '' ?>" href="<?= url('/admin/deploiement') ?>">Déploiement</a>
-        <?php endif; ?>
-        <a class="out" href="<?= url('/logout') ?>">Déconnexion</a>
-    </nav>
+<input type="checkbox" id="kbd">
+<header class="kbtop">
+    <label for="kbd" class="kbburger" aria-label="Ouvrir le menu"><span></span><span></span><span></span></label>
+    <a class="kbbrand" href="<?= url('/') ?>"><span class="kblogo">K</span><span class="kbname">KompBoard</span></a>
+    <form class="kbsearch" action="<?= url('/') ?>" method="get" role="search">
+        <input type="search" name="q" value="<?= e($navQuery) ?>" placeholder="Rechercher une formation, un code RNCP…" aria-label="Rechercher">
+    </form>
+    <div class="kbout">
+        <a class="kbavatar" href="<?= url('/logout') ?>" title="Déconnexion" aria-label="Déconnexion">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1.4-3.6 4-5.4 7.2-5.4S17.8 16.4 19.2 20"/></svg>
+        </a>
+    </div>
 </header>
+<label for="kbd" class="kbshade" aria-hidden="true"></label>
+<aside class="kbside">
+    <label for="kbd" class="kbclose" aria-label="Fermer le menu">×</label>
+    <nav>
+        <a class="kblink <?= $navActive === 'dashboard' ? 'is-active' : '' ?>" href="<?= url('/') ?>">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+            Formations
+        </a>
+        <?php if ($isAdmin): ?>
+            <a class="kblink <?= $navActive === 'admin' ? 'is-active' : '' ?>" href="<?= url('/admin') ?>">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg>
+                Administration
+            </a>
+            <a class="kblink sub <?= $navActive === 'deploiement' ? 'is-active' : '' ?>" href="<?= url('/admin/deploiement') ?>">Déploiement</a>
+        <?php endif; ?>
+        <div class="grp">Dossiers</div>
+        <a class="kblink <?= $navFolder === 0 ? 'is-active' : '' ?>" href="<?= url('/') ?>">Toutes les formations</a>
+        <?php foreach ($navFolders as $navF): ?>
+            <a class="kblink <?= $navFolder === (int) $navF['id'] ? 'is-active' : '' ?>" href="<?= url('/') . '?folder=' . (int) $navF['id'] ?>"><?= e($navF['name']) ?><span class="n"><?= (int) $navF['boards'] ?></span></a>
+        <?php endforeach; ?>
+    </nav>
+</aside>
+<?php if ($navTitle !== 'KompBoard'): ?>
+<div class="kbcrumbs"><a href="<?= url('/') ?>">Formations</a> › <strong><?= e($navTitle) ?></strong><?php if ($navSub !== ''): ?> <span>·</span> <?= e($navSub) ?><?php endif; ?></div>
+<?php endif; ?>
