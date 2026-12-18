@@ -23,6 +23,18 @@ final class Pedagogie
         return $rows[0] ?? null;
     }
 
+    /** Toutes les formations, avec leur dossier. */
+    public static function boards(): array
+    {
+        return Database::fetchAll(
+            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
+                    b.objectif_couverture, f.name AS folder_name
+             FROM board_boards b
+             LEFT JOIN board_folders f ON f.id = b.folder_id
+             ORDER BY f.position, f.name, b.title'
+        );
+    }
+
     public static function firstBoardId(): ?int
     {
         $id = Database::fetchColumn('SELECT id FROM board_boards ORDER BY id LIMIT 1');
