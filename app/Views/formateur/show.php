@@ -259,7 +259,7 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
         <?php endif; ?>
         <p class="meta">
             <?= e((string) ($p['column_title'] ?? '')) ?>
-            <?php if (!empty($p['due_date'])): ?> · échéance <?= e((string) $p['due_date']) ?><?php endif; ?>
+            <?php if (false): ?> · échéance <?= e((string) ($p['due_date'] ?? '')) ?><?php endif; ?>
             <?php if (!empty($p['completed_at'])): ?> · terminée<?php endif; ?>
         </p>
         <ul class="counts">
