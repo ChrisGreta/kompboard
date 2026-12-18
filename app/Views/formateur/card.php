@@ -92,6 +92,15 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .item__l{flex:1;font-size:13px;color:#111827;line-height:1.35}
 .item__d .count{flex:0 0 auto;font-size:12px;color:#6B7280}
 .item__b{padding:6px 0 2px;border-top:1px dashed #EEF2F7;margin-top:4px}
+.evt{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #E5E7EB;border-left:3px solid #CBD5E1;border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.evt--check{border-left-color:#16A34A}
+.evt--cahier{border-left-color:#4904FD}
+.evt--commentaire{border-left-color:#F59E0B}
+.evt--activite{border-left-color:#0EA5E9}
+.evt__d{flex:0 0 92px;font-size:11px;color:#6B7280;padding-top:2px}
+.evt__b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.evt__b b{font-size:13px;color:#111827;font-weight:600;line-height:1.35}
+.evt__b span{font-size:12px;color:#6B7280}
 .meta{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:14px 0 0;font-size:13px}
 .meta dt{color:#6B7280}
 .meta dd{margin:0;color:#1F2937}
@@ -343,49 +352,71 @@ $lists = [
 
 <?php elseif ($tab === 'activites'): ?>
 
+    <h2 style="margin:0 0 4px;font-size:16px;color:#1B3A4B">Derniers événements</h2>
+    <p class="sub">Coches, séances, notes et activités, du plus récent au plus ancien.</p>
+
+    <?php if (($evenements ?? []) === []): ?>
+        <p class="muted">Aucun événement enregistré sur cette compétence.</p>
+    <?php endif; ?>
+    <?php foreach (($evenements ?? []) as $ev): ?>
+        <div class="evt evt--<?= e((string) ($ev['type'] ?? 'autre')) ?>">
+            <span class="evt__d"><?= e(substr((string) ($ev['date'] ?? ''), 0, 16)) ?></span>
+            <span class="evt__b">
+                <b><?= e((string) ($ev['titre'] ?? '')) ?></b>
+                <span><?= e((string) ($ev['detail'] ?? '')) ?><?php if ((string) ($ev['auteur'] ?? '') !== ''): ?> · <?= e((string) $ev['auteur']) ?><?php endif; ?></span>
+            </span>
+        </div>
+    <?php endforeach; ?>
+
     <?php if ($canEdit): ?>
-        <section class="panelc">
-            <h2 style="margin:0 0 8px;font-size:14px;color:#1B3A4B">Nouvelle activité</h2>
-            <form class="stack" method="post" action="<?= url($base . '/activites') ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="do" value="activity">
-                <input type="hidden" name="tab" value="activites">
-                <input type="text" name="title" placeholder="Intitulé de l’activité">
-                <div class="row">
-                    <input type="date" name="activity_date" style="max-width:180px">
-                    <select name="kind" style="max-width:220px">
-                        <option value="">Type…</option>
-                        <option value="cours">Cours</option>
-                        <option value="atelier">Atelier</option>
-                        <option value="evaluation">Évaluation</option>
-                        <option value="visite">Visite / terrain</option>
-                    </select>
-                </div>
-                <textarea name="notes" placeholder="Déroulé, consignes, attendus…"></textarea>
-                <div><button class="btn" type="submit">Ajouter</button></div>
-            </form>
-        </section>
+        <details class="acc">
+            <summary>Ajouter une activité</summary>
+            <div class="acc__b">
+                <form class="stack" method="post" action="<?= url($base . '/activites') ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="activity">
+                    <input type="hidden" name="tab" value="activites">
+                    <input type="text" name="title" placeholder="Intitulé de l’activité">
+                    <div class="row">
+                        <input type="date" name="activity_date" style="max-width:180px">
+                        <select name="kind" style="max-width:220px">
+                            <option value="">Type…</option>
+                            <option value="cours">Cours</option>
+                            <option value="atelier">Atelier</option>
+                            <option value="evaluation">Évaluation</option>
+                            <option value="visite">Visite / terrain</option>
+                        </select>
+                    </div>
+                    <textarea name="notes" placeholder="Déroulé, consignes, attendus…"></textarea>
+                    <div><button class="btn" type="submit">Ajouter</button></div>
+                </form>
+            </div>
+        </details>
     <?php endif; ?>
 
-    <?php if (($activities ?? []) === []): ?>
-        <p class="muted">Aucune activité rattachée.</p>
+    <?php if (($activities ?? []) !== []): ?>
+        <details class="acc">
+            <summary>Activités planifiées (<?= count($activities ?? []) ?>)</summary>
+            <div class="acc__b">
+                <?php foreach ($activities as $ac): ?>
+                    <article class="card2">
+                        <h3><?= e((string) $ac['title']) ?><?php if (($ac['kind'] ?? '') !== ''): ?> <span class="badge team"><?= e((string) $ac['kind']) ?></span><?php endif; ?></h3>
+                        <p class="who"><?= e((string) ($ac['activity_date'] ?? 'date libre')) ?></p>
+                        <?php if (($ac['notes'] ?? '') !== ''): ?><p><?= e((string) $ac['notes']) ?></p><?php endif; ?>
+                        <?php if ($canEdit): ?>
+                            <form method="post" action="<?= url($base . '/activites') ?>" style="margin-top:8px">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="do" value="activity_delete">
+                                <input type="hidden" name="tab" value="activites">
+                                <input type="hidden" name="id" value="<?= (int) $ac['id'] ?>">
+                                <button class="btn danger" type="submit">Supprimer</button>
+                            </form>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </details>
     <?php endif; ?>
-    <?php foreach (($activities ?? []) as $ac): ?>
-        <article class="card2">
-            <h3><?= e((string) $ac['title']) ?><?php if (($ac['kind'] ?? '') !== ''): ?> <span class="badge team"><?= e((string) $ac['kind']) ?></span><?php endif; ?></h3>
-            <p class="who"><?= e((string) ($ac['activity_date'] ?? 'date libre')) ?></p>
-            <?php if (($ac['notes'] ?? '') !== ''): ?><p><?= e((string) $ac['notes']) ?></p><?php endif; ?>
-            <?php if ($canEdit): ?>
-                <form method="post" action="<?= url($base . '/activites') ?>" style="margin-top:8px">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="do" value="activity_delete">
-                    <input type="hidden" name="tab" value="activites">
-                    <input type="hidden" name="id" value="<?= (int) $ac['id'] ?>">
-                    <button class="btn danger" type="submit">Supprimer</button>
-                </form>
-            <?php endif; ?>
-        </article>
-    <?php endforeach; ?>
 
 <?php elseif ($tab === 'cahier'): ?>
 
@@ -438,7 +469,6 @@ $lists = [
 <?php endif; ?>
 <nav class="tabs tabs--bottom">
     <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
-    <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
     <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
 </nav>
