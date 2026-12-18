@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.7 — Progression réelle de la session et progression de l'apprenant
+
+- La barre d'une formation compte désormais chaque case élève × contrôle des trois listes : bleu tant qu'une case n'est pas renseignée, vert pour un acquis, jaune pour un en cours, rouge hachuré pour un à revoir. Une session qui démarre est donc majoritairement bleue, et 100 % signifie que tous les contrôles ont été renseignés pour tous les élèves.
+- La vue apprenant gagne le même bandeau « Ma progression », calculé sur ses seules cases.
+
+
 ## 0.34.6 — Couleurs calées sur la validation réelle
 
 - Le vert ne compte plus que les contrôles effectivement validés, c'est-à-dire ceux dont l'état majoritaire du groupe est acquis : le total vert rejoint exactement les compteurs des trois listes, 15 sur 33 critères, 127 sur 172 savoir-faire, 51 sur 65 savoirs.
