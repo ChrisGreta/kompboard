@@ -18,19 +18,53 @@ final class AdminController extends BaseController
     public function index(): never
     {
         $user = App::requireAdmin();
-        $this->listFolders($user);
+        $this->listUsers($user);
+    }
+
+    public function folders(): never
+    {
+        App::requireAdmin();
+        $this->redirect('/admin');
     }
 
     public function boards(): never
     {
-        $user = App::requireAdmin();
-        $this->listBoards($user);
+        App::requireAdmin();
+        $this->redirect('/');
     }
 
     public function users(): never
     {
         $user = App::requireAdmin();
         $this->listUsers($user);
+    }
+
+    /** Etat du depot et de la version installee. */
+    public function deploiement(): never
+    {
+        App::requireAdmin();
+
+        $branch = '';
+        $commit = '';
+        $committedAt = '';
+        if (function_exists('shell_exec')) {
+            $dir = escapeshellarg(BASE_PATH);
+            $branch = trim((string) @shell_exec('cd ' . $dir . ' && git rev-parse --abbrev-ref HEAD 2>/dev/null'));
+            $commit = trim((string) @shell_exec('cd ' . $dir . ' && git log -1 --pretty=format:"%h" 2>/dev/null'));
+            $committedAt = trim((string) @shell_exec('cd ' . $dir . ' && git log -1 --pretty=format:"%ad" --date=format:"%d/%m/%Y %H:%M" 2>/dev/null'));
+        }
+
+        \App\Core\Response::view('admin/deploiement', [
+            'layout'        => null,
+            'isAdmin'       => true,
+            'version'       => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+            'branch'        => $branch,
+            'commit'        => $commit,
+            'committedAt'   => $committedAt,
+            'installedAt'   => @filemtime(BASE_PATH . '/version.txt') ?: null,
+            'schemaVersion' => Schema::version(),
+            'deployUrl'     => url('/public/deploy.php'),
+        ]);
     }
 
     public function maintenance(string $sub = ''): never
@@ -99,27 +133,16 @@ final class AdminController extends BaseController
     // -----------------------------------------------------------------
     private function listUsers(array $user): never
     {
-        // Tableau confié à chaque contributeur.
-        $assignments = [];
-        $rows = Database::fetchAll(
-            'SELECT bm.board_id, bm.user_id, u.role
-             FROM `' . \App\Models\BoardMember::tableName() . '` bm
-             INNER JOIN `' . User::tableName() . '` u ON u.id = bm.user_id
-             WHERE u.role IN (:contributor, :junior)',
-            ['contributor' => User::ROLE_CONTRIBUTOR, 'junior' => User::ROLE_JUNIOR]
+        $users = Database::fetchAll(
+            'SELECT id, email, first_name, last_name, role, active, last_login_at
+             FROM board_users
+             ORDER BY role, last_name, first_name'
         );
-        foreach ($rows as $row) {
-            $assignments[(int) $row['user_id']] = (int) $row['board_id'];
-        }
 
-        $this->render('admin/users', [
-            'pageTitle' => 'Utilisateurs',
-            'activeNav' => 'admin',
-            'pageScripts' => ['admin.js'],
-            'tab'       => 'users',
-            'users'     => User::listAll(),
-            'boards'    => Board::listFor($user, false),
-            'assignments' => $assignments,
+        \App\Core\Response::view('admin/users', [
+            'layout'  => null,
+            'isAdmin' => true,
+            'users'   => $users,
         ]);
     }
 
@@ -147,7 +170,6 @@ final class AdminController extends BaseController
             $this->flash('error', 'Mise à jour du schéma interrompue : ' . $exception->getMessage());
         }
         $this->redirect('/admin/maintenance');
-    }
     }
 
     /** Télécharge un dump complet (structure + données). */
