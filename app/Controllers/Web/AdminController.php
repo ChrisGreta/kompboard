@@ -375,10 +375,24 @@ final class AdminController extends BaseController
         $this->redirect($back);
     }
 
-    /** Etat du depot et de la version installee. */
+    /** Onglet Deploiement : etat du depot et git pull, reserve a l administrateur connecte. */
     public function deploiement(): never
     {
         App::requireAdmin();
+
+        $report = null;
+        if (Request::method() === 'POST') {
+            $this->verifyCsrf();
+            if (!function_exists('shell_exec')) {
+                $report = 'shell_exec est desactive sur ce serveur : le deploiement doit se faire en SSH.';
+            } else {
+                $command = 'cd ' . escapeshellarg(BASE_PATH) . ' && git rev-parse --abbrev-ref HEAD && git pull --ff-only 2>&1';
+                $report = trim((string) @shell_exec($command . ' 2>&1'));
+                if ($report === '') {
+                    $report = 'Aucune sortie : git est peut-etre introuvable pour PHP.';
+                }
+            }
+        }
 
         $branch = '';
         $commit = '';
@@ -393,13 +407,16 @@ final class AdminController extends BaseController
         \App\Core\Response::view('admin/deploiement', [
             'layout'        => null,
             'isAdmin'       => true,
+            'canCreate'     => true,
+            'tab'           => 'deploiement',
             'version'       => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             'branch'        => $branch,
             'commit'        => $commit,
             'committedAt'   => $committedAt,
             'installedAt'   => @filemtime(BASE_PATH . '/version.txt') ?: null,
             'schemaVersion' => Schema::version(),
-            'deployUrl'     => url('/public/deploy.php'),
+            'report'        => $report,
+            'flashes'       => Session::takeFlashes(),
         ]);
     }
 
