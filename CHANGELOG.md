@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.2 — Colonnes de l'apprenant
+
+- Les quatre colonnes de la vue apprenant s'appellent désormais **À acquérir**, **En cours**, **À revoir** et **Acquis**.
+- Même vocabulaire sur la pastille d'état de chaque carte : plus de « à venir » ni de « à consolider » côté apprenant.
+
+
 ## 0.34.1 — Vue apprenant pour l'administrateur
 
 - L'administrateur peut ouvrir la vue d'un apprenant sans quitter son compte : lien « Vue apprenant » sur chaque ligne de la liste des étudiants.
