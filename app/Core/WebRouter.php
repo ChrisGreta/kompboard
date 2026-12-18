@@ -136,6 +136,8 @@ final class WebRouter
                 } elseif (($segments[2] ?? '') === 'etudiants') {
                     $action = 'students';
                     $params = [$segments[1] ?? ''];
+                } elseif (($segments[2] ?? '') === 'livret') {
+                    $controller->livret($segments[1] ?? '', $segments[3] ?? '');
                 } else {
                     $action = 'show';
                     $params = [$segments[1] ?? ''];
