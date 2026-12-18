@@ -222,7 +222,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <p class="vide">Aucun compte.</p>
     <?php else: ?>
     <table class="t">
-        <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th>Sessions et étiquettes</th><th></th></tr></thead>
+        <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($users as $u): ?>
             <tr>
@@ -231,27 +231,6 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                 <td><?= $u['role'] === 'admin' ? 'Administrateur' : 'Chargé de formation' ?></td>
                 <td><span class="tag <?= (int) $u['active'] === 1 ? 'on' : 'off' ?>"><?= (int) $u['active'] === 1 ? 'actif' : 'inactif' ?></span></td>
                 <td><?= e((string) ($u['last_login_at'] ?? '—')) ?></td>
-                <td>
-                    <details class="mini">
-                        <summary><?= count($trainerSessions[(int) $u['id']] ?? []) ?> session(s) · <?= count($trainerLabels[(int) $u['id']] ?? []) ?> étiquette(s)</summary>
-                        <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="margin:8px 0 0">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="user_labels">
-                            <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                            <input type="text" name="labels" value="<?= e(implode(', ', $trainerLabels[(int) $u['id']] ?? [])) ?>" placeholder="Étiquettes séparées par des virgules" style="width:100%;margin-bottom:4px">
-                            <button class="btn ghost" type="submit">Enregistrer les étiquettes</button>
-                        </form>
-                        <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="margin:8px 0 0">
-                            <?= csrf_field() ?>
-                            <input type="hidden" name="action" value="user_sessions">
-                            <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                            <?php foreach (($allBoards ?? []) as $b): ?>
-                                <label class="chkline"><input type="checkbox" name="boards[]" value="<?= (int) $b['id'] ?>" <?= in_array((int) $b['id'], $trainerSessions[(int) $u['id']] ?? [], true) ? 'checked' : '' ?>> <?= e((string) $b['title']) ?></label>
-                            <?php endforeach; ?>
-                            <button class="btn ghost" type="submit" style="margin-top:4px">Rattacher aux sessions</button>
-                        </form>
-                    </details>
-                </td>
                 <td>
                     <form method="post" action="<?= url('/admin/utilisateurs') ?>">
                         <?= csrf_field() ?>
@@ -289,19 +268,23 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                     </form>
                 </td>
                 <td>
-                    <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="action" value="user_sessions">
-                        <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                        <?php $mine = $trainerSessions[(int) $u['id']] ?? []; ?>
-                        <?php foreach ($allBoards as $b): ?>
-                            <label style="font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap">
-                                <input type="checkbox" name="boards[]" value="<?= (int) $b['id'] ?>" <?= in_array((int) $b['id'], $mine, true) ? 'checked' : '' ?>>
-                                <?= e(mb_strimwidth((string) $b['title'], 0, 34, '…')) ?>
-                            </label>
-                        <?php endforeach; ?>
-                        <button class="btn ghost" type="submit">Rattacher</button>
-                    </form>
+                    <?php $mine = $trainerSessions[(int) $u['id']] ?? []; ?>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <?php foreach ($allBoards as $b): ?>
+                        <?php $on = in_array((int) $b['id'], $mine, true); ?>
+                        <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="margin:0">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="user_session_toggle">
+                            <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                            <input type="hidden" name="board" value="<?= (int) $b['id'] ?>">
+                            <input type="hidden" name="mode" value="<?= $on ? 'remove' : 'add' ?>">
+                            <button class="btn ghost" type="submit" style="font-size:12px;padding:6px 10px;<?= $on ? 'background:#E7F6EC;color:#1E8E3E;border-color:#BFE3C9' : '' ?>">
+                                <?= $on ? '✓ ' : '+ ' ?><?= e(mb_strimwidth((string) $b['title'], 0, 30, '…')) ?>
+                            </button>
+                        </form>
+                    <?php endforeach; ?>
+                    <?php if ($allBoards === []): ?><span class="muted" style="font-size:12px">Aucune session.</span><?php endif; ?>
+                    </div>
                 </td>
             </tr>
         <?php endforeach; ?>
