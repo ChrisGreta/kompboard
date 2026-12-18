@@ -159,7 +159,8 @@ textarea{min-height:76px;resize:vertical}
 
 <nav class="tabs">
     <a class="<?= $tab === 'competence' ? 'on' : '' ?>" href="<?= url($base) . $q ?>">Compétence</a>
-    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires (<?= count($comments ?? []) ?>)</a>
+    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
+    <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
     <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
 </nav>
@@ -225,40 +226,37 @@ textarea{min-height:76px;resize:vertical}
         </section>
     <?php endforeach; ?>
 
-<?php elseif ($tab === 'commentaires'): ?>
+<?php elseif (in_array($tab, ['commentaires', 'echanges'], true)): ?>
 
     <?php if ($canEdit): ?>
         <section class="panelc">
-            <h2 style="margin:0 0 8px;font-size:14px;color:#1B3A4B">Nouveau commentaire</h2>
-            <form class="stack" method="post" action="<?= url($base . '/commentaires') ?>">
+            <h2 style="margin:0 0 4px;font-size:14px;color:#1B3A4B"><?= $tab === 'echanges' ? 'Écrire à l’élève' : 'Note interne à l’équipe' ?></h2>
+            <p class="muted" style="margin:0 0 6px"><?= $tab === 'echanges' ? 'Ce message est visible par l’élève sur sa carte.' : 'Visible seulement par les formateurs, le CFC et l’administration.' ?></p>
+            <form class="stack" method="post" action="<?= url($base . '/' . $tab) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="do" value="comment">
-                <input type="hidden" name="tab" value="commentaires">
-                <select name="audience">
-                    <option value="equipe">Équipe pédagogique (interne)</option>
-                    <option value="apprenant">Visible par l’apprenant</option>
-                </select>
-                <textarea name="body" placeholder="Observation, conseil, point de vigilance…"></textarea>
+                <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                <textarea name="body" placeholder="<?= $tab === 'echanges' ? 'Réponse à l’élève, consigne, encouragement…' : 'Observation, conseil, point de vigilance…' ?>"></textarea>
                 <div><button class="btn" type="submit">Publier</button></div>
             </form>
         </section>
     <?php endif; ?>
 
     <?php if (($comments ?? []) === []): ?>
-        <p class="muted">Aucun commentaire.</p>
+        <p class="muted"><?= $tab === 'echanges' ? 'Aucun échange avec l’élève pour cette compétence.' : 'Aucune note interne pour cette compétence.' ?></p>
     <?php endif; ?>
     <?php foreach (($comments ?? []) as $cm): ?>
         <article class="card2">
             <h3><?php if ((int) ($cm['student_id'] ?? 0) > 0): ?>Élève <?= e(trim((string) ($cm['student_first'] ?? '') . ' ' . (string) ($cm['student_last'] ?? ''))) ?><?php else: ?><?= e(trim((string) ($cm['first_name'] ?? '') . ' ' . (string) ($cm['last_name'] ?? '')) ?: 'Compte supprimé') ?><?php endif; ?>
-                <span class="badge <?= ($cm['audience'] ?? '') === 'apprenant' ? 'learner' : 'team' ?>"><?= ($cm['audience'] ?? '') === 'apprenant' ? 'Apprenant' : 'Équipe' ?></span>
+                <span class="badge <?= ($cm['audience'] ?? '') === 'apprenant' ? 'learner' : 'team' ?>"><?= ($cm['audience'] ?? '') === 'apprenant' ? 'Élève' : 'Interne' ?></span>
             </h3>
             <p class="who"><?= e((string) ($cm['created_at'] ?? '')) ?></p>
             <p><?= e((string) $cm['body']) ?></p>
             <?php if ($canEdit && ((int) ($cm['user_id'] ?? 0) === $currentUser || $isAdmin)): ?>
-                <form method="post" action="<?= url($base . '/commentaires') ?>" style="margin-top:8px">
+                <form method="post" action="<?= url($base . '/' . $tab) ?>" style="margin-top:8px">
                     <?= csrf_field() ?>
                     <input type="hidden" name="do" value="comment_delete">
-                    <input type="hidden" name="tab" value="commentaires">
+                    <input type="hidden" name="tab" value="<?= e($tab) ?>">
                     <input type="hidden" name="id" value="<?= (int) $cm['id'] ?>">
                     <button class="btn danger" type="submit">Supprimer</button>
                 </form>
