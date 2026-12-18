@@ -190,6 +190,7 @@ final class FormateurController extends BaseController
                 'board'   => $board,
                 'detail'  => $detail,
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
+                'canCreate' => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true),
                 'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             ]);
         } catch (\Throwable $e) {
@@ -225,6 +226,7 @@ final class FormateurController extends BaseController
                 'columns' => $kanban['columns'],
                 'totals'  => $kanban['totals'],
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
+                'canCreate' => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true),
                 'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             ]);
         } catch (\Throwable $e) {
