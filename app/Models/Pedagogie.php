@@ -27,7 +27,7 @@ final class Pedagogie
     public static function cardDetail(int $boardId, int $cardId): ?array
     {
         $rows = Database::fetchAll(
-            'SELECT c.id, c.title, c.description, c.competence_code, c.bloc_code, c.domain_code,
+            'SELECT c.id, c.title, c.description, c.due_date, c.competence_code, c.bloc_code, c.domain_code,
                     c.column_id, col.title AS column_title
              FROM board_cards c
              LEFT JOIN board_columns col ON col.id = c.column_id
