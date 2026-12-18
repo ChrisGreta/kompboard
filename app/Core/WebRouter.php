@@ -42,9 +42,13 @@ final class WebRouter
         $first = $segments[0] ?? '';
         $params = [];
 
-        // Les pages kanban historiques (tableau de bord, calendrier, recherche globale)
-        // lisent des colonnes absentes du schema board_* : on renvoie vers le tableau formateur.
-        if (in_array($first, ['dashboard', 'calendar', 'search'], true)) {
+        // Les pages du modele kanban (tableau de bord, calendrier, recherche, tableaux)
+        // et l'administration lisent des colonnes absentes du schema board_* :
+        // on renvoie vers le tableau formateur, sauf pour la maintenance qui reste utile.
+        $legacyPages = in_array($first, ['dashboard', 'calendar', 'search', 'boards'], true)
+            || ($first === 'admin' && ($segments[1] ?? '') !== 'maintenance');
+        if ($legacyPages) {
+            Session::flash('info', 'Cette page sera reconstruite sur le nouveau modele : le tableau formateur est accessible a l accueil.');
             Response::redirect('/');
         }
 
