@@ -60,6 +60,12 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .pki__d>summary::-webkit-details-marker{display:none}
 .pki__l{flex:1;font-size:12.5px;color:#111827;line-height:1.35}
 .pki__b{padding:5px 0 2px;border-top:1px dashed #EEF2F7;margin-top:3px}
+form.chk{display:flex;gap:4px;margin:0}
+form.chk button{width:26px;height:24px;border-radius:7px;border:1px solid #E5E7EB;background:#fff;cursor:pointer;font-size:12px;line-height:1;color:#9CA3AF}
+form.chk button.ok.on{background:#1E8E3E;border-color:#1E8E3E;color:#fff}
+form.chk button.mid.on{background:#F2C200;border-color:#F2C200;color:#3B2F00}
+form.chk button.ko.on{background:#D93025;border-color:#D93025;color:#fff}
+form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
 .pk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0;color:#374151}
 .pk-vide{font-size:12.5px;color:#6B7280}
 @media(max-width:600px){.peek{padding:10px}.peek__panel{max-height:92vh;padding:16px}}
