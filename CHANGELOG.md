@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.8 — Titre nettoyé et étiquettes modifiables
+
+- Le titre de la carte ne répète plus le code de compétence, déjà affiché en petit au-dessus : le titre commence directement sur la première ligne.
+- Les étiquettes se gèrent depuis la carte : croix sur chaque pastille pour la retirer, et un bloc « + Étiquette » pour rattacher une étiquette existante ou en créer une avec sa couleur.
+
+
 ## 0.35.7 — Compteurs dans les onglets
 
 - Chaque onglet de la carte affiche son compteur en pastille : commentaires, activités et cahier de texte.
