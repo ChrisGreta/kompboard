@@ -28,8 +28,8 @@ table.t td{padding:8px;border-bottom:1px solid #F3F4F6}
 ]) ?>
 <main>
 <section class="panel">
-    <h2>Utilisateurs</h2>
-    <p class="sub2">Les administrateurs gèrent les formations ; les formateurs saisissent les contrôles.</p>
+    <h2>Chargés de formation</h2>
+    <p class="sub2">Les administrateurs gèrent les formations ; les chargés de formation cochent les listes de contrôle.</p>
     <?php if ($users === []): ?>
         <p class="vide">Aucun compte enregistré.</p>
     <?php else: ?>
@@ -42,7 +42,7 @@ table.t td{padding:8px;border-bottom:1px solid #F3F4F6}
             <tr>
                 <td><?= e(trim(((string) $u['first_name']) . ' ' . ((string) $u['last_name']))) ?></td>
                 <td><?= e((string) $u['email']) ?></td>
-                <td><span class="tag"><?= ($u['role'] ?? '') === 'admin' ? 'Administrateur' : 'Formateur' ?></span></td>
+                <td><span class="tag"><?= ($u['role'] ?? '') === 'admin' ? 'Administrateur' : 'Chargé de formation' ?></span></td>
                 <td><span class="tag <?= (int) ($u['active'] ?? 0) === 1 ? 'on' : 'off' ?>"><?= (int) ($u['active'] ?? 0) === 1 ? 'Actif' : 'Inactif' ?></span></td>
                 <td><?= e($u['last_login_at'] !== null && $u['last_login_at'] !== '' ? (string) $u['last_login_at'] : '—') ?></td>
             </tr>
