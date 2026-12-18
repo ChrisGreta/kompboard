@@ -78,6 +78,175 @@ final class Pedagogie
         ];
     }
 
+    /** Volume horaire d une session : reglages, poids et heures par competence. */
+    public static function volumes(int $boardId, float $proposal = 600.0): array
+    {
+        $settings = null;
+        try {
+            $settings = Database::fetch(
+                'SELECT volume_heures, volume_mode FROM board_session_settings WHERE board_id = :b',
+                ['b' => $boardId]
+            );
+        } catch (\Throwable $ignored) {
+            $settings = null;
+        }
+
+        $total = ($settings !== null && $settings['volume_heures'] !== null) ? (float) $settings['volume_heures'] : null;
+        $mode = (string) ($settings['volume_mode'] ?? 'reac');
+
+        $cards = Database::fetchAll(
+            "SELECT c.id, c.title, c.competence_code,
+                    (SELECT COUNT(*) FROM board_card_criteria cr WHERE cr.card_id = c.id) AS criteria,
+                    (SELECT COUNT(*) FROM board_card_items i WHERE i.card_id = c.id AND i.item_type = 'savoir_faire') AS sf,
+                    (SELECT COUNT(*) FROM board_card_items i WHERE i.card_id = c.id AND i.item_type <> 'savoir_faire') AS savoirs
+             FROM board_cards c WHERE c.board_id = :b ORDER BY c.position, c.id",
+            ['b' => $boardId]
+        );
+
+        $saved = [];
+        try {
+            foreach (Database::fetchAll('SELECT card_id, hours, manual FROM board_session_volumes WHERE board_id = :b', ['b' => $boardId]) as $row) {
+                $saved[(int) $row['card_id']] = $row;
+            }
+        } catch (\Throwable $ignored) {
+            $saved = [];
+        }
+
+        $weights = [];
+        $totalWeight = 0.0;
+        foreach ($cards as $card) {
+            $w = (float) ((int) $card['criteria'] + (int) $card['sf'] + (int) $card['savoirs']);
+            if ($w <= 0) {
+                $w = 1.0;
+            }
+            $weights[(int) $card['id']] = $w;
+            $totalWeight += $w;
+        }
+
+        $base = $total !== null ? $total : $proposal;
+        $rows = [];
+        $sum = 0.0;
+        foreach ($cards as $card) {
+            $cardId = (int) $card['id'];
+            $savedRow = $saved[$cardId] ?? null;
+            $manual = $savedRow !== null && (int) $savedRow['manual'] === 1;
+            $weight = $weights[$cardId];
+            $part = $totalWeight > 0 ? $weight / $totalWeight : 0.0;
+            $hours = $savedRow !== null ? (float) $savedRow['hours'] : round($base * $part, 1);
+            $sum += $hours;
+            $rows[] = [
+                'card_id'   => $cardId,
+                'title'     => (string) $card['title'],
+                'code'      => (string) ($card['competence_code'] ?? ''),
+                'weight'    => $weight,
+                'part'      => $part,
+                'hours'     => $hours,
+                'manual'    => $manual,
+            ];
+        }
+
+        return [
+            'total'    => $total,
+            'mode'     => $mode,
+            'proposal' => $proposal,
+            'base'     => $base,
+            'rows'     => $rows,
+            'sum'      => round($sum, 1),
+        ];
+    }
+
+    /** Enregistre le volume total et redistribue les heures par competence. */
+    public static function saveVolumes(int $boardId, ?float $total, string $mode, bool $resetManual = false): void
+    {
+        $mode = $mode === 'manuel' ? 'manuel' : 'reac';
+
+        Database::run(
+            'INSERT INTO board_session_settings (board_id, volume_heures, volume_mode) VALUES (:b, :v, :m)
+             ON DUPLICATE KEY UPDATE volume_heures = VALUES(volume_heures), volume_mode = VALUES(volume_mode)',
+            ['b' => $boardId, 'v' => $total, 'm' => $mode]
+        );
+
+        if ($total === null) {
+            Database::run('DELETE FROM board_session_volumes WHERE board_id = :b', ['b' => $boardId]);
+            return;
+        }
+
+        $weights = [];
+        $totalWeight = 0.0;
+        foreach (Database::fetchAll('SELECT id FROM board_cards WHERE board_id = :b ORDER BY position, id', ['b' => $boardId]) as $card) {
+            $cardId = (int) $card['id'];
+            $w = (float) ((int) Database::fetchColumn('SELECT COUNT(*) FROM board_card_criteria WHERE card_id = :c', ['c' => $cardId])
+                + (int) Database::fetchColumn('SELECT COUNT(*) FROM board_card_items WHERE card_id = :c', ['c' => $cardId]));
+            if ($w <= 0) {
+                $w = 1.0;
+            }
+            $weights[$cardId] = $w;
+            $totalWeight += $w;
+        }
+        if ($weights === [] || $totalWeight <= 0) {
+            return;
+        }
+
+        $kept = [];
+        $keptSum = 0.0;
+        if (!$resetManual) {
+            foreach (Database::fetchAll('SELECT card_id, hours FROM board_session_volumes WHERE board_id = :b AND manual = 1', ['b' => $boardId]) as $row) {
+                $kept[(int) $row['card_id']] = (float) $row['hours'];
+                $keptSum += (float) $row['hours'];
+            }
+        }
+
+        $free = max(0.0, $total - $keptSum);
+        $freeWeight = 0.0;
+        foreach ($weights as $cardId => $w) {
+            if (!isset($kept[$cardId])) {
+                $freeWeight += $w;
+            }
+        }
+
+        Database::run('DELETE FROM board_session_volumes WHERE board_id = :b', ['b' => $boardId]);
+
+        $largest = 0;
+        $largestWeight = -1.0;
+        $assigned = $keptSum;
+        foreach ($weights as $cardId => $w) {
+            if (isset($kept[$cardId])) {
+                $hours = $kept[$cardId];
+            } else {
+                $hours = $freeWeight > 0 ? round($free * ($w / $freeWeight), 1) : 0.0;
+                $assigned += $hours;
+            }
+            if ($w > $largestWeight) {
+                $largestWeight = $w;
+                $largest = $cardId;
+            }
+            Database::run(
+                'INSERT INTO board_session_volumes (board_id, card_id, weight, hours, manual) VALUES (:b, :c, :w, :h, :m)
+                 ON DUPLICATE KEY UPDATE weight = VALUES(weight), hours = VALUES(hours), manual = VALUES(manual)',
+                ['b' => $boardId, 'c' => $cardId, 'w' => $w, 'h' => $hours, 'm' => isset($kept[$cardId]) ? 1 : 0]
+            );
+        }
+
+        $gap = round($total - $assigned, 1);
+        if (abs($gap) >= 0.1 && $largest > 0) {
+            Database::run(
+                'UPDATE board_session_volumes SET hours = ROUND(hours + :g, 1) WHERE board_id = :b AND card_id = :c',
+                ['g' => $gap, 'b' => $boardId, 'c' => $largest]
+            );
+        }
+    }
+
+    /** Fixe a la main les heures d une competence. */
+    public static function setCardVolume(int $boardId, int $cardId, float $hours): void
+    {
+        $hours = max(0.0, min(9999.0, $hours));
+        Database::run(
+            'INSERT INTO board_session_volumes (board_id, card_id, weight, hours, manual) VALUES (:b, :c, 0, :h, 1)
+             ON DUPLICATE KEY UPDATE hours = VALUES(hours), manual = 1',
+            ['b' => $boardId, 'c' => $cardId, 'h' => $hours]
+        );
+    }
+
     /** Journal des validations d un tableau, filtrable par eleve et par carte. */
     public static function history(int $boardId, int $memberId = 0, int $cardId = 0, int $limit = 300): array
     {
