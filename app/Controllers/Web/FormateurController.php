@@ -209,7 +209,7 @@ final class FormateurController extends BaseController
             $isAdmin = $role === 'admin';
             $canEdit = in_array($role, ['admin', 'cfc', 'professeur'], true);
 
-            $tab = in_array($tab, ['commentaires', 'activites', 'cahier'], true) ? $tab : 'competence';
+            $tab = in_array($tab, ['commentaires', 'echanges', 'activites', 'cahier'], true) ? $tab : 'competence';
 
             $learners = $detail['learners'];
             $studentId = (int) ($_GET['etudiant'] ?? 0);
@@ -227,8 +227,8 @@ final class FormateurController extends BaseController
                      FROM board_card_comments c
                      LEFT JOIN board_users u ON u.id = c.user_id
                      LEFT JOIN board_students s ON s.id = c.student_id
-                     WHERE c.card_id = :c ORDER BY c.created_at DESC, c.id DESC',
-                    ['c' => $cardIdI]
+                     WHERE c.card_id = :c AND c.audience = :a ORDER BY c.created_at DESC, c.id DESC',
+                    ['c' => $cardIdI, 'a' => $tab === 'echanges' ? 'apprenant' : 'equipe']
                 );
                 $activities = Database::fetchAll(
                     'SELECT id, title, kind, activity_date, notes FROM board_card_activities
@@ -258,6 +258,14 @@ final class FormateurController extends BaseController
                 'learners'    => $learners,
                 'studentId'   => $studentId,
                 'comments'    => $comments,
+                'teamCount'   => (int) Database::fetchColumn(
+                    'SELECT COUNT(*) FROM board_card_comments WHERE card_id = :c AND audience = :a',
+                    ['c' => $cardIdI, 'a' => 'equipe']
+                ),
+                'learnerCount' => (int) Database::fetchColumn(
+                    'SELECT COUNT(*) FROM board_card_comments WHERE card_id = :c AND audience = :a',
+                    ['c' => $cardIdI, 'a' => 'apprenant']
+                ),
                 'activities'  => $activities,
                 'notebook'    => $notebook,
                 'isAdmin'     => $isAdmin,
@@ -287,7 +295,7 @@ final class FormateurController extends BaseController
         $tab = (string) ($_POST['tab'] ?? 'competence');
         $student = (int) ($_POST['etudiant'] ?? 0);
         $back = '/formateur/' . $boardId . '/carte/' . $cardId
-            . (in_array($tab, ['commentaires', 'activites', 'cahier'], true) ? '/' . $tab : '')
+            . (in_array($tab, ['commentaires', 'echanges', 'activites', 'cahier'], true) ? '/' . $tab : '')
             . ($student > 0 ? '?etudiant=' . $student : '');
 
         try {
@@ -358,12 +366,9 @@ final class FormateurController extends BaseController
 
                 case 'comment':
                     $body = trim((string) ($_POST['body'] ?? ''));
-                    $audience = (string) ($_POST['audience'] ?? 'equipe');
+                    $audience = $tab === 'echanges' ? 'apprenant' : 'equipe';
                     if ($body === '') {
-                        throw new \RuntimeException('Le commentaire est vide.');
-                    }
-                    if (!in_array($audience, ['equipe', 'apprenant'], true)) {
-                        $audience = 'equipe';
+                        throw new \RuntimeException('Le message est vide.');
                     }
                     Database::insert('board_card_comments', [
                         'card_id'  => $cardId,
