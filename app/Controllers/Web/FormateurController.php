@@ -65,6 +65,7 @@ final class FormateurController extends BaseController
                 'layout'  => null,
                 'cards'   => $cards,
                 'isAdmin' => $isAdmin,
+                'canCreate' => $canCreate,
                 'version' => $version,
             ]);
         } catch (\Throwable $e) {
