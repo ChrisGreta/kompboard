@@ -23,6 +23,22 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .init{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4904FD;color:#fff;font-size:10px;font-weight:600;margin-left:-4px;border:2px solid #fff}
 .card__assignees{display:flex;align-items:center}
 .emptycol{padding:14px;color:#94a3b8;font-size:13px;text-align:center}
+.peek{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+.peek__back{position:absolute;inset:0;background:rgba(15,23,42,.55)}
+.peek__panel{position:relative;background:#fff;border-radius:14px;width:100%;max-width:620px;max-height:86vh;overflow:auto;padding:18px 20px 20px;box-shadow:0 18px 50px rgba(15,23,42,.28)}
+.peek__head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.peek h2{margin:0;font-size:18px;color:#1B3A4B;line-height:1.3}
+.peek .code{display:block;font-size:11px;letter-spacing:.03em;color:#6B7280;text-transform:uppercase;margin:0 0 3px}
+.peek .close{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:#F3F4F6;color:#374151;text-decoration:none;display:grid;place-items:center;font-size:16px;line-height:1}
+.peek .meta{margin:8px 0 0;font-size:12.5px;color:#6B7280}
+.peek .desc{margin:10px 0 0;font-size:13.5px;color:#374151;line-height:1.5}
+.peek .counts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0;padding:0;list-style:none}
+.peek .counts li{background:#F3F4F6;border-radius:999px;padding:4px 10px;font-size:12px;color:#374151}
+.peek .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.peek .foot a{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;text-decoration:none}
+.peek .foot .primary{background:#4904FD;color:#fff}
+.peek .foot .ghost{background:#F3F4F6;color:#374151}
+@media(max-width:600px){.peek{padding:10px}.peek__panel{max-height:92vh;padding:16px}}
 .volbar{margin:10px 20px 0;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:11px 14px}
 .volbar form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
 .volbar label{font-size:12.5px;color:#374151;display:flex;align-items:center;gap:6px}
@@ -131,7 +147,7 @@ $volLabel = $vol['total'] !== null
             <p class="emptycol">Aucune compétence</p>
         <?php endif; ?>
         <?php foreach ($column['cards'] as $card): ?>
-            <a class="card card--readonly" href="<?= url('/formateur/' . (int) $board['id'] . '/carte/' . (int) $card['id']) ?>">
+            <a class="card card--readonly" href="<?= url('/formateur/' . (int) $board['id'] . '?carte=' . (int) $card['id']) ?>">
                 <?php if ($card['labels'] !== []): ?>
                 <div class="card__labels">
                     <?php foreach ($card['labels'] as $label): ?>
@@ -167,6 +183,53 @@ $volLabel = $vol['total'] !== null
     </section>
 <?php endforeach; ?>
 </div>
+
+<?php if (!empty($peek)): ?>
+<?php
+$p = $peek['card'];
+$peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
+?>
+<div class="peek" role="dialog" aria-modal="true" aria-labelledby="peek-title">
+    <a class="peek__back" href="<?= url('/formateur/' . (int) $board['id']) ?>" aria-label="Fermer la carte"></a>
+    <div class="peek__panel">
+        <div class="peek__head">
+            <div>
+                <?php if (($p['competence_code'] ?? '') !== ''): ?><span class="code"><?= e((string) $p['competence_code']) ?></span><?php endif; ?>
+                <h2 id="peek-title"><?= e((string) $p['title']) ?></h2>
+            </div>
+            <a class="close" href="<?= url('/formateur/' . (int) $board['id']) ?>" aria-label="Fermer">×</a>
+        </div>
+        <?php if (($p['labels'] ?? []) !== []): ?>
+            <div class="card__labels" style="margin-top:8px">
+                <?php foreach ($p['labels'] as $label): ?>
+                    <span class="lbl-pill" style="--label: <?= e((string) $label['color']) ?>"><?= e((string) $label['name']) ?></span>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <p class="meta">
+            <?= e((string) ($p['column_title'] ?? '')) ?>
+            <?php if (!empty($p['due_date'])): ?> · échéance <?= e((string) $p['due_date']) ?><?php endif; ?>
+            <?php if (!empty($p['completed_at'])): ?> · terminée<?php endif; ?>
+        </p>
+        <?php if (($p['description'] ?? '') !== ''): ?>
+            <p class="desc"><?= nl2br(e((string) $p['description'])) ?></p>
+        <?php endif; ?>
+        <ul class="counts">
+            <li>Critères <?= count($peek['criteria']) ?></li>
+            <li>Savoir-faire <?= count($peek['savoir_faire']) ?></li>
+            <li>Savoirs <?= count($peek['savoirs']) ?></li>
+            <li>Élèves <?= count($peek['learners']) ?></li>
+        </ul>
+        <div class="foot">
+            <a class="primary" href="<?= url($peekUrl) ?>">Ouvrir la fiche complète</a>
+            <a class="ghost" href="<?= url($peekUrl . '/commentaires') ?>">Commentaires équipe</a>
+            <a class="ghost" href="<?= url($peekUrl . '/activites') ?>">Activités</a>
+            <a class="ghost" href="<?= url($peekUrl . '/cahier') ?>">Cahier de texte</a>
+            <a class="ghost" href="<?= url('/formateur/' . (int) $board['id']) ?>">Fermer</a>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
