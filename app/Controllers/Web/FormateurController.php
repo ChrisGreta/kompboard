@@ -510,6 +510,43 @@ final class FormateurController extends BaseController
         $this->redirect($back);
     }
 
+    /** Volume de formation : total de la session et heures par competence. */
+    public function volumes(string $boardId = ''): never
+    {
+        \App\Core\App::requireUser();
+        $this->verifyCsrf();
+
+        $id = (int) $boardId;
+        if (Pedagogie::board($id) === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette formation n existe pas.']);
+        }
+
+        $action = (string) ($_POST['action'] ?? 'total');
+
+        if ($action === 'card') {
+            $cardId = (int) ($_POST['card_id'] ?? 0);
+            $hours = (float) str_replace(',', '.', (string) ($_POST['hours'] ?? '0'));
+            if ($cardId > 0) {
+                Pedagogie::setCardVolume($id, $cardId, $hours);
+                $this->flash('success', 'Heures de la compétence enregistrées.');
+            }
+            $this->redirect('/formateur/' . $id);
+        }
+
+        $raw = trim((string) ($_POST['volume'] ?? ''));
+        $total = $raw === '' ? null : (float) str_replace(',', '.', $raw);
+        if ($total !== null && ($total < 0 || $total > 9999)) {
+            $this->flash('error', 'Le volume doit être compris entre 0 et 9 999 heures.');
+            $this->redirect('/formateur/' . $id);
+        }
+
+        Pedagogie::saveVolumes($id, $total, (string) ($_POST['mode'] ?? 'reac'), !empty($_POST['reset']));
+        $this->flash('success', $total === null
+            ? 'Volume de la session retiré : la proposition est de nouveau affichée.'
+            : 'Volume de ' . rtrim(rtrim(number_format($total, 1, ',', ' '), '0'), ',') . ' h enregistré et réparti.');
+        $this->redirect('/formateur/' . $id);
+    }
+
     /** Suivi de l activite : journal des validations, par eleve et par competence. */
     public function activite(string $boardId = ''): never
     {
@@ -740,6 +777,7 @@ final class FormateurController extends BaseController
                 'layout'  => null,
                 'board'   => $board,
                 'members' => $members,
+                'volumes' => Pedagogie::volumes($id),
                 'columns' => $kanban['columns'],
                 'totals'  => $kanban['totals'],
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
