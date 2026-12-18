@@ -89,7 +89,12 @@ final class StudentController extends BaseController
 
         $boardId = (int) ($student['board_id'] ?? 0);
         $board = $boardId > 0 ? Pedagogie::board($boardId) : null;
-        $cards = $board !== null ? Pedagogie::studentCards($boardId, $studentId) : [];
+        $cards = [];
+        try {
+            $cards = $board !== null ? Pedagogie::studentCards($boardId, $studentId) : [];
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+        }
 
         $acquis = 0;
         $enCours = 0;
@@ -135,16 +140,24 @@ final class StudentController extends BaseController
             \App\Core\ErrorHandler::log($e);
         }
 
-        Response::view('eleve/board', [
-            'layout'  => null,
-            'student' => $student,
-            'board'   => $board,
-            'cards'   => $cards,
-            'acquis'  => $acquis,
-            'enCours' => $enCours,
-            'prog'    => $prog,
-            'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
-        ]);
+        try {
+            Response::view('eleve/board', [
+                'layout'  => null,
+                'student' => $student,
+                'board'   => $board,
+                'cards'   => $cards,
+                'acquis'  => $acquis,
+                'enCours' => $enCours,
+                'prog'    => $prog,
+                'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+            ]);
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            Response::view('formateur/vide', [
+                'layout'  => null,
+                'message' => 'La vue de cet étudiant n a pas pu être affichée : ' . $e->getMessage(),
+            ]);
+        }
     }
 
     public function cahier(): never
@@ -265,8 +278,8 @@ final class StudentController extends BaseController
     public function apercu(string $studentId = ''): never
     {
         $user = App::requireUser();
-        if ((string) ($user['role'] ?? '') !== 'admin') {
-            $this->redirect('/');
+        if (!in_array((string) ($user['role'] ?? ''), ['admin', 'cfc', 'professeur'], true)) {
+            $this->redirect('/formateur');
         }
 
         $id = (int) $studentId;
@@ -275,7 +288,7 @@ final class StudentController extends BaseController
             : null;
         if ($student === null) {
             Session::flash('error', 'Apprenant introuvable.');
-            $this->redirect('/');
+            $this->redirect('/formateur');
         }
 
         Session::set('student_id', $id);
