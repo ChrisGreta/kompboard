@@ -54,7 +54,8 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
 <body>
 <div class="top">
     <b><?= e($board !== null ? (string) $board['title'] : 'KompBoard') ?></b>
-    <a href="<?= url('/eleve/sortie') ?>">Quitter</a>
+    <a href="<?= url('/eleve/cahier') ?>">Cahier de texte</a>
+        <a href="<?= url('/eleve/sortie') ?>">Quitter</a>
 </div>
 <div class="wrap">
     <h1 class="hello">Bonjour <?= e((string) $student['first_name']) ?></h1>
@@ -87,7 +88,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
         <article>
             <span class="code"><?= e((string) ($card['competence_code'] ?? '')) ?></span>
             <h2>
-                <span><?= e((string) $card['title']) ?></span>
+                <span><a href="<?= url('/eleve/carte/' . (int) $card['id']) ?>" style="color:inherit;text-decoration:none"><?= e((string) $card['title']) ?></a></span>
                 <span class="st <?= e((string) $card['status']) ?>"><?= $card['status'] === 'acquis' ? 'Acquise' : ($card['status'] === 'en_cours' ? 'En cours' : ($card['status'] === 'a_consolider' ? 'À consolider' : 'À venir')) ?></span>
             </h2>
             <div class="bar"><span style="width:<?= (int) $card['percent'] ?>%"></span></div>
