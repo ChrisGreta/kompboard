@@ -1,0 +1,134 @@
+<?php $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt')); ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma progression · KompBoard</title>
+<link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+<style>
+body{margin:0;background:#F7F7FA;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#1F2937}
+.top{background:#1B3A4B;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.top b{font-size:14px;font-weight:600}
+.top a{color:#CBD5E1;font-size:12px;text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:18px 18px 40px}
+.hello{margin:0 0 4px;font-size:20px;color:#1B3A4B}
+.where{margin:0 0 16px;font-size:13px;color:#6B7280}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.kpi{flex:1;min-width:120px;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:20px;color:#1B3A4B}
+.kpi span{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#6B7280}
+.rule{background:#EEF2FF;border:1px solid #E0E7FF;color:#3730A3;border-radius:10px;padding:10px 12px;font-size:12px;margin:0 0 16px}
+article{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px;margin:0 0 10px}
+article h2{margin:0;font-size:14px;color:#1B3A4B;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.code{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#6B7280;display:block;margin:0 0 2px}
+.st{font-size:11px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.st.acquis{background:#E6F4EA;color:#137333}
+.st.en_cours{background:#FFF4CC;color:#7A5C00}
+.st.a_venir{background:#F3F4F6;color:#6B7280}
+.st.a_consolider{background:#FDECEA;color:#B3261E}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:start}
+.col{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px}
+.col h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#6B7280;display:flex;justify-content:space-between}
+.col article{border:1px solid #F1F2F6;border-radius:10px;padding:10px;margin:0 0 8px}
+.col article h2{margin:0;font-size:13px;color:#1B3A4B;display:block}
+.col .code{margin:0 0 2px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.bar{height:7px;border-radius:999px;background:#EEF0F4;overflow:hidden;margin:10px 0 6px}
+.bar>span{display:block;height:100%;background:#1E8E3E}
+.n{font-size:12px;color:#6B7280;margin:0}
+details{margin:10px 0 0}
+summary{cursor:pointer;font-size:12px;color:#4904FD}
+ul{list-style:none;margin:8px 0 0;padding:0}
+li{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 0;border-bottom:1px solid #F1F2F6}
+li:last-child{border-bottom:0}
+.ic{width:18px;flex:0 0 18px;text-align:center;font-size:13px}
+li.s-acquis .ic{color:#1E8E3E}
+li.s-en_cours .ic{color:#C79A00}
+li.s-non_acquis .ic{color:#D93025}
+li.s- .ic{color:#CBD5E1}
+.grp{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#9CA3AF;margin:10px 0 2px}
+footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
+</style>
+</head>
+<body>
+<div class="top">
+    <b><?= e($board !== null ? (string) $board['title'] : 'KompBoard') ?></b>
+    <a href="<?= url('/eleve/sortie') ?>">Quitter</a>
+</div>
+<div class="wrap">
+    <h1 class="hello">Bonjour <?= e((string) $student['first_name']) ?></h1>
+    <p class="where"><?= e(($board['code_rncp'] ?? '') !== '' ? 'RNCP' . $board['code_rncp'] : (string) ($board['title'] ?? '')) ?></p>
+
+    <div class="kpis">
+        <div class="kpi"><b><?= (int) $acquis ?></b><span>Compétences acquises</span></div>
+        <div class="kpi"><b><?= (int) $enCours ?></b><span>En cours</span></div>
+        <div class="kpi"><b><?= count($cards) ?></b><span>Compétences au total</span></div>
+    </div>
+
+    <p class="rule">Une compétence passe <strong>en cours</strong> dès qu'une de ses listes est renseignée, bascule <strong>à consolider</strong> dès qu'un élément est marqué non acquis, et devient <strong>acquise</strong> quand tous ses critères sont atteints.</p>
+
+    <?php if ($board === null): ?>
+        <p>Votre session n est pas encore rattachée à une formation.</p>
+    <?php endif; ?>
+
+    <?php
+    $groups = ['a_venir' => [], 'en_cours' => [], 'a_consolider' => [], 'acquis' => []];
+    foreach ($cards as $card) {
+        $groups[in_array($card['status'], array_keys($groups), true) ? $card['status'] : 'a_venir'][] = $card;
+    }
+    $titles = ['a_venir' => 'À venir', 'en_cours' => 'En cours', 'a_consolider' => 'À consolider', 'acquis' => 'Acquises'];
+    ?>
+    <div class="cols">
+    <?php foreach ($groups as $key => $list): ?>
+        <section class="col">
+            <h3><span><?= e($titles[$key]) ?></span><span><?= count($list) ?></span></h3>
+            <?php foreach ($list as $card): ?>
+        <article>
+            <span class="code"><?= e((string) ($card['competence_code'] ?? '')) ?></span>
+            <h2>
+                <span><?= e((string) $card['title']) ?></span>
+                <span class="st <?= e((string) $card['status']) ?>"><?= $card['status'] === 'acquis' ? 'Acquise' : ($card['status'] === 'en_cours' ? 'En cours' : ($card['status'] === 'a_consolider' ? 'À consolider' : 'À venir')) ?></span>
+            </h2>
+            <div class="bar"><span style="width:<?= (int) $card['percent'] ?>%"></span></div>
+            <p class="n"><?= (int) $card['crit_acquis'] ?>/<?= (int) $card['crit_total'] ?> critères acquis · <?= (int) $card['items_acquis'] ?>/<?= (int) $card['items_total'] ?> savoir-faire et savoirs validés</p>
+
+            <?php if ($card['criteria'] !== [] || $card['items'] !== []): ?>
+                <details>
+                    <summary>Voir le détail</summary>
+                    <?php if ($card['criteria'] !== []): ?>
+                        <div class="grp">Critères d’évaluation</div>
+                        <ul>
+                            <?php foreach ($card['criteria'] as $line): ?>
+                                <?php $s = (string) ($line['state'] ?? ''); ?>
+                                <li class="s-<?= e($s) ?>">
+                                    <span class="ic"><?= $s === 'acquis' || $s === 'satisfait' ? '✓' : ($s === 'en_cours' || $s === 'partiel' ? '~' : ($s === 'non_acquis' || $s === 'non_satisfait' ? '✕' : '·')) ?></span>
+                                    <span><?= e((string) $line['label']) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                    <?php if ($card['items'] !== []): ?>
+                        <div class="grp">Savoir-faire et savoirs</div>
+                        <ul>
+                            <?php foreach ($card['items'] as $line): ?>
+                                <?php $s = (string) ($line['state'] ?? ''); ?>
+                                <li class="s-<?= e($s) ?>">
+                                    <span class="ic"><?= $s === 'acquis' || $s === 'fait' ? '✓' : ($s === 'en_cours' ? '~' : ($s === 'non_acquis' || $s === 'non_fait' ? '✕' : '·')) ?></span>
+                                    <span><?= e((string) $line['label']) ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </details>
+            <?php endif; ?>
+        </article>
+            <?php endforeach; ?>
+        </section>
+    <?php endforeach; ?>
+    </div>
+
+    <footer>KompBoard <?= e($kbVersion) ?></footer>
+</div>
+</body>
+</html>
