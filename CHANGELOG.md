@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.4 — Compteurs du popover et échéance
+
+- Le popover d'une compétence reprend les compteurs calculés pour la carte : il affiche désormais le même pourcentage, au lieu de 0 % sur 0 case.
+- L'échéance est masquée dans le popover comme sur la fiche, en attendant sa réintégration.
+
+
 ## 0.35.3 — Formateurs en pastilles et échéance masquée
 
 - La fiche de compétence affiche les formateurs affectés en pastilles rondes avec leurs deux initiales, prêtes à recevoir une image d'avatar quand elle existera.
