@@ -554,38 +554,44 @@ final class Pedagogie
         }
 
         $cellStates = [];
-        $learnerRows = self::learners($boardId);
-        $learnerCount = max(1, count($learnerRows));
-        $memberFilter = '';
-        $memberParams = ['id' => $boardId];
-        if ($learnerRows !== []) {
-            $placeholders = [];
-            foreach ($learnerRows as $index => $learnerRow) {
-                $placeholders[] = ':m' . $index;
-                $memberParams['m' . $index] = (int) $learnerRow['id'];
+        $learnerCount = 1;
+        try {
+            $learnerRows = self::learners($boardId);
+            $learnerCount = max(1, count($learnerRows));
+            $memberFilter = '';
+            $memberParams = ['id' => $boardId];
+            if ($learnerRows !== []) {
+                $placeholders = [];
+                foreach ($learnerRows as $index => $learnerRow) {
+                    $placeholders[] = ':m' . $index;
+                    $memberParams['m' . $index] = (int) $learnerRow['id'];
+                }
+                $memberFilter = ' AND ck.member_id IN (' . implode(', ', $placeholders) . ')';
             }
-            $memberFilter = ' AND ck.member_id IN (' . implode(', ', $placeholders) . ')';
-        }
-        foreach (Database::fetchAll(
-            'SELECT cr.card_id, ck.state, COUNT(*) AS nb
-             FROM board_card_criterion_checks ck
-             JOIN board_card_criteria cr ON cr.id = ck.criterion_id
-             JOIN board_cards c ON c.id = cr.card_id
-             WHERE c.board_id = :id' . $memberFilter . '
-             GROUP BY cr.card_id, ck.state', $memberParams
-        ) as $row) {
-            $cellStates[(int) $row['card_id']]['crit'][(string) $row['state']] = (int) $row['nb'];
-        }
-        foreach (Database::fetchAll(
-            'SELECT it.card_id, it.item_type, ck.state, COUNT(*) AS nb
-             FROM board_card_item_checks ck
-             JOIN board_card_items it ON it.id = ck.card_item_id
-             JOIN board_cards c ON c.id = it.card_id
-             WHERE c.board_id = :id' . $memberFilter . '
-             GROUP BY it.card_id, it.item_type, ck.state', $memberParams
-        ) as $row) {
-            $key = (string) $row['item_type'] === 'savoir_faire' ? 'sf' : 'sv';
-            $cellStates[(int) $row['card_id']][$key][(string) $row['state']] = (int) $row['nb'];
+            foreach (Database::fetchAll(
+                'SELECT cr.card_id, ck.state, COUNT(*) AS nb
+                 FROM board_card_criterion_checks ck
+                 JOIN board_card_criteria cr ON cr.id = ck.criterion_id
+                 JOIN board_cards c ON c.id = cr.card_id
+                 WHERE c.board_id = :id' . $memberFilter . '
+                 GROUP BY cr.card_id, ck.state', $memberParams
+            ) as $row) {
+                $cellStates[(int) $row['card_id']]['crit'][(string) $row['state']] = (int) $row['nb'];
+            }
+            foreach (Database::fetchAll(
+                'SELECT it.card_id, it.item_type, ck.state, COUNT(*) AS nb
+                 FROM board_card_item_checks ck
+                 JOIN board_card_items it ON it.id = ck.card_item_id
+                 JOIN board_cards c ON c.id = it.card_id
+                 WHERE c.board_id = :id' . $memberFilter . '
+                 GROUP BY it.card_id, it.item_type, ck.state', $memberParams
+            ) as $row) {
+                $key = (string) $row['item_type'] === 'savoir_faire' ? 'sf' : 'sv';
+                $cellStates[(int) $row['card_id']][$key][(string) $row['state']] = (int) $row['nb'];
+            }
+        } catch (\Throwable $e) {
+            $cellStates = [];
+            $learnerCount = 1;
         }
 
 
