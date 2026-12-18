@@ -519,27 +519,35 @@ final class Pedagogie
         $criteria = [];
         foreach (Database::fetchAll(
             'SELECT cr.card_id, COUNT(*) AS total,
-                    SUM(CASE WHEN ck.nb > 0 AND ck.ok = ck.nb THEN 1 ELSE 0 END) AS verts
+                    SUM(CASE WHEN ck.nb > 0 AND ck.ok = ck.nb THEN 1 ELSE 0 END) AS verts,
+                    SUM(CASE WHEN ck.bad > 0 THEN 1 ELSE 0 END) AS rouges,
+                    SUM(CASE WHEN ck.nb IS NULL OR ck.nb = 0 THEN 1 ELSE 0 END) AS vides
              FROM board_card_criteria cr
              JOIN board_cards c ON c.id = cr.card_id
-             LEFT JOIN (SELECT criterion_id, COUNT(*) AS nb, SUM(state = \'satisfait\') AS ok
+             LEFT JOIN (SELECT criterion_id, COUNT(*) AS nb,
+                               SUM(state = \'satisfait\') AS ok,
+                               SUM(state IN (\'non_satisfait\', \'non_acquis\')) AS bad
                         FROM board_card_criterion_checks GROUP BY criterion_id) ck ON ck.criterion_id = cr.id
              WHERE c.board_id = :id GROUP BY cr.card_id', ['id' => $boardId]
         ) as $row) {
-            $criteria[(int) $row['card_id']] = [(int) $row['total'], (int) $row['verts']];
+            $criteria[(int) $row['card_id']] = [(int) $row['total'], (int) $row['verts'], (int) $row['rouges'], (int) $row['vides']];
         }
 
         $items = [];
         foreach (Database::fetchAll(
             'SELECT it.card_id, it.item_type, COUNT(*) AS total,
-                    SUM(CASE WHEN ck.nb > 0 AND ck.ok = ck.nb THEN 1 ELSE 0 END) AS verts
+                    SUM(CASE WHEN ck.nb > 0 AND ck.ok = ck.nb THEN 1 ELSE 0 END) AS verts,
+                    SUM(CASE WHEN ck.bad > 0 THEN 1 ELSE 0 END) AS rouges,
+                    SUM(CASE WHEN ck.nb IS NULL OR ck.nb = 0 THEN 1 ELSE 0 END) AS vides
              FROM board_card_items it
              JOIN board_cards c ON c.id = it.card_id
-             LEFT JOIN (SELECT card_item_id, COUNT(*) AS nb, SUM(state = \'fait\') AS ok
+             LEFT JOIN (SELECT card_item_id, COUNT(*) AS nb,
+                               SUM(state = \'fait\') AS ok,
+                               SUM(state IN (\'non_fait\', \'non_acquis\')) AS bad
                         FROM board_card_item_checks GROUP BY card_item_id) ck ON ck.card_item_id = it.id
              WHERE c.board_id = :id GROUP BY it.card_id, it.item_type', ['id' => $boardId]
         ) as $row) {
-            $items[(int) $row['card_id']][(string) $row['item_type']] = [(int) $row['total'], (int) $row['verts']];
+            $items[(int) $row['card_id']][(string) $row['item_type']] = [(int) $row['total'], (int) $row['verts'], (int) $row['rouges'], (int) $row['vides']];
         }
 
         $labels = [];
@@ -562,12 +570,12 @@ final class Pedagogie
         }
 
         $byColumn = [];
-        $totals = ['cards' => 0, 'criteria' => 0, 'green' => 0, 'savoir_faire' => 0, 'savoir_faire_green' => 0, 'savoirs' => 0, 'savoirs_green' => 0];
+        $totals = ['cards' => 0, 'criteria' => 0, 'green' => 0, 'savoir_faire' => 0, 'savoir_faire_green' => 0, 'savoirs' => 0, 'savoirs_green' => 0, 'red' => 0, 'amber' => 0, 'empty' => 0];
         foreach ($cards as $card) {
             $id = (int) $card['id'];
-            [$critTotal, $critGreen] = $criteria[$id] ?? [0, 0];
-            [$sfTotal, $sfGreen] = $items[$id]['savoir_faire'] ?? [0, 0];
-            [$svTotal, $svGreen] = $items[$id]['savoir'] ?? [0, 0];
+            [$critTotal, $critGreen, $critRed, $critVide] = $criteria[$id] ?? [0, 0, 0, 0];
+            [$sfTotal, $sfGreen, $sfRed, $sfVide] = $items[$id]['savoir_faire'] ?? [0, 0, 0, 0];
+            [$svTotal, $svGreen, $svRed, $svVide] = $items[$id]['savoir'] ?? [0, 0, 0, 0];
             $card['criteria_total'] = $critTotal;
             $card['criteria_green'] = $critGreen;
             $card['savoir_faire_total'] = $sfTotal;
@@ -586,6 +594,11 @@ final class Pedagogie
             $totals['savoir_faire_green'] += $sfGreen;
             $totals['savoirs'] += $svTotal;
             $totals['savoirs_green'] += $svGreen;
+            $totals['red'] += $critRed + $sfRed + $svRed;
+            $totals['empty'] += $critVide + $sfVide + $svVide;
+            $totals['amber'] += ($critTotal - $critGreen - $critRed - $critVide)
+                + ($sfTotal - $sfGreen - $sfRed - $sfVide)
+                + ($svTotal - $svGreen - $svRed - $svVide);
         }
 
         $palette = ['#2563eb', '#16a34a', '#7c3aed', '#ea580c', '#0891b2', '#db2777'];
