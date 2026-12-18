@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.1 — Correction du pourcentage par compétence
+
+- Le numérateur ne compte plus que les coches des apprenants actifs du tableau : les états laissés par des élèves désinscrits gonflaient le chiffre jusqu'à 253 %.
+- Le pourcentage est borné à 100 %, et le dénominateur reste le nombre de contrôles de la compétence multiplié par les apprenants actifs.
+
+
 ## 0.35.0 — Compteur de validation par compétence
 
 - Chaque compétence porte désormais son pourcentage de validations, calculé comme pour la formation : cases vertes divisées par le nombre de contrôles de la compétence multiplié par le nombre d'apprenants.
