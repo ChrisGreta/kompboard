@@ -23,6 +23,22 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .init{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4904FD;color:#fff;font-size:10px;font-weight:600;margin-left:-4px;border:2px solid #fff}
 .card__assignees{display:flex;align-items:center}
 .emptycol{padding:14px;color:#94a3b8;font-size:13px;text-align:center}
+.volbar{margin:10px 20px 0;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:11px 14px}
+.volbar form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
+.volbar label{font-size:12.5px;color:#374151;display:flex;align-items:center;gap:6px}
+.volbar input[type=number]{width:88px;height:30px;border:1px solid #E5E7EB;border-radius:7px;padding:0 8px;font-size:13px}
+.volbar button{border:0;border-radius:7px;padding:7px 12px;background:#4904FD;color:#fff;font-size:12.5px;font-weight:600;cursor:pointer}
+.volbar .hint{font-size:12px;color:#6B7280}
+.volbar details{margin-top:8px}
+.volbar summary{cursor:pointer;font-size:12.5px;color:#4904FD;font-weight:600}
+.voltable{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.voltable th{text-align:left;color:#6B7280;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;padding:5px 6px;border-bottom:1px solid #E5E7EB}
+.voltable td{padding:5px 6px;border-bottom:1px solid #F3F4F6}
+.voltable form{display:flex;gap:6px;align-items:center;margin:0}
+.voltable input[type=number]{width:74px;height:26px;border:1px solid #E5E7EB;border-radius:6px;padding:0 6px;font-size:12px}
+.voltable button{background:#F3F4F6;color:#374151;padding:5px 9px;font-size:11.5px}
+.tag-manual{font-size:10px;color:#8A6D00;background:#FEF7E0;border-radius:999px;padding:1px 6px;margin-left:5px}
+@media(max-width:680px){.volbar{margin:10px 14px 0}}
 @media(max-width:680px){.bhead{padding:14px 14px 0}.board{padding:10px 14px 0}}
 </style>
 </head>
@@ -48,6 +64,59 @@ main.boardmain{max-width:none;padding:0 0 28px}
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>" style="text-decoration:none">Dossier auditeur</a>
         <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/activite') ?>" style="text-decoration:none">Suivi de l’activité</a>
     </div>
+</section>
+
+<?php
+$vol = $volumes ?? ['total' => null, 'proposal' => 600.0, 'rows' => [], 'sum' => 0.0, 'mode' => 'reac'];
+$hoursByCard = [];
+foreach (($vol['rows'] ?? []) as $row) {
+    $hoursByCard[(int) $row['card_id']] = $row;
+}
+$volLabel = $vol['total'] !== null
+    ? rtrim(rtrim(number_format((float) $vol['total'], 1, ',', ' '), '0'), ',') . ' h'
+    : 'non défini';
+?>
+<section class="volbar">
+    <form method="post" action="<?= url('/formateur/' . (int) $board['id'] . '/volumes') ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="total">
+        <label>Volume de la session
+            <input type="number" step="0.5" min="0" max="9999" name="volume" value="<?= $vol['total'] !== null ? e((string) (float) $vol['total']) : '' ?>" placeholder="600"> h
+        </label>
+        <?php if ($vol['total'] !== null): ?>
+            <label><input type="checkbox" name="reset" value="1"> réévaluer aussi les compétences ajustées à la main</label>
+        <?php endif; ?>
+        <button type="submit"><?= $vol['total'] !== null ? 'Enregistrer et répartir' : 'Proposer et répartir' ?></button>
+        <span class="hint"><?= $vol['total'] !== null ? 'Réparti : ' . e(rtrim(rtrim(number_format((float) $vol['sum'], 1, ',', ' '), '0'), ',')) . ' h' : 'Aucun volume enregistré · proposition calculée sur ' . e((string) (float) $vol['proposal']) . ' h' ?></span>
+    </form>
+    <?php if (($vol['rows'] ?? []) !== []): ?>
+    <details>
+        <summary>Répartition par compétence</summary>
+        <table class="voltable">
+            <thead><tr><th>Compétence</th><th>Poids</th><th>Part</th><th>Heures</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($vol['rows'] as $row): ?>
+                <tr>
+                    <td><?= e(trim((string) $row['code'] . ' · ' . (string) $row['title'], ' ·')) ?><?= !empty($row['manual']) ? '<span class="tag-manual">ajusté</span>' : '' ?></td>
+                    <td><?= (int) $row['weight'] ?></td>
+                    <td><?= e(number_format((float) $row['part'] * 100, 1, ',', ' ')) ?> %</td>
+                    <td>
+                        <form method="post" action="<?= url('/formateur/' . (int) $board['id'] . '/volumes') ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="card">
+                            <input type="hidden" name="card_id" value="<?= (int) $row['card_id'] ?>">
+                            <input type="number" step="0.5" min="0" max="9999" name="hours" value="<?= e((string) (float) $row['hours']) ?>">
+                            <button type="submit">Fixer</button>
+                        </form>
+                    </td>
+                    <td><?= e(rtrim(rtrim(number_format((float) $row['hours'], 1, ',', ' '), '0'), ',')) ?> h</td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <p class="hint">Le poids vient du nombre de critères, savoir-faire et savoirs de la compétence. Une valeur fixée à la main reste en place lors d'un nouveau volume, sauf réévaluation complète.</p>
+    </details>
+    <?php endif; ?>
 </section>
 
 <div class="board">
@@ -81,6 +150,9 @@ main.boardmain{max-width:none;padding:0 0 28px}
                     <span class="card__badge">☑ <?= (int) $card['criteria_green'] ?>/<?= (int) $card['criteria_total'] ?></span>
                     <span class="card__badge">SF <?= (int) $card['savoir_faire_green'] ?>/<?= (int) $card['savoir_faire_total'] ?></span>
                     <span class="card__badge">S <?= (int) $card['savoirs_green'] ?>/<?= (int) $card['savoirs_total'] ?></span>
+                    <?php if (isset($hoursByCard[(int) $card['id']]) && (float) $hoursByCard[(int) $card['id']]['hours'] > 0): ?>
+                        <span class="card__badge">🕰 <?= e(rtrim(rtrim(number_format((float) $hoursByCard[(int) $card['id']]['hours'], 1, ',', ' '), '0'), ',')) ?> h</span>
+                    <?php endif; ?>
                 </div>
                 <footer class="card__foot">
                     <span class="card__assignees">
