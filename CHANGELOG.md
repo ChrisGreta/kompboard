@@ -1,5 +1,13 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.1 — Vue apprenant pour l'administrateur
+
+- L'administrateur peut ouvrir la vue d'un apprenant sans quitter son compte : lien « Vue apprenant » sur chaque ligne de la liste des étudiants.
+- La session bascule sur cet apprenant, avec un bandeau violet « Aperçu — vue apprenant » et un lien « Quitter l'aperçu » qui ramène à la liste des étudiants du tableau.
+- Le bandeau est présent sur le tableau de l'apprenant, son cahier de texte et le détail d'une compétence.
+- Accès réservé au rôle admin : un professeur qui suit le lien est renvoyé à l'accueil.
+
+
 ## 0.34.0 — Livret ECF
 
 - Nouvelle fonction **Livret ECF** : une fiche par activité type et par candidat, sur le modèle du livret d'évaluations passées en cours de formation (IFPDL).
