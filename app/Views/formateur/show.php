@@ -257,9 +257,10 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
+        <?php if (false): ?>
         <p class="meta">
             <?= e((string) ($p['column_title'] ?? '')) ?>
-            <?php if (false): ?> · échéance <?= e((string) ($p['due_date'] ?? '')) ?><?php endif; ?>
+            <?php if (!empty($p['due_date'])): ?> · échéance <?= e((string) $p['due_date']) ?><?php endif; ?>
             <?php if (!empty($p['completed_at'])): ?> · terminée<?php endif; ?>
         </p>
         <ul class="counts">
@@ -268,6 +269,7 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <li>Savoirs <?= count($peek['savoirs']) ?></li>
             <li>Élèves <?= count($peek['learners']) ?></li>
         </ul>
+        <?php endif; ?>
         <?php
         $pkCellTotal = max(1, (int) ($p['cells_total'] ?? 0));
         ?>
@@ -277,7 +279,7 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <span class="r" style="width:<?= round(100 * (int) ($p['cells_ko'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
             <span class="b" style="width:<?= round(100 * (int) ($p['cells_empty'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
         </div>
-        <p class="pctline"><strong><?= (int) ($p['pct_valid'] ?? 0) ?> %</strong> validés · <?= (int) ($p['cells_ok'] ?? 0) ?> cases vertes, <?= (int) ($p['cells_part'] ?? 0) ?> en cours, <?= (int) ($p['cells_ko'] ?? 0) ?> à revoir, <?= (int) ($p['cells_empty'] ?? 0) ?> non renseignées sur <?= (int) ($p['cells_total'] ?? 0) ?></p>
+        <p class="pctline muted"><?= (int) ($p['pct_valid'] ?? 0) ?> %</p>
         <?php
         $pkBase = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
         $pkLearners = $peek['learners'] ?? [];
