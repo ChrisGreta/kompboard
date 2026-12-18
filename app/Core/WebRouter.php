@@ -8,6 +8,7 @@ use App\Controllers\Web\AuthController;
 use App\Controllers\Web\BoardController;
 use App\Controllers\Web\DashboardController;
 use App\Controllers\Web\FormateurController;
+use App\Controllers\Web\StudentController;
 use App\Controllers\Web\InstallController;
 use App\Controllers\Web\ReadOnlyBoardController;
 use App\Controllers\Web\SettingsController;
@@ -127,6 +128,16 @@ final class WebRouter
                 } else {
                     $action = 'show';
                     $params = [$segments[1] ?? ''];
+                }
+                break;
+            case 'eleve':
+                $controller = StudentController::class;
+                if (($segments[1] ?? '') === 'tableau') {
+                    $action = 'tableau';
+                } elseif (($segments[1] ?? '') === 'sortie') {
+                    $action = 'sortie';
+                } else {
+                    $action = 'index';
                 }
                 break;
             case 'install':
