@@ -210,7 +210,8 @@ final class FormateurController extends BaseController
             \App\Core\ErrorHandler::log($e);
             Response::view('formateur/vide', [
                 'layout'  => null,
-                'message' => 'La carte ne peut pas etre chargee : le schema est probablement incomplet.',
+                'message' => 'La carte ne peut pas etre chargee.'
+                    . ' Détail technique : ' . substr(preg_replace("/[^\x20-\x7E\x{00C0}-\x{017F}]/u", "?", (string) $e->getMessage()), 0, 240),
             ]);
         }
     }
@@ -246,7 +247,8 @@ final class FormateurController extends BaseController
             \App\Core\ErrorHandler::log($e);
             Response::view('formateur/vide', [
                 'layout'  => null,
-                'message' => 'Le tableau ne peut pas etre charge : le schema est probablement incomplet. Ouvrez l installateur, appliquez les scripts manquants, puis rechargez cette page.',
+                'message' => 'Le tableau ne peut pas etre charge.'
+                    . ' Détail technique : ' . substr(preg_replace("/[^\x20-\x7E\x{00C0}-\x{017F}]/u", "?", (string) $e->getMessage()), 0, 240),
             ]);
         }
     }
