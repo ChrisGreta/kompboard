@@ -57,6 +57,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
     <a class="<?= $tab === 'tableaux' ? 'on' : '' ?>" href="<?= url('/admin/tableaux') ?>">Formations</a>
     <a class="<?= $tab === 'utilisateurs' ? 'on' : '' ?>" href="<?= url('/admin/utilisateurs') ?>">Utilisateurs</a>
     <a class="<?= $tab === 'maintenance' ? 'on' : '' ?>" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
+    <?php if (!empty($isAdmin)): ?><a href="<?= url('/admin/deploiement') ?>">Déploiement</a><?php endif; ?>
 </nav>
 
 <?php if ($tab === 'dossiers'): ?>
