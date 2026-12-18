@@ -44,7 +44,8 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
     'navTitle'  => 'Administration',
     'navSub'    => 'Dossiers, formations et comptes',
     'navActive' => 'admin',
-    'isAdmin'   => true,
+    'isAdmin'   => $isAdmin ?? false,
+    'canCreate' => $canCreate ?? true,
 ]) ?>
 <main>
 <?php foreach (($flashes ?? []) as $flash): ?>
