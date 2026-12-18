@@ -147,26 +147,6 @@ textarea{min-height:76px;resize:vertical}
         </div>
     <?php endif; ?>
 
-    <?php $hasDesc = trim((string) ($card['description'] ?? '')) !== ''; ?>
-    <details class="acc">
-        <summary>Description de la compétence<?= $hasDesc ? '' : ' · vide' ?></summary>
-        <div class="acc__b">
-            <?php if ($canEdit): ?>
-                <form class="stack" method="post" action="<?= url($base) ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="do" value="description">
-                    <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-                    <textarea id="desc" name="description" placeholder="Ce que couvre cette compétence, le contexte, la preuve attendue…"><?= e((string) ($card['description'] ?? '')) ?></textarea>
-                    <div><button class="btn ghost" type="submit">Enregistrer</button></div>
-                </form>
-            <?php elseif ($hasDesc): ?>
-                <p class="desc"><?= nl2br(e((string) $card['description'])) ?></p>
-            <?php else: ?>
-                <p class="muted">Aucune description.</p>
-            <?php endif; ?>
-        </div>
-    </details>
-
     <div class="meta2">
         <span class="meta2__i"><b>Échéance</b>
             <?php if ($canEdit): ?>
