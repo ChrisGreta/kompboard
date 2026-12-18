@@ -162,6 +162,9 @@ textarea{min-height:76px;resize:vertical}
 
 <?php if ($tab === 'competence'): ?>
 
+    <?php if ($canEdit && $studentId === 0 && $learners !== []): ?>
+        <p class="muted" style="margin:0 0 8px">Choisissez l’élève ci-dessous : les quatre boutons d’état apparaissent ensuite sur chaque ligne.</p>
+    <?php endif; ?>
     <div class="pick">
         <?php foreach ($learners as $m): ?>
             <a class="<?= (int) $m['id'] === $studentId ? 'on' : '' ?>" href="<?= url($base) . '?etudiant=' . (int) $m['id'] ?>"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></a>
