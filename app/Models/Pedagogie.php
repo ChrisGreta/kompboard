@@ -252,11 +252,29 @@ final class Pedagogie
     /** Apprenants de la formation (destinataires de l evaluation). */
     public static function learners(int $boardId): array
     {
-        return Database::fetchAll(
-            'SELECT id, first_name, last_name, email FROM board_students
-             WHERE board_id = :id AND active = 1 ORDER BY last_name, first_name',
-            ['id' => $boardId]
-        );
+        try {
+            return Database::fetchAll(
+                'SELECT id, first_name, last_name, email FROM board_students
+                 WHERE board_id = :id AND active = 1 ORDER BY last_name, first_name',
+                ['id' => $boardId]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Etudiants d une session. */
+    public static function students(int $boardId): array
+    {
+        try {
+            return Database::fetchAll(
+                'SELECT id, first_name, last_name, email, active, access_token
+                 FROM board_students WHERE board_id = :b ORDER BY last_name, first_name',
+                ['b' => $boardId]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     /** Ancien nom, conserve pour les vues existantes. */
