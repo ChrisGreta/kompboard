@@ -68,9 +68,22 @@ final class FormateurController extends BaseController
             ]);
         } catch (\Throwable $e) {
             \App\Core\ErrorHandler::log($e);
+            $missing = [];
+            try {
+                $missing = array_column(\App\Core\Schema::status()['files'] ?? [], 'missing');
+            } catch (\Throwable $ignored) {
+                $missing = [];
+            }
+            $flat = [];
+            foreach ($missing as $list) {
+                foreach ((array) $list as $name) {
+                    $flat[] = $name;
+                }
+            }
             Response::view('formateur/vide', [
                 'layout'  => null,
-                'message' => 'Les formations ne peuvent pas etre chargees : le schema est probablement incomplet.',
+                'message' => 'Les formations ne peuvent pas etre chargees.'
+                    . ($flat === [] ? ' Le schema est probablement incomplet.' : ' Objets manquants : ' . implode(', ', array_slice($flat, 0, 12)) . '.'),
             ]);
         }
     }
