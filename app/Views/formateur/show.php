@@ -17,7 +17,7 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .kpi b{color:#1E8E3E}
 .board{padding:14px 20px 0;align-items:flex-start}
 .column__body{max-height:none}
-.card--readonly{cursor:default}
+.card--readonly{cursor:pointer;text-decoration:none;color:inherit;display:block}
 .lbl-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
 .card__code{display:block;font-size:11px;letter-spacing:.03em;color:#6B7280;text-transform:uppercase;margin-bottom:4px}
 .init{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4904FD;color:#fff;font-size:10px;font-weight:600;margin-left:-4px;border:2px solid #fff}
@@ -58,7 +58,7 @@ main.boardmain{max-width:none;padding:0 0 28px}
             <p class="emptycol">Aucune compétence</p>
         <?php endif; ?>
         <?php foreach ($column['cards'] as $card): ?>
-            <article class="card card--readonly">
+            <a class="card card--readonly" href="<?= url('/formateur/' . (int) $board['id'] . '/carte/' . (int) $card['id']) ?>">
                 <?php if ($card['labels'] !== []): ?>
                 <div class="card__labels">
                     <?php foreach ($card['labels'] as $label): ?>
@@ -85,7 +85,7 @@ main.boardmain{max-width:none;padding:0 0 28px}
                         <?php endforeach; ?>
                     </span>
                 </footer>
-            </article>
+            </a>
         <?php endforeach; ?>
         </div>
     </section>
