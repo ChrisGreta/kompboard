@@ -1,5 +1,10 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.2 — Erreur interne sur le tableau et la vue apprenant
+
+- Le calcul des statistiques par compétence et de la progression de l'apprenant ne peut plus faire tomber la page : une requête en échec renvoie des compteurs à zéro et l'erreur part au journal au lieu de s'afficher à l'écran.
+
+
 ## 0.35.1 — Correction du pourcentage par compétence
 
 - Le numérateur ne compte plus que les coches des apprenants actifs du tableau : les états laissés par des élèves désinscrits gonflaient le chiffre jusqu'à 253 %.
