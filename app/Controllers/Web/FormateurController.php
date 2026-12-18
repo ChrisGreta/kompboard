@@ -18,11 +18,10 @@ final class FormateurController extends BaseController
         'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
     ];
 
-    /** Progression globale : répartition des contrôles par état majoritaire, sur les trois listes. */
+    /** Progression globale : toutes les cases élève × contrôle des trois listes. */
     private function progression(array $blocks): array
     {
         $total = 0;
-        $filled = 0;
         $green = 0;
         $amber = 0;
         $red = 0;
@@ -30,24 +29,22 @@ final class FormateurController extends BaseController
         foreach ($blocks as $block) {
             foreach ($block['groups'] as $lines) {
                 foreach ($lines as $line) {
-                    $total++;
-                    $majority = $line['majority'];
-                    if ($majority === null) {
-                        continue;
-                    }
-                    $filled++;
-                    if (in_array($majority, ['satisfait', 'fait', 'acquis'], true)) {
-                        $green++;
-                    } elseif (in_array($majority, ['partiel', 'en_cours'], true)) {
-                        $amber++;
-                    } elseif (in_array($majority, ['non_satisfait', 'non_fait', 'non_acquis'], true)) {
-                        $red++;
-                    } else {
-                        $grey++;
+                    $total += (int) $line['total'];
+                    foreach ($line['counts'] as $state => $count) {
+                        if (in_array($state, ['satisfait', 'fait', 'acquis'], true)) {
+                            $green += (int) $count;
+                        } elseif (in_array($state, ['partiel', 'en_cours'], true)) {
+                            $amber += (int) $count;
+                        } elseif (in_array($state, ['non_satisfait', 'non_fait', 'non_acquis'], true)) {
+                            $red += (int) $count;
+                        } else {
+                            $grey += (int) $count;
+                        }
                     }
                 }
             }
         }
+        $filled = $green + $amber + $red + $grey;
 
         return [
             'total'  => $total,
@@ -56,6 +53,7 @@ final class FormateurController extends BaseController
             'amber'  => $amber,
             'red'    => $red,
             'grey'   => $grey,
+            'empty'  => max(0, $total - $filled),
             'pct'    => $total > 0 ? (int) round(100 * $filled / $total) : 0,
         ];
     }
