@@ -978,12 +978,33 @@ final class FormateurController extends BaseController
             $kanban = Pedagogie::kanban($id);
 
             $user = \App\Core\App::requireUser();
+            $peekId = (int) ($_GET['carte'] ?? 0);
+            $peek = $peekId > 0 ? Pedagogie::cardDetail($id, $peekId) : null;
+
+            // Affectation automatique : le formateur qui ouvre une competence sans porteur la prend.
+            if ($peek !== null && ($user['role'] ?? '') === 'professeur' && Pedagogie::isSessionTrainer($id, (int) ($user['id'] ?? 0))) {
+                if (($peek['trainers'] ?? []) === []) {
+                    try {
+                        Database::run(
+                            'INSERT IGNORE INTO board_card_trainers (card_id, user_id, role) VALUES (:c, :u, :r)',
+                            ['c' => $peekId, 'u' => (int) $user['id'], 'r' => 'intervenant']
+                        );
+                        $peek = Pedagogie::cardDetail($id, $peekId);
+                    } catch (\Throwable $ignored) {
+                        // Table absente : l affectation manuelle reste possible.
+                    }
+                }
+            }
+
             Response::view('formateur/show', [
                 'layout'  => null,
                 'board'   => $board,
                 'members' => $members,
                 'volumes' => Pedagogie::volumes($id),
-                'peek'    => (int) ($_GET['carte'] ?? 0) > 0 ? Pedagogie::cardDetail($id, (int) $_GET['carte']) : null,
+                'peek'    => $peek,
+                'peekSessionTrainers' => $peek !== null ? Pedagogie::sessionTrainers($id) : [],
+                'peekCanEdit' => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true)
+                    || ((string) ($user['role'] ?? '') === 'professeur' && Pedagogie::isSessionTrainer($id, (int) ($user['id'] ?? 0))),
                 'columns' => $kanban['columns'],
                 'totals'  => $kanban['totals'],
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
