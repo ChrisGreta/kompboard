@@ -116,6 +116,7 @@ final class AdminController extends BaseController
             'users'        => $users,
             'trainerLabels'   => $this->trainerLabels(),
             'trainerSessions' => $this->trainerSessions(),
+            'boardLabels'  => $this->boardLabels(),
             'allBoards'    => $boards,
             'certifications' => Pedagogie::certifications(),
             'currentUser'  => (int) ($user['id'] ?? 0),
@@ -123,6 +124,30 @@ final class AdminController extends BaseController
             'schemaStatus' => $schemaStatus,
             'flashes'      => Session::takeFlashes(),
         ]);
+    }
+
+    /** Etiquettes portees par les cartes de chaque session, pour proposer les bonnes au formateur. */
+    private function boardLabels(): array
+    {
+        $map = [];
+        try {
+            $rows = Database::fetchAll(
+                'SELECT c.board_id, l.name
+                 FROM board_card_labels cl
+                 JOIN board_cards c ON c.id = cl.card_id
+                 JOIN board_labels l ON l.id = cl.label_id
+                 ORDER BY l.name'
+            );
+            foreach ($rows as $row) {
+                $map[(int) $row['board_id']][(string) $row['name']] = (string) $row['name'];
+            }
+        } catch (\Throwable $ignored) {
+            return [];
+        }
+        foreach ($map as $boardId => $names) {
+            $map[$boardId] = array_values($names);
+        }
+        return $map;
     }
 
     /** Etiquettes generiques portees par chaque charge de formation. */
@@ -374,6 +399,13 @@ final class AdminController extends BaseController
                     if ($id <= 0) {
                         throw new \RuntimeException('Compte invalide.');
                     }
+                    $attached = (int) Database::fetchColumn(
+                        'SELECT COUNT(*) FROM board_session_trainers WHERE user_id = :u',
+                        ['u' => $id]
+                    );
+                    if ($attached === 0) {
+                        throw new \RuntimeException('Rattachez d abord le formateur à une session : ses étiquettes en découlent.');
+                    }
                     $raw = $_POST['labels'] ?? [];
                     if (!is_array($raw)) {
                         $raw = explode(',', (string) $raw);
@@ -446,7 +478,16 @@ final class AdminController extends BaseController
                         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'board_session_trainers'"
                     );
                     if ($present === 0) {
-                        throw new \RuntimeException('La table board_session_trainers n est pas installée : ouvrez install.php pour appliquer le schéma 012.');
+                        Database::run(
+                            "CREATE TABLE IF NOT EXISTS board_session_trainers (
+                                board_id INT UNSIGNED NOT NULL,
+                                user_id INT UNSIGNED NOT NULL,
+                                role ENUM('responsable','intervenant') NOT NULL DEFAULT 'intervenant',
+                                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                PRIMARY KEY (board_id, user_id),
+                                KEY idx_str_user (user_id)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+                        );
                     }
                     $target = Database::fetch('SELECT id, title FROM board_boards WHERE id = :b LIMIT 1', ['b' => $boardId]);
                     if ($target === null) {
