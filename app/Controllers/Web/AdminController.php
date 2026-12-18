@@ -11,6 +11,7 @@ use App\Core\Request;
 use App\Core\Session;
 use App\Models\Board;
 use App\Models\Folder;
+use App\Models\Pedagogie;
 use App\Models\User;
 
 /** Administration : dossiers, tableaux, utilisateurs, maintenance. */
@@ -104,11 +105,139 @@ final class AdminController extends BaseController
             'grouped'      => $grouped,
             'boards'       => $boards,
             'users'        => $users,
+            'certifications' => Pedagogie::certifications(),
             'currentUser'  => (int) ($user['id'] ?? 0),
             'version'      => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             'schemaStatus' => $schemaStatus,
             'flashes'      => Session::takeFlashes(),
         ]);
+    }
+
+    /** Cree un tableau-session a partir d un titre du buffer. */
+    private function createBoardFromCertification(): never
+    {
+        $code = trim((string) ($_POST['code_rncp'] ?? ''));
+        $label = trim((string) ($_POST['session_label'] ?? ''));
+        $folderId = (int) ($_POST['folder_id'] ?? 0);
+        $start = trim((string) ($_POST['start_date'] ?? ''));
+        $end = trim((string) ($_POST['end_date'] ?? ''));
+
+        if ($code === '' || $label === '') {
+            throw new \RuntimeException('Choisissez un titre et nommez la session.');
+        }
+
+        $certification = Database::fetch(
+            'SELECT numero_fiche, intitule, millesime FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+            ['c' => $code]
+        );
+        if ($certification === null) {
+            throw new \RuntimeException('Ce titre est inconnu du buffer.');
+        }
+
+        $doc = Database::fetch(
+            "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
+            ['c' => $code]
+        );
+        if ($doc === null) {
+            throw new \RuntimeException('Le REAC de ce titre n est pas encore analysé dans le buffer.');
+        }
+        $docId = (int) $doc['id'];
+
+        $competences = Database::fetchAll(
+            'SELECT id, numero, libelle FROM reac_competence WHERE reac_document_id = :d ORDER BY numero',
+            ['d' => $docId]
+        );
+        if ($competences === []) {
+            throw new \RuntimeException('Aucune compétence pour ce REAC : importez les listes de contrôle avant de créer la session.');
+        }
+
+        $criteres = (int) Database::fetchColumn(
+            'SELECT COUNT(*) FROM reac_critere cr JOIN reac_competence rc ON rc.id = cr.reac_competence_id WHERE rc.reac_document_id = :d',
+            ['d' => $docId]
+        );
+        if ($criteres === 0) {
+            throw new \RuntimeException('Aucun critère de performance pour ce titre.');
+        }
+
+        $liens = (int) Database::fetchColumn(
+            "SELECT COUNT(*) FROM reac_lien l JOIN reac_competence rc ON rc.id = l.reac_competence_id
+             WHERE rc.reac_document_id = :d AND l.statut = 'valide'",
+            ['d' => $docId]
+        );
+        if ($liens < count($competences) && !Request::bool('force')) {
+            throw new \RuntimeException(
+                'Les liens REAC ne sont pas tous validés (' . $liens . '/' . count($competences)
+                . '). Terminez la validation dans le buffer, ou cochez la création forcée.'
+            );
+        }
+
+        $millesime = $certification['millesime'] ?? null;
+        $title = mb_substr($certification['intitule'] . ' · ' . $label, 0, 150);
+
+        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $competences, $millesime): void {
+            $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
+            $boardId = Database::insert('board_boards', [
+                'folder_id'   => $folderId > 0 ? $folderId : null,
+                'title'       => $title,
+                'description' => '',
+                'code_rncp'   => $code,
+                'millesime'   => $millesime,
+                'position'    => $position,
+            ]);
+
+            Database::insert('board_columns', [
+                'board_id' => $boardId,
+                'title'    => 'À cadrer',
+                'position' => 0,
+                'is_done'  => 0,
+            ]);
+            $columnId = (int) Database::fetchColumn('SELECT id FROM board_columns WHERE board_id = :b ORDER BY position LIMIT 1', ['b' => $boardId]);
+
+            Database::insert('board_sessions', [
+                'board_id'   => $boardId,
+                'code_rncp'  => $code,
+                'label'      => $label,
+                'start_date' => $start !== '' ? $start : null,
+                'end_date'   => $end !== '' ? $end : null,
+            ]);
+
+            foreach ($competences as $competence) {
+                $numero = (int) $competence['numero'];
+                $cardId = Database::insert('board_cards', [
+                    'board_id'        => $boardId,
+                    'column_id'       => $columnId,
+                    'title'           => mb_substr((string) $competence['libelle'], 0, 250),
+                    'description'     => '',
+                    'position'        => $numero,
+                    'card_type'       => 'competence',
+                    'competence_code' => 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
+                ]);
+
+                foreach (Database::fetchAll('SELECT id, ordre, libelle FROM reac_critere WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $critere) {
+                    Database::insert('board_card_criteria', [
+                        'card_id'  => $cardId,
+                        'label'    => mb_substr((string) $critere['libelle'], 0, 500),
+                        'position' => (int) $critere['ordre'],
+                    ]);
+                }
+                foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir_faire WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $sf) {
+                    Database::insert('board_card_items', [
+                        'card_id'    => $cardId,
+                        'item_type'  => 'savoir_faire',
+                        'label'      => mb_substr((string) $sf['libelle'], 0, 1000),
+                        'position'   => (int) $sf['ordre'],
+                    ]);
+                }
+                foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $savoir) {
+                    Database::insert('board_card_items', [
+                        'card_id'    => $cardId,
+                        'item_type'  => 'savoir',
+                        'label'      => mb_substr((string) $savoir['libelle'], 0, 1000),
+                        'position'   => (int) $savoir['ordre'],
+                    ]);
+                }
+            }
+        });
     }
 
     private function handleAction(string $tab): never
@@ -149,25 +278,8 @@ final class AdminController extends BaseController
                     break;
 
                 case 'board_create':
-                    $title = trim((string) ($_POST['title'] ?? ''));
-                    if ($title === '') {
-                        throw new \RuntimeException('Le titre de la formation est obligatoire.');
-                    }
-                    $folderId = (int) ($_POST['folder_id'] ?? 0);
-                    $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
-                    $boardId = Database::insert('board_boards', [
-                        'folder_id'  => $folderId > 0 ? $folderId : null,
-                        'title'      => $title,
-                        'description'=> '',
-                        'code_rncp'  => trim((string) ($_POST['code_rncp'] ?? '')) ?: null,
-                        'millesime'  => trim((string) ($_POST['millesime'] ?? '')) ?: null,
-                        'position'   => $position,
-                    ]);
-                    Database::run(
-                        'INSERT INTO board_columns (board_id, title, position, is_done) VALUES (:b, :t, 0, 0)',
-                        ['b' => $boardId, 't' => 'À cadrer']
-                    );
-                    $this->flash('success', 'Formation créée avec sa première colonne.');
+                    $this->createBoardFromCertification();
+                    $this->flash('success', 'Session créée depuis le référentiel.');
                     break;
 
                 case 'board_update':
