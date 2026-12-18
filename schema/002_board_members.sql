@@ -1,6 +1,6 @@
 -- KompBoard : comptes et membres
 -- board_users : comptes de l equipe pedagogique (admin, professeur), connexion par email et mot de passe.
--- board_apprenants : apprenants, sans compte, rattaches a un seul tableau, acces par lien de partage.
+-- board_students : apprenants, sans compte, rattaches a un seul tableau, acces par lien de partage.
 -- board_card_members : statut d acquisition par apprenant et par carte.
 
 SET NAMES utf8mb4;
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS board_users (
   UNIQUE KEY uq_user_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS board_apprenants (
+CREATE TABLE IF NOT EXISTS board_students (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   board_id INT UNSIGNED NOT NULL,
   first_name VARCHAR(80) NOT NULL,
