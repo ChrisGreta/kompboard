@@ -325,6 +325,22 @@ final class FormateurController extends BaseController
                     if (!in_array($state, ['acquis', 'en_cours', 'non_acquis'], true)) {
                         throw new \RuntimeException('État inconnu.');
                     }
+
+                    $oldState = '';
+                    $cardOf = 0;
+                    try {
+                        if ($kind === 'criterion') {
+                            $prev = Database::fetch('SELECT state FROM board_card_criterion_checks WHERE criterion_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                            $cardOf = (int) Database::fetchColumn('SELECT card_id FROM board_card_criteria WHERE id = :i', ['i' => $itemId]);
+                        } else {
+                            $prev = Database::fetch('SELECT state FROM board_card_item_checks WHERE card_item_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                            $cardOf = (int) Database::fetchColumn('SELECT card_id FROM board_card_items WHERE id = :i', ['i' => $itemId]);
+                        }
+                        $oldState = $prev !== null ? (string) $prev['state'] : '';
+                    } catch (\Throwable $ignored) {
+                        $oldState = '';
+                    }
+
                     if ($kind === 'criterion') {
                         Database::run(
                             'INSERT INTO board_card_criterion_checks (criterion_id, member_id, state, checked_by, checked_at)
@@ -339,6 +355,20 @@ final class FormateurController extends BaseController
                              ON DUPLICATE KEY UPDATE state = VALUES(state), checked_by = VALUES(checked_by), checked_at = NOW()',
                             ['i' => $itemId, 'm' => $memberId, 's' => $state, 'u' => $userId]
                         );
+                    }
+                    try {
+                        Database::insert('board_check_history', [
+                            'board_id'    => $boardId,
+                            'card_id'     => $cardOf > 0 ? $cardOf : null,
+                            'target_kind' => $kind,
+                            'target_id'   => $itemId,
+                            'member_id'   => $memberId,
+                            'old_state'   => $oldState !== '' ? $oldState : null,
+                            'new_state'   => $state,
+                            'checked_by'  => $userId,
+                        ]);
+                    } catch (\Throwable $ignored) {
+                        // Journal non installé : la validation reste enregistrée.
                     }
                     $this->flash('success', 'État enregistré.');
                     break;
@@ -478,6 +508,32 @@ final class FormateurController extends BaseController
         }
 
         $this->redirect($back);
+    }
+
+    /** Suivi de l activite : journal des validations, par eleve et par competence. */
+    public function activite(string $boardId = ''): never
+    {
+        \App\Core\App::requireUser();
+        $boardIdI = (int) $boardId;
+        $board = Pedagogie::board($boardIdI);
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette formation n existe pas.']);
+        }
+
+        $memberId = (int) ($_GET['etudiant'] ?? 0);
+        $cardId = (int) ($_GET['carte'] ?? 0);
+
+        Response::view('formateur/activite', [
+            'layout'   => null,
+            'board'    => $board,
+            'session'  => Pedagogie::session($boardIdI),
+            'learners' => Pedagogie::learners($boardIdI),
+            'cards'    => Database::fetchAll('SELECT id, title, competence_code FROM board_cards WHERE board_id = :b ORDER BY position, id', ['b' => $boardIdI]),
+            'memberId' => $memberId,
+            'cardId'   => $cardId,
+            'rows'     => Pedagogie::history($boardIdI, $memberId, $cardId),
+            'version'  => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
     }
 
     /** Dossier auditeur : synthese et preuves imprimables pour la session. */
