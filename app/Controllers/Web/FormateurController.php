@@ -611,6 +611,39 @@ final class FormateurController extends BaseController
             $this->flash('error', $e instanceof \RuntimeException ? $e->getMessage() : 'Action impossible : ' . $e->getMessage());
         }
 
+        if (!empty($_POST['ajax'])) {
+            $state = (string) ($_POST['state'] ?? '');
+            if (!in_array($state, ['', 'en_cours', 'acquis', 'non_acquis'], true)) {
+                $state = '';
+            }
+            $kind = (string) ($_POST['kind'] ?? '');
+            $itemId = (int) ($_POST['item'] ?? 0);
+            $count = 0;
+            try {
+                if ($kind === 'criterion' && $itemId > 0) {
+                    $count = (int) Database::fetchColumn(
+                        'SELECT COUNT(*) FROM board_card_criterion_checks WHERE criterion_id = :i AND state = :s',
+                        ['i' => $itemId, 's' => 'acquis']
+                    );
+                } elseif ($kind === 'item' && $itemId > 0) {
+                    $count = (int) Database::fetchColumn(
+                        'SELECT COUNT(*) FROM board_card_item_checks WHERE card_item_id = :i AND state = :s',
+                        ['i' => $itemId, 's' => 'acquis']
+                    );
+                }
+            } catch (\Throwable $ignored) {
+                $count = 0;
+            }
+            $order = ['', 'en_cours', 'acquis', 'non_acquis'];
+            $pos = array_search($state, $order, true);
+            $next = $order[(($pos === false ? 0 : (int) $pos) + 1) % 4];
+            if (!headers_sent()) {
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            echo json_encode(['ok' => true, 'state' => $state, 'next' => $next, 'count' => $count], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         $this->redirect($back);
     }
 
