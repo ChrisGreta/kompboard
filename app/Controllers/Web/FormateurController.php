@@ -16,6 +16,51 @@ final class FormateurController extends BaseController
         'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
     ];
 
+    public function index(): never
+    {
+        $user = \App\Core\App::requireUser();
+        $isAdmin = ($user['role'] ?? '') === 'admin';
+        $version = trim((string) @file_get_contents(BASE_PATH . '/version.txt'));
+
+        try {
+            $cards = [];
+            foreach (Pedagogie::boards() as $board) {
+                $id = (int) $board['id'];
+                $members = Pedagogie::members($id);
+                $criteres = Pedagogie::criteria($id);
+                $savoirFaire = Pedagogie::items($id, 'savoir_faire');
+                $savoirs = Pedagogie::items($id, 'savoir');
+                $blocks = [
+                    $this->block('criteres', 'Criteres', $criteres, Pedagogie::criterionStates($id), $members, ['satisfait', 'partiel', 'non_satisfait', 'non_applicable']),
+                    $this->block('savoir-faire', 'Savoir-faire', $savoirFaire, Pedagogie::itemStates($id), $members, ['fait', 'non_fait', 'non_applicable']),
+                    $this->block('savoirs', 'Savoirs', $savoirs, Pedagogie::itemStates($id), $members, ['fait', 'non_fait', 'non_applicable']),
+                ];
+                $totalCriteres = count($criteres);
+                $cards[] = [
+                    'board'        => $board,
+                    'formateurs'   => count($members),
+                    'criteres'     => ['closed' => $blocks[0]['closed'], 'total' => $totalCriteres],
+                    'savoir_faire' => ['closed' => $blocks[1]['closed'], 'total' => count($savoirFaire)],
+                    'savoirs'      => ['closed' => $blocks[2]['closed'], 'total' => count($savoirs)],
+                    'progress'     => $totalCriteres > 0 ? (int) round(100 * $blocks[0]['closed'] / $totalCriteres) : 0,
+                ];
+            }
+
+            Response::view('formateur/index', [
+                'layout'  => null,
+                'cards'   => $cards,
+                'isAdmin' => $isAdmin,
+                'version' => $version,
+            ]);
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            Response::view('formateur/vide', [
+                'layout'  => null,
+                'message' => 'Les formations ne peuvent pas etre chargees : le schema est probablement incomplet.',
+            ]);
+        }
+    }
+
     public function show(string $boardId = ''): never
     {
         if ((int) Session::get('user_id', 0) <= 0) {
@@ -57,11 +102,14 @@ final class FormateurController extends BaseController
                 ),
             ];
 
+            $user = \App\Core\App::requireUser();
             Response::view('formateur/show', [
                 'layout'  => null,
                 'board'   => $board,
                 'members' => $members,
                 'blocks'  => $blocks,
+                'isAdmin' => ($user['role'] ?? '') === 'admin',
+                'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             ]);
         } catch (\Throwable $e) {
             \App\Core\ErrorHandler::log($e);
