@@ -114,12 +114,43 @@ final class AdminController extends BaseController
             'grouped'      => $grouped,
             'boards'       => $boards,
             'users'        => $users,
+            'trainerLabels'   => $this->trainerLabels(),
+            'trainerSessions' => $this->trainerSessions(),
+            'allBoards'    => $boards,
             'certifications' => Pedagogie::certifications(),
             'currentUser'  => (int) ($user['id'] ?? 0),
             'version'      => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             'schemaStatus' => $schemaStatus,
             'flashes'      => Session::takeFlashes(),
         ]);
+    }
+
+    /** Etiquettes generiques portees par chaque charge de formation. */
+    private function trainerLabels(): array
+    {
+        $map = [];
+        try {
+            foreach (Database::fetchAll('SELECT user_id, label FROM board_trainer_labels ORDER BY label') as $row) {
+                $map[(int) $row['user_id']][] = (string) $row['label'];
+            }
+        } catch (\Throwable $ignored) {
+            return [];
+        }
+        return $map;
+    }
+
+    /** Sessions rattachees a chaque charge de formation. */
+    private function trainerSessions(): array
+    {
+        $map = [];
+        try {
+            foreach (Database::fetchAll('SELECT user_id, board_id FROM board_session_trainers') as $row) {
+                $map[(int) $row['user_id']][] = (int) $row['board_id'];
+            }
+        } catch (\Throwable $ignored) {
+            return [];
+        }
+        return $map;
     }
 
     /** Cree un tableau-session a partir d un titre du buffer. */
@@ -336,6 +367,47 @@ final class AdminController extends BaseController
                     }
                     Database::run('DELETE FROM board_boards WHERE id = :id', ['id' => $id]);
                     $this->flash('success', 'Formation supprimée.');
+                    break;
+
+                case 'user_labels':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new \RuntimeException('Compte invalide.');
+                    }
+                    $labels = array_values(array_unique(array_filter(array_map(
+                        static fn (string $v): string => trim($v),
+                        explode(',', (string) ($_POST['labels'] ?? ''))
+                    ))));
+                    Database::run('DELETE FROM board_trainer_labels WHERE user_id = :u', ['u' => $id]);
+                    foreach ($labels as $label) {
+                        if ($label === '') {
+                            continue;
+                        }
+                        Database::run(
+                            'INSERT IGNORE INTO board_trainer_labels (user_id, label) VALUES (:u, :l)',
+                            ['u' => $id, 'l' => mb_substr($label, 0, 128)]
+                        );
+                    }
+                    $this->flash('success', count($labels) . ' étiquette(s) enregistrée(s).');
+                    break;
+
+                case 'user_sessions':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new \RuntimeException('Compte invalide.');
+                    }
+                    $selected = array_map('intval', (array) ($_POST['boards'] ?? []));
+                    Database::run('DELETE FROM board_session_trainers WHERE user_id = :u', ['u' => $id]);
+                    foreach (array_unique($selected) as $boardId) {
+                        if ($boardId <= 0) {
+                            continue;
+                        }
+                        Database::run(
+                            'INSERT IGNORE INTO board_session_trainers (board_id, user_id, role) VALUES (:b, :u, :r)',
+                            ['b' => $boardId, 'u' => $id, 'r' => 'intervenant']
+                        );
+                    }
+                    $this->flash('success', count(array_unique($selected)) . ' session(s) rattachée(s).');
                     break;
 
                 case 'user_create':
