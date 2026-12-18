@@ -226,6 +226,39 @@ final class StudentController extends BaseController
         ]);
     }
 
+    /** Ouvre la vue apprenant pour un administrateur, sans quitter son compte. */
+    public function apercu(string $studentId = ''): never
+    {
+        $user = App::requireUser();
+        if ((string) ($user['role'] ?? '') !== 'admin') {
+            $this->redirect('/');
+        }
+
+        $id = (int) $studentId;
+        $student = $id > 0
+            ? Database::fetch('SELECT id, board_id FROM board_students WHERE id = :i AND active = 1', ['i' => $id])
+            : null;
+        if ($student === null) {
+            Session::flash('error', 'Apprenant introuvable.');
+            $this->redirect('/');
+        }
+
+        Session::set('student_id', $id);
+        Session::set('student_preview', 1);
+        Session::set('student_preview_board', (int) ($student['board_id'] ?? 0));
+        $this->redirect('/eleve/tableau');
+    }
+
+    /** Ferme l apercu et revient a la liste des etudiants. */
+    public function apercuSortie(): never
+    {
+        $boardId = (int) Session::get('student_preview_board', 0);
+        Session::forget('student_preview');
+        Session::forget('student_preview_board');
+        Session::forget('student_id');
+        $this->redirect($boardId > 0 ? '/formateur/' . $boardId . '/etudiants' : '/');
+    }
+
     /** Etudiant connecte, ou redirection vers la connexion. */
     private function currentStudent(): array
     {
