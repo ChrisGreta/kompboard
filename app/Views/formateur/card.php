@@ -110,6 +110,7 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .eleves{margin:6px 0 0 0}
 .eleves summary{cursor:pointer;font-size:12px;color:#4904FD;padding:4px 0}
 .eleves .line{padding:2px 0 2px 10px;border-bottom:1px dotted #EEF0F4}
+.tabs--top{margin:2px 0 14px;padding-top:2px}
 .tabs--bottom{margin:22px 0 0;padding-top:8px;border-bottom:0;border-top:1px solid #E5E7EB;position:sticky;bottom:0;background:#fff;z-index:5}
 .tabs a{padding:9px 12px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs a.on{color:#4904FD;border-bottom-color:#4904FD;font-weight:600}
@@ -357,6 +358,12 @@ $lists = [
 </div>
 <?php endforeach; ?>
 
+<nav class="tabs tabs--top">
+    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires (<?= (int) ($teamCount ?? 0) ?>)</a>
+    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
+    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
+</nav>
+
 <?php if (in_array($tab, ['commentaires', 'echanges'], true)): ?>
 
     <?php if ($canEdit): ?>
@@ -512,11 +519,6 @@ $lists = [
     <?php endforeach; ?>
 
 <?php endif; ?>
-<nav class="tabs tabs--bottom">
-    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
-    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
-    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
-</nav>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 <script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
