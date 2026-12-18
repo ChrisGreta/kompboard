@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.5 — Barre de progression segmentée
+
+- La barre de progression est découpée en quatre segments proportionnels qui affichent leur pourcentage : bleu pour les lignes à acquérir, vert pour les acquis, rouge hachuré pour les à revoir, jaune pour les en cours.
+- Le détail chiffré reste sous la barre, avec une pastille bleue pour les lignes non évaluées.
+
+
 ## 0.34.4 — Progression globale des listes de contrôle
 
 - Le pourcentage d'une formation ne porte plus sur les seuls critères : il mesure la part des listes de contrôle évaluées, critères de performance, savoir-faire et savoirs confondus. Il atteint 100 % quand toutes les lignes ont un état.
