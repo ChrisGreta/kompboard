@@ -1,0 +1,258 @@
+<?php $kbVersion = $version ?? trim((string) @file_get_contents(BASE_PATH . '/version.txt')); ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration · KompBoard</title>
+<style>
+<?= \App\Core\View::partial('_navcss') ?>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--bord);margin:0 0 18px;overflow:auto}
+.tabs a{padding:9px 14px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:var(--violet);border-bottom-color:var(--violet);font-weight:600}
+.panel{background:#fff;border:1px solid var(--bord);border-radius:12px;padding:16px;margin:0 0 16px}
+.panel h2{margin:0 0 4px;font-size:16px;color:var(--marine)}
+.panel p.sub2{margin:0 0 14px;font-size:13px;color:#6B7280}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;background:#F9FAFB;color:#4B5563;font-size:11px;text-transform:uppercase;letter-spacing:.03em;padding:8px;border-bottom:1px solid var(--bord)}
+table.t td{padding:8px;border-bottom:1px solid #F3F4F6;vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+input[type=text],input[type=email],input[type=password],select{height:34px;border:1px solid var(--bord);border-radius:8px;padding:0 10px;font-size:13px;background:#fff;max-width:100%}
+input:focus,select:focus{outline:none;border-color:var(--violet)}
+.btn{height:34px;border:0;border-radius:8px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer;background:var(--violet);color:#fff}
+.btn.ghost{background:#F3F4F6;color:#374151}
+.btn.danger{background:#FDECEA;color:#B3261E}
+.inline{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.formrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+.grp{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6B7280;margin:18px 0 8px}
+.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.bcard{border:1px solid var(--bord);border-radius:10px;padding:12px}
+.bcard h4{margin:0 0 4px;font-size:14px;color:var(--marine);line-height:1.3}
+.bcard .m{font-size:12px;color:#6B7280;margin:0 0 8px}
+.bcard .m b{color:#374151}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:#EEF2FF;color:#3730A3}
+.tag.on{background:#E7F6EC;color:#1E8E3E}
+.tag.off{background:#FDECEA;color:#B3261E}
+.flash{border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 14px}
+.flash.success{background:#E7F6EC;color:#1E6B33}
+.flash.error{background:#FDECEA;color:#B3261E}
+.vide{color:#6B7280;padding:10px 0;font-size:13px}
+</style>
+</head>
+<body>
+<?= \App\Core\View::partial('_nav', [
+    'navTitle'  => 'Administration',
+    'navSub'    => 'Dossiers, formations et comptes',
+    'navActive' => 'admin',
+    'isAdmin'   => true,
+]) ?>
+<main>
+<?php foreach (($flashes ?? []) as $flash): ?>
+    <div class="flash <?= e($flash['type'] ?? 'success') ?>"><?= e($flash['message'] ?? '') ?></div>
+<?php endforeach; ?>
+
+<nav class="tabs">
+    <a class="<?= $tab === 'dossiers' ? 'on' : '' ?>" href="<?= url('/admin/dossiers') ?>">Dossiers</a>
+    <a class="<?= $tab === 'tableaux' ? 'on' : '' ?>" href="<?= url('/admin/tableaux') ?>">Formations</a>
+    <a class="<?= $tab === 'utilisateurs' ? 'on' : '' ?>" href="<?= url('/admin/utilisateurs') ?>">Utilisateurs</a>
+    <a class="<?= $tab === 'maintenance' ? 'on' : '' ?>" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
+</nav>
+
+<?php if ($tab === 'dossiers'): ?>
+<section class="panel">
+    <h2>Nouveau dossier</h2>
+    <p class="sub2">Un dossier regroupe les formations d'un même domaine.</p>
+    <form class="formrow" method="post" action="<?= url('/admin/dossiers') ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="folder_create">
+        <input type="text" name="name" placeholder="Titres professionnels - Tertiaire" required>
+        <button class="btn" type="submit">Créer le dossier</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>Dossiers existants</h2>
+    <p class="sub2"><?= count($folders) ?> dossier(s)</p>
+    <?php if ($folders === []): ?>
+        <p class="vide">Aucun dossier.</p>
+    <?php else: ?>
+    <table class="t">
+        <thead><tr><th>Nom</th><th>Formations</th><th>Actions</th></tr></thead>
+        <tbody>
+        <?php foreach ($folders as $folder): ?>
+            <tr>
+                <td>
+                    <form class="inline" method="post" action="<?= url('/admin/dossiers') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="folder_rename">
+                        <input type="hidden" name="id" value="<?= (int) $folder['id'] ?>">
+                        <input type="text" name="name" value="<?= e($folder['name']) ?>" required>
+                        <button class="btn ghost" type="submit">Renommer</button>
+                    </form>
+                </td>
+                <td><?= (int) $folder['boards'] ?></td>
+                <td>
+                    <form method="post" action="<?= url('/admin/dossiers') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="folder_delete">
+                        <input type="hidden" name="id" value="<?= (int) $folder['id'] ?>">
+                        <button class="btn danger" type="submit" <?= (int) $folder['boards'] > 0 ? 'disabled title="Dossier non vide"' : '' ?>>Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+</section>
+
+<?php elseif ($tab === 'tableaux'): ?>
+<section class="panel">
+    <h2>Nouvelle formation</h2>
+    <p class="sub2">Elle reçoit une première colonne « À cadrer » ; les compétences viendront de l'import.</p>
+    <form class="formrow" method="post" action="<?= url('/admin/tableaux') ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="board_create">
+        <input type="text" name="title" placeholder="Titre de la formation" required style="min-width:260px">
+        <select name="folder_id">
+            <option value="0">Sans dossier</option>
+            <?php foreach ($folders as $folder): ?>
+                <option value="<?= (int) $folder['id'] ?>"><?= e($folder['name']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <input type="text" name="code_rncp" placeholder="RNCP38667" style="width:130px">
+        <input type="text" name="millesime" placeholder="2027" style="width:80px">
+        <button class="btn" type="submit">Créer</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>Formations</h2>
+    <p class="sub2"><?= count($boards) ?> formation(s), <?= count($folders) ?> dossier(s)</p>
+    <?php if ($grouped === []): ?>
+        <p class="vide">Aucune formation.</p>
+    <?php endif; ?>
+    <?php foreach ($grouped as $folderName => $items): ?>
+        <div class="grp"><?= e($folderName) ?></div>
+        <div class="bcards">
+        <?php foreach ($items as $board): ?>
+            <article class="bcard">
+                <h4><?= e($board['title']) ?></h4>
+                <p class="m"><b><?= (int) $board['cards'] ?></b> carte(s) · <b><?= (int) $board['done'] ?></b> terminée(s)<?php if (($board['code_rncp'] ?? '') !== ''): ?> · <?= e($board['code_rncp']) ?><?php endif; ?></p>
+                <div class="inline" style="margin-bottom:8px">
+                    <a class="btn ghost" href="<?= url('/formateur/' . (int) $board['id']) ?>" style="display:inline-grid;place-items:center;text-decoration:none">Ouvrir</a>
+                    <form class="inline" method="post" action="<?= url('/admin/tableaux') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="board_move">
+                        <input type="hidden" name="id" value="<?= (int) $board['id'] ?>">
+                        <select name="folder_id">
+                            <option value="0">Sans dossier</option>
+                            <?php foreach ($folders as $folder): ?>
+                                <option value="<?= (int) $folder['id'] ?>" <?= (int) $board['folder_id'] === (int) $folder['id'] ? 'selected' : '' ?>><?= e($folder['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button class="btn ghost" type="submit">Déplacer</button>
+                    </form>
+                </div>
+                <details>
+                    <summary style="font-size:12px;color:#6B7280;cursor:pointer">Renommer ou supprimer</summary>
+                    <form class="formrow" method="post" action="<?= url('/admin/tableaux') ?>" style="margin-top:8px">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="board_update">
+                        <input type="hidden" name="id" value="<?= (int) $board['id'] ?>">
+                        <input type="text" name="title" value="<?= e($board['title']) ?>" required style="min-width:200px">
+                        <select name="folder_id">
+                            <option value="0">Sans dossier</option>
+                            <?php foreach ($folders as $folder): ?>
+                                <option value="<?= (int) $folder['id'] ?>" <?= (int) $board['folder_id'] === (int) $folder['id'] ? 'selected' : '' ?>><?= e($folder['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button class="btn ghost" type="submit">Enregistrer</button>
+                    </form>
+                    <form method="post" action="<?= url('/admin/tableaux') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="board_delete">
+                        <input type="hidden" name="id" value="<?= (int) $board['id'] ?>">
+                        <button class="btn danger" type="submit">Supprimer la formation</button>
+                    </form>
+                </details>
+            </article>
+        <?php endforeach; ?>
+        </div>
+    <?php endforeach; ?>
+</section>
+
+<?php elseif ($tab === 'utilisateurs'): ?>
+<section class="panel">
+    <h2>Nouveau compte</h2>
+    <p class="sub2">Les administrateurs gèrent les dossiers et les formations ; les formateurs saisissent les contrôles.</p>
+    <form class="formrow" method="post" action="<?= url('/admin/utilisateurs') ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="user_create">
+        <input type="text" name="first_name" placeholder="Prénom" required style="width:130px">
+        <input type="text" name="last_name" placeholder="Nom" required style="width:130px">
+        <input type="email" name="email" placeholder="prenom.nom@example.org" required style="min-width:220px">
+        <select name="role"><option value="professeur">Formateur</option><option value="admin">Administrateur</option></select>
+        <input type="password" name="password" placeholder="Mot de passe (6 min.)" required style="width:170px">
+        <button class="btn" type="submit">Créer le compte</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>Comptes</h2>
+    <p class="sub2"><?= count($users) ?> compte(s)</p>
+    <?php if ($users === []): ?>
+        <p class="vide">Aucun compte.</p>
+    <?php else: ?>
+    <table class="t">
+        <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>État</th><th>Dernière connexion</th><th></th></tr></thead>
+        <tbody>
+        <?php foreach ($users as $u): ?>
+            <tr>
+                <td><?= e(trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? ''))) ?></td>
+                <td><?= e($u['email']) ?></td>
+                <td><?= $u['role'] === 'admin' ? 'Administrateur' : 'Formateur' ?></td>
+                <td><span class="tag <?= (int) $u['active'] === 1 ? 'on' : 'off' ?>"><?= (int) $u['active'] === 1 ? 'actif' : 'inactif' ?></span></td>
+                <td><?= e((string) ($u['last_login_at'] ?? '—')) ?></td>
+                <td>
+                    <form method="post" action="<?= url('/admin/utilisateurs') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="user_toggle">
+                        <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                        <button class="btn ghost" type="submit" <?= (int) $u['id'] === (int) ($currentUser ?? 0) ? 'disabled' : '' ?>><?= (int) $u['active'] === 1 ? 'Désactiver' : 'Activer' ?></button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+</section>
+
+<?php else: ?>
+<section class="panel">
+    <h2>Maintenance</h2>
+    <p class="sub2">Version installée : <?= e($kbVersion !== '' ? $kbVersion : 'inconnue') ?></p>
+    <div class="inline">
+        <a class="btn" href="<?= url('/admin/deploiement') ?>" style="display:inline-grid;place-items:center;text-decoration:none">Déploiement</a>
+        <a class="btn ghost" href="<?= url('/public/install.php') ?>" style="display:inline-grid;place-items:center;text-decoration:none">Installateur du schéma</a>
+        <a class="btn ghost" href="<?= url('/admin/backup') ?>" style="display:inline-grid;place-items:center;text-decoration:none">Télécharger une sauvegarde</a>
+    </div>
+    <?php if (($schemaStatus['files'] ?? []) !== []): ?>
+        <div class="grp">Schéma</div>
+        <table class="t">
+            <thead><tr><th>Fichier</th><th>Objets</th><th>État</th></tr></thead>
+            <tbody>
+            <?php foreach ($schemaStatus['files'] as $file): ?>
+                <tr>
+                    <td><?= e((string) ($file['file'] ?? '')) ?></td>
+                    <td><?= (int) ($file['objects'] ?? 0) ?></td>
+                    <td><span class="tag <?= ($file['missing'] ?? []) === [] ? 'on' : 'off' ?>"><?= ($file['missing'] ?? []) === [] ? 'à jour' : 'manquant' ?></span></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+</main>
+<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+</body>
+</html>
