@@ -153,6 +153,11 @@ final class WebRouter
                 } elseif ($second === 'carte') {
                     $action = 'carte';
                     $params = [$segments[2] ?? ''];
+                } elseif ($second === 'apercu') {
+                    if (($segments[2] ?? '') === 'sortie') {
+                        $controller->apercuSortie();
+                    }
+                    $controller->apercu($segments[2] ?? '');
                 } elseif ($second === 'sortie') {
                     $action = 'sortie';
                 } else {
