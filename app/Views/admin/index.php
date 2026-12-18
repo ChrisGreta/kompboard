@@ -55,7 +55,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 <nav class="tabs">
     <a class="<?= $tab === 'dossiers' ? 'on' : '' ?>" href="<?= url('/admin/dossiers') ?>">Dossiers</a>
     <a class="<?= $tab === 'tableaux' ? 'on' : '' ?>" href="<?= url('/admin/tableaux') ?>">Formations</a>
-    <a class="<?= $tab === 'utilisateurs' ? 'on' : '' ?>" href="<?= url('/admin/utilisateurs') ?>">Utilisateurs</a>
+    <a class="<?= $tab === 'utilisateurs' ? 'on' : '' ?>" href="<?= url('/admin/utilisateurs') ?>">Chargés de formation</a>
     <a class="<?= $tab === 'maintenance' ? 'on' : '' ?>" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
     <?php if (!empty($isAdmin)): ?><a href="<?= url('/admin/deploiement') ?>">Déploiement</a><?php endif; ?>
 </nav>
@@ -128,7 +128,6 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <div class="formrow">
             <label>Début <input type="date" name="start_date"></label>
             <label>Fin <input type="date" name="end_date"></label>
-            <label>Volume (h) <input type="number" step="0.5" min="0" max="9999" name="volume" placeholder="600" style="width:100px"></label>
             <label>Dossier
                 <select name="folder_id">
                     <option value="0">Sans dossier</option>
@@ -201,22 +200,22 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 
 <?php elseif ($tab === 'utilisateurs'): ?>
 <section class="panel">
-    <h2>Nouveau compte</h2>
-    <p class="sub2">Les administrateurs gèrent les dossiers et les formations ; les formateurs saisissent les contrôles.</p>
+    <h2>Nouveau chargé de formation</h2>
+    <p class="sub2">Les administrateurs gèrent tout. Les chargés de formation ont le droit maximum sur les cartes : ils cochent les listes de contrôle, commentent et tiennent le cahier de texte.</p>
     <form class="formrow" method="post" action="<?= url('/admin/utilisateurs') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="user_create">
         <input type="text" name="first_name" placeholder="Prénom" required style="width:130px">
         <input type="text" name="last_name" placeholder="Nom" required style="width:130px">
         <input type="email" name="email" placeholder="prenom.nom@example.org" required style="min-width:220px">
-        <select name="role"><option value="professeur">Formateur</option><option value="admin">Administrateur</option></select>
+        <select name="role"><option value="professeur">Chargé de formation</option><option value="admin">Administrateur</option></select>
         <input type="password" name="password" placeholder="Mot de passe (6 min.)" required style="width:170px">
         <button class="btn" type="submit">Créer le compte</button>
     </form>
 </section>
 <section class="panel">
-    <h2>Comptes</h2>
-    <p class="sub2"><?= count($users) ?> compte(s)</p>
+    <h2>Chargés de formation</h2>
+    <p class="sub2"><?= count($users) ?> compte(s) · étiquettes et sessions rattachées</p>
     <?php if ($users === []): ?>
         <p class="vide">Aucun compte.</p>
     <?php else: ?>
@@ -227,7 +226,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
             <tr>
                 <td><?= e(trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? ''))) ?></td>
                 <td><?= e($u['email']) ?></td>
-                <td><?= $u['role'] === 'admin' ? 'Administrateur' : 'Formateur' ?></td>
+                <td><?= $u['role'] === 'admin' ? 'Administrateur' : 'Chargé de formation' ?></td>
                 <td><span class="tag <?= (int) $u['active'] === 1 ? 'on' : 'off' ?>"><?= (int) $u['active'] === 1 ? 'actif' : 'inactif' ?></span></td>
                 <td><?= e((string) ($u['last_login_at'] ?? '—')) ?></td>
                 <td>
@@ -236,6 +235,49 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                         <input type="hidden" name="action" value="user_toggle">
                         <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
                         <button class="btn ghost" type="submit" <?= (int) $u['id'] === (int) ($currentUser ?? 0) ? 'disabled' : '' ?>><?= (int) $u['active'] === 1 ? 'Désactiver' : 'Activer' ?></button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
+</section>
+
+<section class="panel">
+    <h2>Étiquettes et sessions</h2>
+    <p class="sub2">Une étiquette générique sert à proposer le formateur sur les compétences qui la portent. Un chargé de formation peut suivre plusieurs sessions à la fois.</p>
+    <?php if ($users === []): ?>
+        <p class="vide">Aucun compte.</p>
+    <?php else: ?>
+    <table class="t">
+        <thead><tr><th>Chargé de formation</th><th>Étiquettes génériques</th><th>Sessions rattachées</th></tr></thead>
+        <tbody>
+        <?php foreach ($users as $u): ?>
+            <tr>
+                <td style="white-space:nowrap"><?= e(trim(($u['first_name'] ?? '') . ' ' . ($u['last_name'] ?? ''))) ?></td>
+                <td>
+                    <form class="inline" method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:6px;flex-wrap:wrap">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="user_labels">
+                        <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                        <input type="text" name="labels" value="<?= e(implode(', ', $trainerLabels[(int) $u['id']] ?? [])) ?>" placeholder="Informatique, Gestion de projet" style="min-width:240px">
+                        <button class="btn ghost" type="submit">Enregistrer</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="user_sessions">
+                        <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+                        <?php $mine = $trainerSessions[(int) $u['id']] ?? []; ?>
+                        <?php foreach ($allBoards as $b): ?>
+                            <label style="font-size:12px;display:flex;gap:4px;align-items:center;white-space:nowrap">
+                                <input type="checkbox" name="boards[]" value="<?= (int) $b['id'] ?>" <?= in_array((int) $b['id'], $mine, true) ? 'checked' : '' ?>>
+                                <?= e(mb_strimwidth((string) $b['title'], 0, 34, '…')) ?>
+                            </label>
+                        <?php endforeach; ?>
+                        <button class="btn ghost" type="submit">Rattacher</button>
                     </form>
                 </td>
             </tr>
