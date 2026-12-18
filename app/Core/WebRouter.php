@@ -132,9 +132,15 @@ final class WebRouter
                 break;
             case 'eleve':
                 $controller = StudentController::class;
-                if (($segments[1] ?? '') === 'tableau') {
+                $second = $segments[1] ?? '';
+                if ($second === 'tableau') {
                     $action = 'tableau';
-                } elseif (($segments[1] ?? '') === 'sortie') {
+                } elseif ($second === 'cahier') {
+                    $action = 'cahier';
+                } elseif ($second === 'carte') {
+                    $action = 'carte';
+                    $params = [$segments[2] ?? ''];
+                } elseif ($second === 'sortie') {
                     $action = 'sortie';
                 } else {
                     $action = 'index';
