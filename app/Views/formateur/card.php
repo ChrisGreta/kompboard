@@ -57,7 +57,14 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .panelc h1{margin:0;font-size:19px;color:#1B3A4B;line-height:1.3}
 .code{display:inline-block;margin-bottom:6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#6B7280}
 .tags{margin:8px 0 0}
-.lbl-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 0}
+.lbl-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
+.lbl-pill form{display:inline;margin:0}
+.lbl-x{border:0;background:transparent;color:#fff;font-size:11px;line-height:1;padding:0;cursor:pointer;opacity:.85}
+.lbl-add{margin:8px 0 0}
+.lbl-add summary{font-size:12px;font-weight:600;color:#4904FD;cursor:pointer;list-style:none}
+.lbl-add__b{display:grid;gap:6px;margin-top:6px}
+.lbl-add__b select,.lbl-add__b input[type=text]{min-width:0;flex:1 1 auto}
 .desc{margin:12px 0 0;color:#374151;font-size:14px;white-space:pre-wrap}
 .meta2{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:#374151}
 .meta2__i b{color:#6B7280;font-weight:500;margin-right:4px}
@@ -183,14 +190,64 @@ textarea{min-height:76px;resize:vertical}
 <?php endforeach; ?>
 
 <section class="panelc">
-    <?php if (($card['competence_code'] ?? '') !== ''): ?><span class="code"><?= e($card['competence_code']) ?></span><?php endif; ?>
-    <h1><?= e($card['title']) ?></h1>
-    <?php if ($card['labels'] !== []): ?>
-        <div class="tags">
-            <?php foreach ($card['labels'] as $label): ?>
-                <span class="lbl-pill" style="--label: <?= e($label['color']) ?>"><?= e($label['name']) ?></span>
-            <?php endforeach; ?>
-        </div>
+    <?php
+    $ccode = (string) ($card['competence_code'] ?? '');
+    $ctitle = trim((string) $card['title']);
+    if ($ccode !== '' && strpos($ctitle, $ccode) === 0) {
+        $ctitle = ltrim((string) substr($ctitle, strlen($ccode)), " \t-–—·:|");
+    }
+    if ($ctitle === '') {
+        $ctitle = (string) $card['title'];
+    }
+    $ownedIds = array_map(static fn ($l) => (int) ($l['id'] ?? 0), $card['labels']);
+    $availableLabels = array_values(array_filter($allLabels ?? [], static fn ($l) => !in_array((int) $l['id'], $ownedIds, true)));
+    ?>
+    <?php if ($ccode !== ''): ?><span class="code"><?= e($ccode) ?></span><?php endif; ?>
+    <h1><?= e($ctitle) ?></h1>
+    <div class="tags">
+        <?php foreach ($card['labels'] as $label): ?>
+            <span class="lbl-pill" style="--label: <?= e((string) $label['color']) ?>">
+                <?= e((string) $label['name']) ?>
+                <?php if ($canEdit && (int) ($label['id'] ?? 0) > 0): ?>
+                    <form method="post" action="<?= url($base) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="do" value="label_remove">
+                        <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                        <input type="hidden" name="label_id" value="<?= (int) $label['id'] ?>">
+                        <button class="lbl-x" type="submit" title="Retirer l’étiquette" aria-label="Retirer <?= e((string) $label['name']) ?>">✕</button>
+                    </form>
+                <?php endif; ?>
+            </span>
+        <?php endforeach; ?>
+        <?php if ($card['labels'] === [] && !$canEdit): ?><span class="muted" style="font-size:12px">Aucune étiquette.</span><?php endif; ?>
+    </div>
+    <?php if ($canEdit): ?>
+        <details class="lbl-add">
+            <summary>＋ Étiquette</summary>
+            <div class="lbl-add__b">
+                <?php if ($availableLabels !== []): ?>
+                    <form method="post" action="<?= url($base) ?>" class="row">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="do" value="label_add">
+                        <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                        <select name="label_id" aria-label="Étiquette existante">
+                            <?php foreach ($availableLabels as $al): ?>
+                                <option value="<?= (int) $al['id'] ?>"><?= e((string) $al['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button class="btn small" type="submit">Ajouter</button>
+                    </form>
+                <?php endif; ?>
+                <form method="post" action="<?= url($base) ?>" class="row">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="label_add">
+                    <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                    <input type="text" name="new_label" placeholder="Nouvelle étiquette" maxlength="60" required>
+                    <input type="color" name="new_color" value="#4904FD" aria-label="Couleur">
+                    <button class="btn ghost small" type="submit">Créer</button>
+                </form>
+            </div>
+        </details>
     <?php endif; ?>
 
     <div class="meta2">
