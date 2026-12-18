@@ -249,7 +249,7 @@ textarea{min-height:76px;resize:vertical}
     <?php endif; ?>
     <?php foreach (($comments ?? []) as $cm): ?>
         <article class="card2">
-            <h3><?= e(trim((string) ($cm['first_name'] ?? '') . ' ' . (string) ($cm['last_name'] ?? '')) ?: 'Compte supprimé') ?>
+            <h3><?php if ((int) ($cm['student_id'] ?? 0) > 0): ?>Élève <?= e(trim((string) ($cm['student_first'] ?? '') . ' ' . (string) ($cm['student_last'] ?? ''))) ?><?php else: ?><?= e(trim((string) ($cm['first_name'] ?? '') . ' ' . (string) ($cm['last_name'] ?? '')) ?: 'Compte supprimé') ?><?php endif; ?>
                 <span class="badge <?= ($cm['audience'] ?? '') === 'apprenant' ? 'learner' : 'team' ?>"><?= ($cm['audience'] ?? '') === 'apprenant' ? 'Apprenant' : 'Équipe' ?></span>
             </h3>
             <p class="who"><?= e((string) ($cm['created_at'] ?? '')) ?></p>
