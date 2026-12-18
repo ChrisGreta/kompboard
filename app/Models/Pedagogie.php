@@ -554,13 +554,25 @@ final class Pedagogie
         }
 
         $cellStates = [];
+        $learnerRows = self::learners($boardId);
+        $learnerCount = max(1, count($learnerRows));
+        $memberFilter = '';
+        $memberParams = ['id' => $boardId];
+        if ($learnerRows !== []) {
+            $placeholders = [];
+            foreach ($learnerRows as $index => $learnerRow) {
+                $placeholders[] = ':m' . $index;
+                $memberParams['m' . $index] = (int) $learnerRow['id'];
+            }
+            $memberFilter = ' AND ck.member_id IN (' . implode(', ', $placeholders) . ')';
+        }
         foreach (Database::fetchAll(
             'SELECT cr.card_id, ck.state, COUNT(*) AS nb
              FROM board_card_criterion_checks ck
              JOIN board_card_criteria cr ON cr.id = ck.criterion_id
              JOIN board_cards c ON c.id = cr.card_id
-             WHERE c.board_id = :id
-             GROUP BY cr.card_id, ck.state', ['id' => $boardId]
+             WHERE c.board_id = :id' . $memberFilter . '
+             GROUP BY cr.card_id, ck.state', $memberParams
         ) as $row) {
             $cellStates[(int) $row['card_id']]['crit'][(string) $row['state']] = (int) $row['nb'];
         }
@@ -569,13 +581,13 @@ final class Pedagogie
              FROM board_card_item_checks ck
              JOIN board_card_items it ON it.id = ck.card_item_id
              JOIN board_cards c ON c.id = it.card_id
-             WHERE c.board_id = :id
-             GROUP BY it.card_id, it.item_type, ck.state', ['id' => $boardId]
+             WHERE c.board_id = :id' . $memberFilter . '
+             GROUP BY it.card_id, it.item_type, ck.state', $memberParams
         ) as $row) {
             $key = (string) $row['item_type'] === 'savoir_faire' ? 'sf' : 'sv';
             $cellStates[(int) $row['card_id']][$key][(string) $row['state']] = (int) $row['nb'];
         }
-        $learnerCount = max(1, count(self::learners($boardId)));
+
 
         $onCard = [];
         $trainerCount = [];
@@ -622,7 +634,7 @@ final class Pedagogie
             $card['cells_ko'] = $koCells;
             $card['cells_na'] = $naCells;
             $card['cells_empty'] = max(0, $cellsTotal - ($okCells + $partCells + $koCells + $naCells));
-            $card['pct_valid'] = $cellsTotal > 0 ? (int) round(100 * $okCells / $cellsTotal) : 0;
+            $card['pct_valid'] = $cellsTotal > 0 ? min(100, (int) round(100 * $okCells / $cellsTotal)) : 0;
             $card['labels'] = $labels[$id] ?? [];
             $card['trainers'] = $onCard[$id] ?? [];
             $card['initials'] = array_map(static fn (array $t): string => (string) $t['initials'], $card['trainers']);
