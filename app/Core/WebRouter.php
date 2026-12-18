@@ -122,6 +122,8 @@ final class WebRouter
                 if (($segments[2] ?? '') === 'carte') {
                     $action = 'card';
                     $params = [$segments[1] ?? '', $segments[3] ?? '', $segments[4] ?? ''];
+                } elseif (($segments[2] ?? '') === 'volumes') {
+                    $controller->volumes($segments[1] ?? '');
                 } elseif (($segments[2] ?? '') === 'activite') {
                     $action = 'activite';
                     $params = [$segments[1] ?? ''];
