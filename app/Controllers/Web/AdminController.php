@@ -385,6 +385,294 @@ final class AdminController extends BaseController
     }
 
     /** Onglet Deploiement : etat du depot et git pull, reserve a l administrateur connecte. */
+    /** Assistant de creation d une session : formation, volume, apprenants, formateurs. */
+    public function session(string $sub = ''): never
+    {
+        $user = App::requireUser();
+        if (!in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true)) {
+            $this->flash('error', 'Seuls le CFC et l administration créent une session.');
+            $this->redirect('/formateur');
+        }
+
+        $wiz = (array) (Session::get('wizard', []) ?? []);
+        if (!is_array($wiz)) {
+            $wiz = [];
+        }
+        $etape = (int) ($_GET['etape'] ?? ($_POST['etape'] ?? 1));
+
+        $error = '';
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->verifyCsrf();
+            try {
+                if ($etape === 1) {
+                    $code = trim((string) ($_POST['code_rncp'] ?? ''));
+                    $label = trim((string) ($_POST['session_label'] ?? ''));
+                    if ($code === '' || $label === '') {
+                        throw new \RuntimeException('Choisissez un titre et nommez la session.');
+                    }
+                    $plan = Pedagogie::certificationPlan($code);
+                    if ($plan === []) {
+                        throw new \RuntimeException('Ce titre n a pas de REAC analysé dans le buffer.');
+                    }
+                    $wiz = [
+                        'code_rncp'  => $code,
+                        'label'      => $label,
+                        'start_date' => trim((string) ($_POST['start_date'] ?? '')),
+                        'end_date'   => trim((string) ($_POST['end_date'] ?? '')),
+                        'folder_id'  => (int) ($_POST['folder_id'] ?? 0),
+                        'volume'     => null,
+                        'learners'   => '',
+                        'trainers'   => [],
+                    ];
+                    Session::set('wizard', $wiz);
+                    $this->redirect('/admin/session/nouvelle?etape=2');
+                }
+
+                if ($etape === 2) {
+                    $raw = trim((string) ($_POST['volume'] ?? ''));
+                    $volume = $raw === '' ? null : (float) str_replace(',', '.', $raw);
+                    if ($volume !== null && ($volume < 0 || $volume > 9999)) {
+                        throw new \RuntimeException('Le volume doit être compris entre 0 et 9 999 heures.');
+                    }
+                    $wiz['volume'] = $volume;
+                    $wiz['mode'] = (string) ($_POST['mode'] ?? 'reac');
+                    Session::set('wizard', $wiz);
+                    $this->redirect('/admin/session/nouvelle?etape=3');
+                }
+
+                if ($etape === 3) {
+                    $wiz['learners'] = (string) ($_POST['learners'] ?? '');
+                    Session::set('wizard', $wiz);
+                    $this->redirect('/admin/session/nouvelle?etape=4');
+                }
+
+                if ($etape === 4) {
+                    $assigned = $_POST['trainer'] ?? [];
+                    $roles = $_POST['role'] ?? [];
+                    $clean = [];
+                    if (is_array($assigned)) {
+                        foreach ($assigned as $numero => $userId) {
+                            $userId = (int) $userId;
+                            if ($userId <= 0) {
+                                continue;
+                            }
+                            $role = (string) ($roles[$numero] ?? 'intervenant');
+                            $clean[(int) $numero] = [
+                                'user_id' => $userId,
+                                'role'    => $role === 'responsable' ? 'responsable' : 'intervenant',
+                            ];
+                        }
+                    }
+                    $wiz['trainers'] = $clean;
+                    $boardId = $this->createSessionFromWizard($wiz);
+                    Session::forget('wizard');
+                    $this->flash('success', 'Session créée : ' . $wiz['label'] . '.');
+                    $this->redirect('/formateur/' . $boardId);
+                }
+            } catch (\Throwable $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        $code = (string) ($wiz['code_rncp'] ?? '');
+        $plan = $code !== '' ? Pedagogie::certificationPlan($code) : [];
+
+        $this->render('admin/session_wizard', [
+            'layout'      => null,
+            'etape'       => max(1, min(4, $etape)),
+            'wizard'      => $wiz,
+            'error'       => $error,
+            'certifications' => Pedagogie::certifications(),
+            'folders'     => Folder::all(),
+            'plan'        => $plan,
+            'trainers'    => Pedagogie::trainersWithLabels(),
+            'version'     => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
+    /** Cree le tableau, les cartes, les volumes, les apprenants et les formateurs. */
+    private function createSessionFromWizard(array $wiz): int
+    {
+        $code = (string) $wiz['code_rncp'];
+        $label = (string) $wiz['label'];
+        $folderId = (int) ($wiz['folder_id'] ?? 0);
+        $volume = $wiz['volume'] ?? null;
+
+        $certification = Database::fetch(
+            'SELECT numero_fiche, intitule, millesime FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+            ['c' => $code]
+        );
+        if ($certification === null) {
+            throw new \RuntimeException('Ce titre est inconnu du buffer.');
+        }
+
+        $plan = Pedagogie::certificationPlan($code);
+        if ($plan === []) {
+            throw new \RuntimeException('Aucune compétence pour ce titre.');
+        }
+
+        $labels = [];
+        try {
+            foreach (Database::fetchAll('SELECT id, name FROM board_labels') as $row) {
+                $labels[mb_strtolower((string) $row['name'])] = (int) $row['id'];
+            }
+        } catch (\Throwable $ignored) {
+            $labels = [];
+        }
+
+        $title = mb_substr((string) $certification['intitule'] . ' · ' . $label, 0, 150);
+        $start = (string) ($wiz['start_date'] ?? '');
+        $end = (string) ($wiz['end_date'] ?? '');
+        $trainers = (array) ($wiz['trainers'] ?? []);
+        $learners = (string) ($wiz['learners'] ?? '');
+
+        $boardId = 0;
+        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $plan, $certification, $volume, $trainers, $learners, $labels, &$boardId): void {
+            $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
+            $boardId = Database::insert('board_boards', [
+                'folder_id'   => $folderId > 0 ? $folderId : null,
+                'title'       => $title,
+                'description' => '',
+                'code_rncp'   => $code,
+                'millesime'   => $certification['millesime'] ?? null,
+                'position'    => $position,
+            ]);
+
+            Database::insert('board_columns', [
+                'board_id' => $boardId,
+                'title'    => 'À cadrer',
+                'position' => 0,
+                'is_done'  => 0,
+            ]);
+            $columnId = (int) Database::fetchColumn('SELECT id FROM board_columns WHERE board_id = :b ORDER BY position LIMIT 1', ['b' => $boardId]);
+
+            Database::insert('board_sessions', [
+                'board_id'   => $boardId,
+                'code_rncp'  => $code,
+                'label'      => $label,
+                'start_date' => $start !== '' ? $start : null,
+                'end_date'   => $end !== '' ? $end : null,
+            ]);
+
+            $doc = Database::fetch(
+                "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
+                ['c' => $code]
+            );
+            $docId = $doc !== null ? (int) $doc['id'] : 0;
+            $codes = [];
+            foreach ($plan as $item) {
+                $numero = (int) $item['numero'];
+                $codes[$numero] = 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT);
+            }
+
+            $cards = [];
+            foreach ($plan as $item) {
+                $numero = (int) $item['numero'];
+                $cardId = Database::insert('board_cards', [
+                    'board_id'        => $boardId,
+                    'column_id'       => $columnId,
+                    'title'           => mb_substr((string) $item['label'], 0, 250),
+                    'description'     => '',
+                    'position'        => $numero,
+                    'card_type'       => 'competence',
+                    'competence_code' => $codes[$numero],
+                ]);
+                $cards[$numero] = $cardId;
+
+                if ($docId > 0) {
+                    $competence = Database::fetch(
+                        'SELECT id FROM reac_competence WHERE reac_document_id = :d AND numero = :n LIMIT 1',
+                        ['d' => $docId, 'n' => $numero]
+                    );
+                    if ($competence !== null) {
+                        $competenceId = (int) $competence['id'];
+                        foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_critere WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => $competenceId]) as $critere) {
+                            Database::insert('board_card_criteria', [
+                                'card_id'  => $cardId,
+                                'label'    => mb_substr((string) $critere['libelle'], 0, 500),
+                                'position' => (int) $critere['ordre'],
+                            ]);
+                        }
+                        foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir_faire WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => $competenceId]) as $sf) {
+                            Database::insert('board_card_items', [
+                                'card_id'   => $cardId,
+                                'item_type' => 'savoir_faire',
+                                'label'     => mb_substr((string) $sf['libelle'], 0, 1000),
+                                'position'  => (int) $sf['ordre'],
+                            ]);
+                        }
+                        foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => $competenceId]) as $savoir) {
+                            Database::insert('board_card_items', [
+                                'card_id'   => $cardId,
+                                'item_type' => 'savoir',
+                                'label'     => mb_substr((string) $savoir['libelle'], 0, 1000),
+                                'position'  => (int) $savoir['ordre'],
+                            ]);
+                        }
+                    }
+                }
+
+                foreach ((array) ($item['labels'] ?? []) as $etiquette) {
+                    $key = mb_strtolower($etiquette);
+                    if (!isset($labels[$key])) {
+                        $labels[$key] = Database::insert('board_labels', ['name' => mb_substr($etiquette, 0, 60), 'color' => '#64748b']);
+                    }
+                    Database::insert('board_card_labels', ['card_id' => $cardId, 'label_id' => $labels[$key]]);
+                }
+            }
+
+            if ($volume !== null) {
+                Pedagogie::saveVolumes($boardId, (float) $volume, 'reac', true);
+            }
+
+            foreach ($trainers as $numero => $assignment) {
+                if (!isset($cards[(int) $numero])) {
+                    continue;
+                }
+                Database::insert('board_card_trainers', [
+                    'card_id' => $cards[(int) $numero],
+                    'user_id' => (int) $assignment['user_id'],
+                    'role'    => (string) $assignment['role'],
+                ]);
+                $etiquettes = [];
+                foreach ($plan as $item) {
+                    if ((int) $item['numero'] === (int) $numero) {
+                        $etiquettes = (array) $item['labels'];
+                    }
+                }
+                foreach ($etiquettes as $etiquette) {
+                    try {
+                        Database::run(
+                            'INSERT IGNORE INTO board_trainer_labels (user_id, label) VALUES (:u, :l)',
+                            ['u' => (int) $assignment['user_id'], 'l' => mb_substr($etiquette, 0, 128)]
+                        );
+                    } catch (\Throwable $ignored) {
+                        // Table absente : le rattachement se fera a la main.
+                    }
+                }
+            }
+
+            foreach (preg_split('/\R/u', $learners) as $line) {
+                $line = trim($line);
+                if ($line === '') {
+                    continue;
+                }
+                $parts = preg_split('/\s+/u', $line);
+                $lastName = count($parts) > 1 ? array_pop($parts) : $line;
+                $firstName = count($parts) > 0 ? implode(' ', $parts) : '';
+                Database::insert('board_students', [
+                    'board_id'   => $boardId,
+                    'first_name' => mb_substr($firstName, 0, 80),
+                    'last_name'  => mb_substr($lastName, 0, 80),
+                    'email'      => null,
+                    'active'     => 1,
+                ]);
+            }
+        });
+
+        return $boardId;
+    }
+
     public function deploiement(): never
     {
         App::requireAdmin();
