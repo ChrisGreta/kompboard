@@ -386,7 +386,7 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
         <?php endforeach; ?>
         <div class="foot">
             <a class="primary" href="<?= url($peekUrl) ?>">Ouvrir la fiche complète</a>
-            <a class="ghost" href="<?= url($peekUrl . '/commentaires') ?>">Commentaires équipe</a>
+            <a class="ghost" href="<?= url($peekUrl . '/commentaires') ?>">Commentaires</a>
             <a class="ghost" href="<?= url($peekUrl . '/activites') ?>">Activités</a>
             <a class="ghost" href="<?= url($peekUrl . '/cahier') ?>">Cahier de texte</a>
             <a class="ghost" href="<?= url('/formateur/' . (int) $board['id']) ?>">Fermer</a>
