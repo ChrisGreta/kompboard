@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.36.1 — Horaires en popup et barre tricolore
+
+- Le bloc des horaires quitte le flux du tableau : il s'ouvre en popup depuis Gérer > Horaires.
+- La barre de progression de l'en-tête reprend les trois couleurs, vert pour validé, jaune pour en cours, rouge pour à revoir, et gris pour non évalué.
+
+
 ## 0.36.0 — Vue étudiant accessible
 
 - Le menu Vue ouvre la vue de n'importe quel étudiant, y compris pour un formateur de la session et non plus seulement pour l'administration.
