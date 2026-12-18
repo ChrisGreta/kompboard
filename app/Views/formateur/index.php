@@ -17,14 +17,17 @@
 .bar{height:8px;border-radius:999px;background:#EEF0F4;overflow:hidden}
 .bar>span{display:block;height:100%;background:var(--vert)}
 .cardf .pct{margin:6px 0 0;font-size:12px;color:#374151}
-.bar--split{display:flex;overflow:hidden}
-.bar--split>span.g{background:#1E8E3E}
-.bar--split>span.a{background:#F2C200}
-.bar--split>span.r{background:#D93025}
+.bar--split{display:flex;overflow:hidden;height:20px;border-radius:6px;background:#EEF0F4}
+.bar--split>span{display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;font-weight:700;color:#fff;line-height:1;white-space:nowrap;overflow:hidden}
+.bar--split>span.g{background:#188038}
+.bar--split>span.a{background:#FBBC04;color:#3C2A00}
+.bar--split>span.r{background:#D93025;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 4px,rgba(255,255,255,0) 4px 8px)}
+.bar--split>span.b{background:#1A73E8}
 .pct .lg{display:inline-block;width:9px;height:9px;border-radius:999px;margin:0 3px 0 8px;vertical-align:middle}
 .pct .lg--g{background:#1E8E3E}
 .pct .lg--a{background:#F2C200}
 .pct .lg--r{background:#D93025}
+.pct .lg--b{background:#1A73E8}
 .cardf .stats{margin:10px 0 0;font-size:12px;color:#6B7280;display:flex;flex-wrap:wrap;gap:8px}
 .cardf .stats span{background:#F3F4F6;border-radius:999px;padding:2px 8px}
 .vide{background:#fff;border:1px dashed #CBD5E1;border-radius:12px;padding:24px;color:#6B7280}
@@ -65,12 +68,27 @@
         ];
         $pgTotal = max(1, (int) $pg['total']);
         ?>
+        <?php
+        $pgBlue = max(0, (int) $pg['total'] - (int) $pg['filled']);
+        $pgSegments = [
+            ['key' => 'b', 'count' => $pgBlue, 'label' => 'à acquérir'],
+            ['key' => 'g', 'count' => (int) $pg['green'], 'label' => 'acquis'],
+            ['key' => 'r', 'count' => (int) $pg['red'], 'label' => 'à revoir'],
+            ['key' => 'a', 'count' => (int) $pg['amber'], 'label' => 'en cours'],
+        ];
+        ?>
         <div class="bar bar--split" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pg['pct'] ?>" title="<?= (int) $pg['pct'] ?> % des listes de contrôle évaluées">
-            <span class="g" style="width:<?= (int) round(100 * (int) $pg['green'] / $pgTotal) ?>%"></span>
-            <span class="a" style="width:<?= (int) round(100 * (int) $pg['amber'] / $pgTotal) ?>%"></span>
-            <span class="r" style="width:<?= (int) round(100 * (int) $pg['red'] / $pgTotal) ?>%"></span>
+            <?php foreach ($pgSegments as $seg): ?>
+                <?php
+                $segPct = (int) $pg['total'] > 0 ? round(100 * (int) $seg['count'] / $pgTotal, 1) : 0;
+                if ($segPct <= 0) {
+                    continue;
+                }
+                ?>
+                <span class="<?= e($seg['key']) ?>" style="width:<?= $segPct ?>%" title="<?= (int) $seg['count'] ?> <?= e($seg['label']) ?>"><?= $segPct >= 11 ? (int) round($segPct) . '%' : '' ?></span>
+            <?php endforeach; ?>
         </div>
-        <p class="pct"><b><?= (int) $pg['pct'] ?> %</b> des listes évaluées · <span class="lg lg--g"></span><?= (int) $pg['green'] ?> <span class="lg lg--a"></span><?= (int) $pg['amber'] ?> <span class="lg lg--r"></span><?= (int) $pg['red'] ?> sur <?= (int) $pg['total'] ?></p>
+        <p class="pct"><b><?= (int) $pg['pct'] ?> %</b> des listes évaluées · <span class="lg lg--g"></span><?= (int) $pg['green'] ?> <span class="lg lg--a"></span><?= (int) $pg['amber'] ?> <span class="lg lg--r"></span><?= (int) $pg['red'] ?> <span class="lg lg--b"></span><?= $pgBlue ?> sur <?= (int) $pg['total'] ?></p>
         <p class="pct" style="color:#6B7280"><?= (int) $card['criteres']['closed'] ?>/<?= (int) $card['criteres']['total'] ?> critères au vert</p>
         <p class="stats">
             <span>Savoir-faire <?= (int) $card['savoir_faire']['closed'] ?>/<?= (int) $card['savoir_faire']['total'] ?></span>
