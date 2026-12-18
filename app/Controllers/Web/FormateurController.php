@@ -373,6 +373,13 @@ final class FormateurController extends BaseController
                 'learners'    => $learners,
                 'studentId'   => $studentId,
                 'comments'    => $comments,
+                'allLabels'   => (static function (int $bid): array {
+                    try {
+                        return Database::fetchAll('SELECT id, name, color FROM board_labels WHERE board_id = :b ORDER BY name', ['b' => $bid]);
+                    } catch (\Throwable $ignored) {
+                        return [];
+                    }
+                })($boardIdI),
                 'teamCount'   => (int) Database::fetchColumn(
                     'SELECT COUNT(*) FROM board_card_comments WHERE card_id = :c AND audience = :a',
                     ['c' => $cardIdI, 'a' => 'equipe']
@@ -931,6 +938,43 @@ final class FormateurController extends BaseController
                         'file_path'    => $filePath,
                     ]);
                     $this->flash('success', 'Séance ajoutée au cahier de texte.');
+                    break;
+
+                case 'label_add':
+                    $labelId = (int) ($_POST['label_id'] ?? 0);
+                    $newName = trim((string) ($_POST['new_label'] ?? ''));
+                    if ($labelId <= 0 && $newName !== '') {
+                        $color = mb_substr(trim((string) ($_POST['new_color'] ?? '')), 0, 7);
+                        if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+                            $color = '#4904FD';
+                        }
+                        $labelId = (int) Database::insert('board_labels', [
+                            'board_id' => $boardId,
+                            'family'   => 'carte',
+                            'name'     => mb_substr($newName, 0, 60),
+                            'color'    => $color,
+                        ]);
+                    }
+                    if ($labelId <= 0) {
+                        throw new \RuntimeException('Choisissez une étiquette ou donnez-lui un nom.');
+                    }
+                    Database::run(
+                        'INSERT IGNORE INTO board_card_labels (card_id, label_id) VALUES (:c, :l)',
+                        ['c' => $cardId, 'l' => $labelId]
+                    );
+                    $this->flash('success', 'Étiquette ajoutée.');
+                    break;
+
+                case 'label_remove':
+                    $labelId = (int) ($_POST['label_id'] ?? 0);
+                    if ($labelId <= 0) {
+                        throw new \RuntimeException('Étiquette invalide.');
+                    }
+                    Database::run(
+                        'DELETE FROM board_card_labels WHERE card_id = :c AND label_id = :l',
+                        ['c' => $cardId, 'l' => $labelId]
+                    );
+                    $this->flash('success', 'Étiquette retirée.');
                     break;
 
                 case 'notebook_delete':
