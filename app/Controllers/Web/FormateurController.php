@@ -18,6 +18,54 @@ final class FormateurController extends BaseController
         'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
     ];
 
+    /** Progression globale : part des contrôles évalués, et répartition vert / ambre / rouge. */
+    private function progression(array $lists): array
+    {
+        $total = 0;
+        $filled = 0;
+        $green = 0;
+        $amber = 0;
+        $red = 0;
+        foreach ($lists as $list) {
+            foreach ($list['lines'] as $line) {
+                $total++;
+                $g = 0;
+                $a = 0;
+                $r = 0;
+                foreach ($list['members'] as $memberId) {
+                    $state = (string) ($list['states'][(int) $line['id']][(int) $memberId] ?? '');
+                    if (in_array($state, $list['green'], true)) {
+                        $g++;
+                    } elseif (in_array($state, $list['amber'], true)) {
+                        $a++;
+                    } elseif (in_array($state, $list['red'], true)) {
+                        $r++;
+                    }
+                }
+                if ($g + $a + $r === 0) {
+                    continue;
+                }
+                $filled++;
+                if ($g >= $a && $g >= $r) {
+                    $green++;
+                } elseif ($a >= $r) {
+                    $amber++;
+                } else {
+                    $red++;
+                }
+            }
+        }
+
+        return [
+            'total'  => $total,
+            'filled' => $filled,
+            'green'  => $green,
+            'amber'  => $amber,
+            'red'    => $red,
+            'pct'    => $total > 0 ? (int) round(100 * $filled / $total) : 0,
+        ];
+    }
+
     public function index(): never
     {
         $user = \App\Core\App::requireUser();
@@ -38,13 +86,43 @@ final class FormateurController extends BaseController
                     $this->block('savoirs', 'Savoirs', $savoirs, Pedagogie::itemStates($id), $members, ['fait', 'non_fait', 'non_applicable']),
                 ];
                 $totalCriteres = count($criteres);
+                $memberIds = array_map(static function (array $m): int {
+                    return (int) $m['id'];
+                }, $members);
+                $prog = $this->progression([
+                    [
+                        'lines'   => $criteres,
+                        'states'  => Pedagogie::criterionStates($id),
+                        'members' => $memberIds,
+                        'green'   => ['satisfait', 'acquis'],
+                        'amber'   => ['partiel', 'en_cours'],
+                        'red'     => ['non_satisfait', 'non_acquis'],
+                    ],
+                    [
+                        'lines'   => $savoirFaire,
+                        'states'  => Pedagogie::itemStates($id),
+                        'members' => $memberIds,
+                        'green'   => ['fait', 'acquis', 'satisfait'],
+                        'amber'   => ['partiel', 'en_cours'],
+                        'red'     => ['non_fait', 'non_acquis', 'non_satisfait'],
+                    ],
+                    [
+                        'lines'   => $savoirs,
+                        'states'  => Pedagogie::itemStates($id),
+                        'members' => $memberIds,
+                        'green'   => ['fait', 'acquis', 'satisfait'],
+                        'amber'   => ['partiel', 'en_cours'],
+                        'red'     => ['non_fait', 'non_acquis', 'non_satisfait'],
+                    ],
+                ]);
                 $cards[] = [
                     'board'        => $board,
                     'formateurs'   => count($members),
                     'criteres'     => ['closed' => $blocks[0]['closed'], 'total' => $totalCriteres],
                     'savoir_faire' => ['closed' => $blocks[1]['closed'], 'total' => count($savoirFaire)],
                     'savoirs'      => ['closed' => $blocks[2]['closed'], 'total' => count($savoirs)],
-                    'progress'     => $totalCriteres > 0 ? (int) round(100 * $blocks[0]['closed'] / $totalCriteres) : 0,
+                    'progression'  => $prog,
+                    'progress'     => $prog['pct'],
                 ];
             }
 
