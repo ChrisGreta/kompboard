@@ -410,6 +410,38 @@ final class AdminController extends BaseController
                     $this->flash('success', count(array_unique($selected)) . ' session(s) rattachée(s).');
                     break;
 
+                case 'user_session_toggle':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $boardId = (int) ($_POST['board'] ?? 0);
+                    $attach = (string) ($_POST['mode'] ?? 'add') === 'add';
+                    if ($id <= 0 || $boardId <= 0) {
+                        throw new \RuntimeException('Rattachement invalide.');
+                    }
+                    $present = (int) Database::fetchColumn(
+                        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'board_session_trainers'"
+                    );
+                    if ($present === 0) {
+                        throw new \RuntimeException('La table board_session_trainers n est pas installée : ouvrez install.php pour appliquer le schéma 012.');
+                    }
+                    $target = Database::fetch('SELECT id, title FROM board_boards WHERE id = :b LIMIT 1', ['b' => $boardId]);
+                    if ($target === null) {
+                        throw new \RuntimeException('Session introuvable.');
+                    }
+                    if ($attach) {
+                        Database::run(
+                            'INSERT IGNORE INTO board_session_trainers (board_id, user_id, role) VALUES (:b, :u, :r)',
+                            ['b' => $boardId, 'u' => $id, 'r' => 'intervenant']
+                        );
+                        $this->flash('success', 'Formateur rattaché à « ' . (string) $target['title'] . ' ».');
+                    } else {
+                        Database::run(
+                            'DELETE FROM board_session_trainers WHERE board_id = :b AND user_id = :u',
+                            ['b' => $boardId, 'u' => $id]
+                        );
+                        $this->flash('success', 'Formateur retiré de « ' . (string) $target['title'] . ' ».');
+                    }
+                    break;
+
                 case 'user_create':
                     $email = strtolower(trim((string) ($_POST['email'] ?? '')));
                     $first = trim((string) ($_POST['first_name'] ?? ''));
