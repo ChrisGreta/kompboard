@@ -70,7 +70,7 @@
         $pgTotal = max(1, (int) $pg['total']);
         ?>
         <?php
-        $pgBlue = max(0, (int) $pg['total'] - (int) $pg['filled']);
+        $pgBlue = (int) ($pg['empty'] ?? max(0, (int) $pg['total'] - (int) $pg['filled']));
         $pgSegments = [
             ['key' => 'b', 'count' => $pgBlue, 'label' => 'à acquérir'],
             ['key' => 'g', 'count' => (int) $pg['green'], 'label' => 'acquis'],
@@ -79,7 +79,7 @@
             ['key' => 'a', 'count' => (int) $pg['amber'], 'label' => 'en cours'],
         ];
         ?>
-        <div class="bar bar--split" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pg['pct'] ?>" title="<?= (int) $pg['pct'] ?> % des listes de contrôle évaluées">
+        <div class="bar bar--split" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pg['pct'] ?>" title="<?= (int) $pg['pct'] ?> % des cases élève × contrôle évaluées">
             <?php foreach ($pgSegments as $seg): ?>
                 <?php
                 $segPct = (int) $pg['total'] > 0 ? round(100 * (int) $seg['count'] / $pgTotal, 1) : 0;
@@ -90,7 +90,7 @@
                 <span class="<?= e($seg['key']) ?>" style="width:<?= $segPct ?>%" title="<?= (int) $seg['count'] ?> <?= e($seg['label']) ?>"><?= $segPct >= 11 ? (int) round($segPct) . '%' : '' ?></span>
             <?php endforeach; ?>
         </div>
-        <p class="pct"><b><?= (int) $pg['pct'] ?> %</b> des listes évaluées · <span class="lg lg--g"></span><?= (int) $pg['green'] ?> <span class="lg lg--a"></span><?= (int) $pg['amber'] ?> <span class="lg lg--r"></span><?= (int) $pg['red'] ?> <span class="lg lg--b"></span><?= $pgBlue ?> sur <?= (int) $pg['total'] ?></p>
+        <p class="pct"><b><?= (int) $pg['pct'] ?> %</b> des cases évaluées · <span class="lg lg--g"></span><?= (int) $pg['green'] ?> <span class="lg lg--a"></span><?= (int) $pg['amber'] ?> <span class="lg lg--r"></span><?= (int) $pg['red'] ?> <span class="lg lg--b"></span><?= $pgBlue ?> sur <?= (int) $pg['total'] ?></p>
         <p class="pct" style="color:#6B7280"><?= (int) $card['criteres']['closed'] ?>/<?= (int) $card['criteres']['total'] ?> critères au vert</p>
         <p class="stats">
             <span>Savoir-faire <?= (int) $card['savoir_faire']['closed'] ?>/<?= (int) $card['savoir_faire']['total'] ?></span>
