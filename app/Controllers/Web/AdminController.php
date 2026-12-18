@@ -374,9 +374,13 @@ final class AdminController extends BaseController
                     if ($id <= 0) {
                         throw new \RuntimeException('Compte invalide.');
                     }
+                    $raw = $_POST['labels'] ?? [];
+                    if (!is_array($raw)) {
+                        $raw = explode(',', (string) $raw);
+                    }
                     $labels = array_values(array_unique(array_filter(array_map(
-                        static fn (string $v): string => trim($v),
-                        explode(',', (string) ($_POST['labels'] ?? ''))
+                        static fn ($v): string => is_string($v) ? trim($v) : '',
+                        $raw
                     ))));
                     Database::run('DELETE FROM board_trainer_labels WHERE user_id = :u', ['u' => $id]);
                     foreach ($labels as $label) {
@@ -408,6 +412,27 @@ final class AdminController extends BaseController
                         );
                     }
                     $this->flash('success', count(array_unique($selected)) . ' session(s) rattachée(s).');
+                    break;
+
+                case 'label_create':
+                    $name = trim((string) ($_POST['name'] ?? ''));
+                    $color = trim((string) ($_POST['color'] ?? ''));
+                    $family = trim((string) ($_POST['family'] ?? 'domaine'));
+                    if ($name === '') {
+                        throw new \RuntimeException('Nom d étiquette obligatoire.');
+                    }
+                    if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $color)) {
+                        $color = '#64748b';
+                    }
+                    if (!in_array($family, ['domaine', 'transverse', 'vigilance', 'bloc', 'langue'], true)) {
+                        $family = 'domaine';
+                    }
+                    $exists = Database::fetchColumn('SELECT id FROM board_labels WHERE name = :n LIMIT 1', ['n' => $name]);
+                    if ($exists !== null && $exists !== false) {
+                        throw new \RuntimeException('Cette étiquette existe déjà.');
+                    }
+                    Database::insert('board_labels', ['name' => mb_substr($name, 0, 60), 'color' => $color, 'family' => $family]);
+                    $this->flash('success', 'Étiquette « ' . $name . ' » créée.');
                     break;
 
                 case 'user_session_toggle':
