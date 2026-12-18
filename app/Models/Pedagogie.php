@@ -78,6 +78,39 @@ final class Pedagogie
         ];
     }
 
+    /** Journal des validations d un tableau, filtrable par eleve et par carte. */
+    public static function history(int $boardId, int $memberId = 0, int $cardId = 0, int $limit = 300): array
+    {
+        $sql = 'SELECT h.id, h.created_at, h.old_state, h.new_state, h.target_kind, h.member_id,
+                       c.competence_code, c.title AS card_title,
+                       COALESCE(cr.label, it.label) AS label,
+                       s.first_name AS student_first, s.last_name AS student_last,
+                       u.first_name AS trainer_first, u.last_name AS trainer_last
+                FROM board_check_history h
+                LEFT JOIN board_cards c ON c.id = h.card_id
+                LEFT JOIN board_card_criteria cr ON h.target_kind = \'criterion\' AND cr.id = h.target_id
+                LEFT JOIN board_card_items it ON h.target_kind = \'item\' AND it.id = h.target_id
+                LEFT JOIN board_students s ON s.id = h.member_id
+                LEFT JOIN board_users u ON u.id = h.checked_by
+                WHERE h.board_id = :b';
+        $params = ['b' => $boardId];
+        if ($memberId > 0) {
+            $sql .= ' AND h.member_id = :m';
+            $params['m'] = $memberId;
+        }
+        if ($cardId > 0) {
+            $sql .= ' AND h.card_id = :c';
+            $params['c'] = $cardId;
+        }
+        $sql .= ' ORDER BY h.created_at DESC, h.id DESC LIMIT ' . max(1, min(1000, $limit));
+
+        try {
+            return Database::fetchAll($sql, $params);
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
     /** Cartes d un tableau avec l avancement d un etudiant donne. */
     public static function studentCards(int $boardId, int $memberId): array
     {
