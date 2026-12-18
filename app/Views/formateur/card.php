@@ -52,6 +52,7 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .due-late{color:#B3261E;font-weight:600}
 .due-soon{color:#9A7B00;font-weight:600}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #E5E7EB;margin:18px 0 14px;overflow:auto}
+.tabs--bottom{margin:22px 0 0;padding-top:8px;border-bottom:0;border-top:1px solid #E5E7EB;position:sticky;bottom:0;background:#fff;z-index:5}
 .tabs a{padding:9px 12px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs a.on{color:#4904FD;border-bottom-color:#4904FD;font-weight:600}
 .sect{margin:18px 0 0}
@@ -157,13 +158,7 @@ textarea{min-height:76px;resize:vertical}
     </dl>
 </section>
 
-<nav class="tabs">
-    <a class="<?= $tab === 'competence' ? 'on' : '' ?>" href="<?= url($base) . $q ?>">Compétence</a>
-    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
-    <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
-    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
-    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
-</nav>
+
 
 <?php if ($tab === 'competence'): ?>
 
@@ -359,6 +354,13 @@ textarea{min-height:76px;resize:vertical}
     <?php endforeach; ?>
 
 <?php endif; ?>
+<nav class="tabs tabs--bottom">
+    <a class="<?= $tab === 'competence' ? 'on' : '' ?>" href="<?= url($base) . $q ?>">Compétence</a>
+    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
+    <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
+    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
+    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
+</nav>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
