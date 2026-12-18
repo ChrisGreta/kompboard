@@ -12,22 +12,32 @@ final class MemberNotificationApiController extends BaseApiController
 {
     public function index(): ApiResult
     {
-        $notifications = [];
-        foreach (MemberNotification::membersForUser($this->user) as $memberId) {
-            $notifications = array_merge($notifications, MemberNotification::listForMember($memberId, $this->user['role'] !== User::ROLE_JUNIOR));
+        try {
+            $notifications = [];
+            foreach (MemberNotification::membersForUser($this->user) as $memberId) {
+                $notifications = array_merge($notifications, MemberNotification::listForMember($memberId, $this->user['role'] !== User::ROLE_JUNIOR));
+            }
+            usort($notifications, static fn(array $a, array $b): int => (int) $b['id'] <=> (int) $a['id']);
+            return ApiResult::ok(array_slice($notifications, 0, 100));
+        } catch (\Throwable $e) {
+            // Notifications pas encore migrees sur le schema board_* : liste vide plutot qu'une erreur.
+            \App\Core\ErrorHandler::log($e);
+            return ApiResult::ok([]);
         }
-        usort($notifications, static fn(array $a, array $b): int => (int) $b['id'] <=> (int) $a['id']);
-        return ApiResult::ok(array_slice($notifications, 0, 100));
     }
 
     public function unreadCount(): ApiResult
     {
-        $count = 0;
-        $includeComments = $this->user['role'] !== User::ROLE_JUNIOR;
-        foreach (MemberNotification::membersForUser($this->user) as $memberId) {
-            $count += MemberNotification::unreadCountForMember($memberId, $includeComments);
+        try {
+            $count = 0;
+            $includeComments = $this->user['role'] !== User::ROLE_JUNIOR;
+            foreach (MemberNotification::membersForUser($this->user) as $memberId) {
+                $count += MemberNotification::unreadCountForMember($memberId, $includeComments);
+            }
+            return ApiResult::ok($count);
+        } catch (\Throwable $e) {
+            return ApiResult::ok(0);
         }
-        return ApiResult::ok($count);
     }
 
     public function markRead(string $id): ApiResult
