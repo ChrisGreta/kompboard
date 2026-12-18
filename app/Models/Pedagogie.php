@@ -167,6 +167,54 @@ final class Pedagogie
         return $trainers;
     }
 
+    /** Identifiants des charges de formation rattaches a la session. */
+    public static function sessionTrainerIds(int $boardId): array
+    {
+        try {
+            $rows = Database::fetchAll(
+                'SELECT user_id FROM board_session_trainers WHERE board_id = :b',
+                ['b' => $boardId]
+            );
+        } catch (\Throwable $ignored) {
+            return [];
+        }
+
+        return array_map('intval', array_column($rows, 'user_id'));
+    }
+
+    /** Charges de formation rattaches a la session, avec leur role. */
+    public static function sessionTrainers(int $boardId): array
+    {
+        try {
+            return Database::fetchAll(
+                'SELECT u.id, u.first_name, u.last_name, u.email, st.role
+                 FROM board_session_trainers st
+                 JOIN board_users u ON u.id = st.user_id
+                 WHERE st.board_id = :b AND u.active = 1
+                 ORDER BY u.last_name, u.first_name',
+                ['b' => $boardId]
+            );
+        } catch (\Throwable $ignored) {
+            return [];
+        }
+    }
+
+    /** Vrai si ce formateur est autorise a intervenir sur cette session. */
+    public static function isSessionTrainer(int $boardId, int $userId): bool
+    {
+        if ($boardId <= 0 || $userId <= 0) {
+            return false;
+        }
+        try {
+            return (int) Database::fetchColumn(
+                'SELECT COUNT(*) FROM board_session_trainers WHERE board_id = :b AND user_id = :u',
+                ['b' => $boardId, 'u' => $userId]
+            ) > 0;
+        } catch (\Throwable $ignored) {
+            return false;
+        }
+    }
+
     /** Volume horaire d une session : reglages, poids et heures par competence. */
     public static function volumes(int $boardId, float $proposal = 600.0): array
     {
