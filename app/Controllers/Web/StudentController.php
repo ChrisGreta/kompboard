@@ -112,6 +112,138 @@ final class StudentController extends BaseController
         ]);
     }
 
+    public function cahier(): never
+    {
+        $student = $this->currentStudent();
+        $boardId = (int) ($student['board_id'] ?? 0);
+
+        $entries = [];
+        try {
+            $entries = Database::fetchAll(
+                'SELECT n.id, n.session_date, n.title, n.body, n.file_name, n.file_path,
+                        u.first_name, u.last_name, c.competence_code, c.title AS card_title
+                 FROM board_notebook n
+                 LEFT JOIN board_users u ON u.id = n.trainer_id
+                 LEFT JOIN board_cards c ON c.id = n.card_id
+                 WHERE n.board_id = :b
+                 ORDER BY n.session_date DESC, n.id DESC',
+                ['b' => $boardId]
+            );
+        } catch (\Throwable $e) {
+            $entries = [];
+        }
+
+        Response::view('eleve/cahier', [
+            'layout'  => null,
+            'student' => $student,
+            'entries' => $entries,
+            'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
+    public function carte(string $cardId = ''): never
+    {
+        $student = $this->currentStudent();
+        $boardId = (int) ($student['board_id'] ?? 0);
+        $studentId = (int) $student['id'];
+        $cardIdI = (int) $cardId;
+
+        $card = Database::fetch(
+            'SELECT id, title, description, competence_code, due_date FROM board_cards WHERE id = :c AND board_id = :b',
+            ['c' => $cardIdI, 'b' => $boardId]
+        );
+        if ($card === null) {
+            $this->redirect('/eleve/tableau');
+        }
+
+        if (Request::method() === 'POST') {
+            $this->verifyCsrf();
+            $body = trim((string) ($_POST['body'] ?? ''));
+            if ($body !== '') {
+                Database::insert('board_card_comments', [
+                    'card_id'    => $cardIdI,
+                    'user_id'    => null,
+                    'student_id' => $studentId,
+                    'audience'   => 'apprenant',
+                    'body'       => mb_substr($body, 0, 4000),
+                ]);
+                Session::flash('success', 'Message envoyé au formateur.');
+            }
+            $this->redirect('/eleve/carte/' . $cardIdI);
+        }
+
+        $comments = [];
+        try {
+            $comments = Database::fetchAll(
+                'SELECT c.id, c.body, c.created_at, u.first_name, u.last_name, c.student_id
+                 FROM board_card_comments c LEFT JOIN board_users u ON u.id = c.user_id
+                 WHERE c.card_id = :c AND c.audience = :a ORDER BY c.created_at, c.id',
+                ['c' => $cardIdI, 'a' => 'apprenant']
+            );
+        } catch (\Throwable $e) {
+            $comments = [];
+        }
+
+        $criteria = [];
+        try {
+            $rows = Database::fetchAll(
+                'SELECT id, label FROM board_card_criteria WHERE card_id = :c ORDER BY position, id',
+                ['c' => $cardIdI]
+            );
+            $states = Pedagogie::criterionStates($boardId);
+            foreach ($rows as $row) {
+                $row['state'] = (string) ($states[(int) $row['id']][$studentId] ?? '');
+                $criteria[] = $row;
+            }
+        } catch (\Throwable $e) {
+            $criteria = [];
+        }
+
+        $items = [];
+        try {
+            $rows = Database::fetchAll(
+                'SELECT id, label, item_type FROM board_card_items WHERE card_id = :c ORDER BY item_type, position, id',
+                ['c' => $cardIdI]
+            );
+            $states = Pedagogie::itemStates($boardId);
+            foreach ($rows as $row) {
+                $row['state'] = (string) ($states[(int) $row['id']][$studentId] ?? '');
+                $items[] = $row;
+            }
+        } catch (\Throwable $e) {
+            $items = [];
+        }
+
+        Response::view('eleve/carte', [
+            'layout'   => null,
+            'student'  => $student,
+            'card'     => $card,
+            'criteria' => $criteria,
+            'items'    => $items,
+            'comments' => $comments,
+            'flashes'  => Session::takeFlashes(),
+            'version'  => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
+    /** Etudiant connecte, ou redirection vers la connexion. */
+    private function currentStudent(): array
+    {
+        $studentId = (int) Session::get('student_id', 0);
+        if ($studentId <= 0) {
+            $this->redirect('/eleve');
+        }
+        $student = Database::fetch(
+            'SELECT id, first_name, last_name, board_id FROM board_students WHERE id = :i AND active = 1',
+            ['i' => $studentId]
+        );
+        if ($student === null) {
+            Session::forget('student_id');
+            $this->redirect('/eleve');
+        }
+        return $student;
+    }
+
     public function sortie(): never
     {
         Session::forget('student_id');
