@@ -77,10 +77,12 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .sheet__h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#fff;border-bottom:1px solid #E5E7EB}
 .sheet__t{font-size:15px;font-weight:700;color:#1B3A4B}
 .sheet__x{text-decoration:none;color:#6B7280;font-size:17px;line-height:1;padding:2px 6px}
-.sheet__tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:1px solid #E5E7EB}
-.sheet__tabs a{flex:0 0 auto;text-decoration:none;font-size:12px;font-weight:600;color:#6B7280;border:1px solid #E5E7EB;border-radius:999px;padding:5px 10px}
-.sheet__tabs a.on{background:#4904FD;border-color:#4904FD;color:#fff}
-.sheet__tabs a span{opacity:.7;margin-left:4px}
+.sheet__tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #E5E7EB}
+.sheet__tabs a b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet__tabs a{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;text-decoration:none;font-size:12.5px;font-weight:600;color:#475569;background:#F1F5F9;border:1px solid transparent;border-radius:999px;padding:7px 6px}
+.sheet__tabs a span{font-size:11px;font-weight:700;color:#64748B;background:#fff;border-radius:999px;padding:0 6px;line-height:1.6}
+.sheet__tabs a.on{background:#4904FD;color:#fff;box-shadow:0 4px 10px rgba(73,4,253,.25)}
+.sheet__tabs a.on span{color:#4904FD;background:#fff}
 .sheet__b{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 30px}
 .item{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:6px 8px;margin-bottom:6px}
 .item .chk{margin:0;flex:0 0 auto;padding-top:2px}
@@ -217,7 +219,7 @@ $lists = [
         </div>
         <div class="sheet__tabs">
             <?php foreach ($lists as $k2 => [$t2, , $r2]): ?>
-                <a class="<?= $k2 === $key ? 'on' : '' ?>" href="#liste-<?= e($k2) ?>"><?= e($t2) ?><span><?= count($r2) ?></span></a>
+                <a class="<?= $k2 === $key ? 'on' : '' ?>" href="#liste-<?= e($k2) ?>"><b><?= e($k2 === 'criteres' ? 'Critères' : $t2) ?></b><span><?= count($r2) ?></span></a>
             <?php endforeach; ?>
         </div>
         <div class="sheet__b">
