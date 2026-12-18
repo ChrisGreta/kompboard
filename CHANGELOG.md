@@ -1,5 +1,15 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.0 — Livret ECF
+
+- Nouvelle fonction **Livret ECF** : une fiche par activité type et par candidat, sur le modèle du livret d'évaluations passées en cours de formation (IFPDL).
+- Une **activité type** regroupe des compétences du plateau (administrateur) ; le livret en déduit les compétences mobilisées, leur état pour le candidat et les séances du cahier de texte correspondantes.
+- Chaque fiche porte : compétences évaluées et état, séances réalisées, verdict « avoir satisfait / ne pas avoir satisfait », points d'attention, compétences à réévaluer, visas des formateurs concernés, avis du jury (administrateur).
+- Bandeau de couverture : compétences abordées / total du référentiel, pour vérifier que les huit compétences sont couvertes avant le jury.
+- Impression A4 : une activité type par page, boutons masqués.
+- Accès : pastille « Livret ECF » du plateau. Schéma 013 (tables `board_ecf_activities`, `board_ecf_activity_cards`, `board_ecf_livrets`, `board_ecf_visas`) — à appliquer depuis Maintenance.
+
+
 Ce fichier retrace les demandes successives et leur livraison. La version en service est lue dans `version.txt` ; l'onglet Déploiement affiche ce journal et le README installés.
 
 ## 0.32.0
