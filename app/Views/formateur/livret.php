@@ -170,7 +170,7 @@ details.pick[open]>summary::before{content:"▾"}
         <?php $nb = count($links[(int) $a['id']] ?? []); ?>
         <div class="row" style="justify-content:space-between;border-bottom:1px solid #F1F2F6;padding:7px 0">
             <span style="font-size:13px;color:#111827"><b><?= e((string) ($a['code'] ?? '')) ?></b> <?= e((string) $a['title']) ?> <span class="muted">· <?= $nb ?> compétence(s)</span></span>
-            <form method="post" action="<?= url($base) ?>" onsubmit="return true">
+            <form method="post" action="<?= url($base) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="do" value="ecf_activity_delete">
                 <input type="hidden" name="activity" value="<?= (int) $a['id'] ?>">
@@ -225,7 +225,7 @@ $myVisas = [];
     </div>
     <p class="legal">Le jury vérifie que les huit compétences du titre sont abordées par les évaluations conduites en cours de formation. Chaque fiche ci-dessous porte les compétences mobilisées, les séances réalisées, le verdict de l équipe pédagogique et son visa.</p>
     <div class="row noprint" style="margin-top:12px">
-        <button class="btn" type="button" onclick="window.print()">Imprimer le livret</button>
+        <button class="btn" type="button" data-print>Imprimer le livret</button>
     </div>
 </section>
 
@@ -366,5 +366,6 @@ $myVisas = [];
 <?php endforeach; ?>
 <?php endif; ?>
 </main>
+<script src="<?= url('/public/js/kompboard-print.js') ?>?v=<?= e($kbVersion) ?>"></script>
 </body>
 </html>
