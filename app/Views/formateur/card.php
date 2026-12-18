@@ -59,6 +59,14 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .tags{margin:8px 0 0}
 .lbl-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
 .desc{margin:12px 0 0;color:#374151;font-size:14px;white-space:pre-wrap}
+.meta2{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:13px;color:#374151}
+.meta2__i b{color:#6B7280;font-weight:500;margin-right:4px}
+.acc{margin-top:12px;border:1px solid #E5E7EB;border-radius:10px;background:#fff}
+.acc>summary{list-style:none;cursor:pointer;padding:9px 12px;font-size:12px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;gap:6px}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::before{content:"▸";color:#9CA3AF;font-size:11px}
+.acc[open]>summary::before{content:"▾"}
+.acc__b{padding:0 12px 12px}
 .meta{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:14px 0 0;font-size:13px}
 .meta dt{color:#6B7280}
 .meta dd{margin:0;color:#1F2937}
@@ -139,39 +147,42 @@ textarea{min-height:76px;resize:vertical}
         </div>
     <?php endif; ?>
 
-    <?php if ($canEdit): ?>
-        <form class="stack" method="post" action="<?= url($base) ?>">
-            <?= csrf_field() ?>
-            <input type="hidden" name="do" value="description">
-            <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-            <label class="muted" for="desc">Description</label>
-            <textarea id="desc" name="description" placeholder="Ce que couvre cette compétence, le contexte, la preuve attendue…"><?= e((string) ($card['description'] ?? '')) ?></textarea>
-            <div><button class="btn" type="submit">Enregistrer la description</button></div>
-        </form>
-    <?php elseif (($card['description'] ?? '') !== ''): ?>
-        <p class="desc"><?= e($card['description']) ?></p>
-    <?php endif; ?>
-
-    <dl class="meta">
-        <dt>Étape</dt><dd><?= e((string) ($card['column_title'] ?? '—')) ?></dd>
-        <dt>Bloc</dt><dd><?= e((string) ($card['bloc_code'] ?? '—')) ?></dd>
-        <dt>Domaine</dt><dd><?= e((string) ($card['domain_code'] ?? '—')) ?></dd>
-        <dt>Échéance</dt>
-        <dd>
+    <?php $hasDesc = trim((string) ($card['description'] ?? '')) !== ''; ?>
+    <details class="acc">
+        <summary>Description de la compétence<?= $hasDesc ? '' : ' · vide' ?></summary>
+        <div class="acc__b">
             <?php if ($canEdit): ?>
-                <form method="post" action="<?= url($base) ?>" class="row">
+                <form class="stack" method="post" action="<?= url($base) ?>">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="description">
+                    <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+                    <textarea id="desc" name="description" placeholder="Ce que couvre cette compétence, le contexte, la preuve attendue…"><?= e((string) ($card['description'] ?? '')) ?></textarea>
+                    <div><button class="btn ghost" type="submit">Enregistrer</button></div>
+                </form>
+            <?php elseif ($hasDesc): ?>
+                <p class="desc"><?= nl2br(e((string) $card['description'])) ?></p>
+            <?php else: ?>
+                <p class="muted">Aucune description.</p>
+            <?php endif; ?>
+        </div>
+    </details>
+
+    <div class="meta2">
+        <span class="meta2__i"><b>Échéance</b>
+            <?php if ($canEdit): ?>
+                <form method="post" action="<?= url($base) ?>" class="row" style="display:inline-flex">
                     <?= csrf_field() ?>
                     <input type="hidden" name="do" value="due">
                     <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-                    <input type="date" name="due_date" value="<?= e($due) ?>" style="max-width:180px">
-                    <button class="btn ghost" type="submit">Fixer</button>
+                    <input type="date" name="due_date" value="<?= e($due) ?>" style="max-width:150px;padding:4px 6px;font-size:12px">
+                    <button class="btn ghost" type="submit" style="padding:4px 8px;font-size:12px">Fixer</button>
                 </form>
             <?php else: ?>
-                <?= e($due !== '' ? $due : 'non fixée') ?>
+                <span><?= e($due !== '' ? $due : 'non fixée') ?></span>
             <?php endif; ?>
-        </dd>
-        <dt>Formateurs</dt><dd><?= count($trainers) ?> affecté(s)</dd>
-    </dl>
+        </span>
+        <span class="meta2__i"><b>Formateurs</b> <span><?= count($trainers) ?></span></span>
+    </div>
 </section>
 
 
