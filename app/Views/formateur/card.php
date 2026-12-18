@@ -106,14 +106,16 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .meta dd{margin:0;color:#1F2937}
 .due-late{color:#B3261E;font-weight:600}
 .due-soon{color:#9A7B00;font-weight:600}
-.tabs{display:flex;gap:4px;border-bottom:1px solid #E5E7EB;margin:18px 0 14px;overflow:auto}
+.tabs{display:flex;gap:6px;margin:18px 0 14px;overflow:auto;padding-bottom:2px}
 .eleves{margin:6px 0 0 0}
 .eleves summary{cursor:pointer;font-size:12px;color:#4904FD;padding:4px 0}
 .eleves .line{padding:2px 0 2px 10px;border-bottom:1px dotted #EEF0F4}
 .tabs--top{margin:2px 0 14px;padding-top:2px}
 .tabs--bottom{margin:22px 0 0;padding-top:8px;border-bottom:0;border-top:1px solid #E5E7EB;position:sticky;bottom:0;background:#fff;z-index:5}
-.tabs a{padding:9px 12px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
-.tabs a.on{color:#4904FD;border-bottom-color:#4904FD;font-weight:600}
+.tabs a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;text-decoration:none;color:#475569;font-size:13.5px;font-weight:600;background:#F1F5F9;border-radius:999px;white-space:nowrap}
+.tabs a.on{color:#fff;background:#4904FD;box-shadow:0 4px 10px rgba(73,4,253,.25)}
+.tabs a b{font-size:11px;font-weight:700;color:#64748B;background:#fff;border-radius:999px;padding:1px 7px;min-width:20px;text-align:center;line-height:1.6}
+.tabs a.on b{color:#4904FD}
 .sect{margin:18px 0 0}
 .sect h2{margin:0 0 4px;font-size:14px;color:#1B3A4B}
 .sect .sub{font-size:12px;color:#6B7280;margin:0 0 10px}
@@ -359,9 +361,9 @@ $lists = [
 <?php endforeach; ?>
 
 <nav class="tabs tabs--top">
-    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires (<?= (int) ($teamCount ?? 0) ?>)</a>
-    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
-    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
+    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires <b><?= (int) ($teamCount ?? 0) ?></b></a>
+    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités <b><?= count($activities ?? []) ?></b></a>
+    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte <b><?= count($notebook ?? []) ?></b></a>
 </nav>
 
 <?php if (in_array($tab, ['commentaires', 'echanges'], true)): ?>
