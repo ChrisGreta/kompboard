@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS board_card_comments (
   KEY idx_comment_card (card_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+ALTER TABLE board_card_comments ADD COLUMN IF NOT EXISTS student_id INT UNSIGNED NULL;
+
 CREATE TABLE IF NOT EXISTS board_card_activities (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   card_id INT UNSIGNED NOT NULL,
