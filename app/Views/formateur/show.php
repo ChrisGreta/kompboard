@@ -213,9 +213,6 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <?php if (!empty($p['due_date'])): ?> · échéance <?= e((string) $p['due_date']) ?><?php endif; ?>
             <?php if (!empty($p['completed_at'])): ?> · terminée<?php endif; ?>
         </p>
-        <?php if (($p['description'] ?? '') !== ''): ?>
-            <p class="desc"><?= nl2br(e((string) $p['description'])) ?></p>
-        <?php endif; ?>
         <ul class="counts">
             <li>Critères <?= count($peek['criteria']) ?></li>
             <li>Savoir-faire <?= count($peek['savoir_faire']) ?></li>
