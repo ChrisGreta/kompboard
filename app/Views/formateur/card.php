@@ -456,6 +456,6 @@ $current = $lists[$tab] ?? $lists['criteres'];
 </nav>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
-<script src="<?= url('/js/kompboard-checks.js') ?>" defer></script>
+<script src="<?= url('/public/js/kompboard-checks.js') ?>" defer></script>
 </body>
 </html>
