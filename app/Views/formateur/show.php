@@ -9,7 +9,7 @@
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 main.boardmain{max-width:none;padding:0 0 28px}
-.bhead{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:18px 20px 4px}
+.bhead{display:block;padding:18px 20px 6px}
 .bhead h1{margin:0;font-size:20px;color:#1B3A4B}
 .bhead .meta{margin:6px 0 0;font-size:13px;color:#64748b}
 .kpis{display:flex;gap:8px;flex-wrap:wrap}
@@ -93,6 +93,21 @@ form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
 .voltable button{background:#F3F4F6;color:#374151;padding:5px 9px;font-size:11.5px}
 .tag-manual{font-size:10px;color:#8A6D00;background:#FEF7E0;border-radius:999px;padding:1px 6px;margin-left:5px}
 @media(max-width:680px){.volbar{margin:10px 14px 0}}
+.bhead__bar{height:10px;border-radius:999px;background:#E5E7EB;overflow:hidden;margin:0 0 8px}
+.bhead__bar span{display:block;height:100%;background:#4904FD;border-radius:999px}
+.bhead__row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bhead__sum{margin:0;font-size:12.5px;color:#475569;flex:1 1 220px;min-width:0}
+.bhead__sum b{color:#1B3A4B}
+.menus{display:flex;gap:6px;flex:0 0 auto}
+.menu{position:relative}
+.menu>summary{list-style:none;cursor:pointer;padding:7px 13px;border-radius:999px;background:#F1F5F9;font-size:13px;font-weight:600;color:#475569}
+.menu>summary::-webkit-details-marker{display:none}
+.menu[open]>summary{background:#4904FD;color:#fff}
+.menu__b{position:absolute;right:0;top:calc(100% + 6px);min-width:210px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #E5E7EB;border-radius:12px;box-shadow:0 14px 30px rgba(15,23,42,.16);padding:6px;z-index:60}
+.menu__b a{display:block;padding:8px 10px;border-radius:8px;font-size:13px;color:#1F2937;text-decoration:none}
+.menu__b a:hover{background:#F4F1FF;color:#4904FD}
+.menu__e{display:block;padding:8px 10px;font-size:12px;color:#6B7280}
+.menu__f{border-top:1px solid #E5E7EB;margin-top:4px;font-weight:600;color:#4904FD}
 @media(max-width:680px){.bhead{padding:14px 14px 0}.board{padding:10px 14px 0}}
 </style>
 </head>
@@ -106,20 +121,36 @@ form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
 ]) ?>
 <main class="boardmain">
 <section class="bhead">
-    <div>
-        <h1>Plateau de la formation</h1>
-        <p class="meta"><?= (int) $totals['cards'] ?> compétence(s) · <?= (int) $totals['criteria'] ?> critères · <?= (int) $totals['savoir_faire'] ?> savoir-faire · <?= (int) $totals['savoirs'] ?> savoirs</p>
-    </div>
-    <div class="kpis">
-        <span class="kpi">Critères <b><?= (int) $totals['green'] ?>/<?= (int) $totals['criteria'] ?></b> au vert</span>
-        <span class="kpi">Savoir-faire <b><?= (int) $totals['savoir_faire_green'] ?>/<?= (int) $totals['savoir_faire'] ?></b></span>
-        <span class="kpi">Savoirs <b><?= (int) $totals['savoirs_green'] ?>/<?= (int) $totals['savoirs'] ?></b></span>
-        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>" style="text-decoration:none">Étudiants <b><?= count($members) ?></b></a>
-        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>" style="text-decoration:none">Dossier auditeur</a>
-        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/activite') ?>" style="text-decoration:none">Suivi de l’activité</a>
-        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/livret') ?>" style="text-decoration:none">Livret ECF</a>
-        <a class="kpi" href="<?= url('/admin/utilisateurs') ?>" style="text-decoration:none">Équipe pédagogique</a>
-        <a class="kpi" href="<?= url('/formateur/' . (int) $board['id'] . '/etiquettes') ?>" style="text-decoration:none">Étiquettes</a>
+    <?php
+    $kbChecks = (int) $totals['criteria'] + (int) $totals['savoir_faire'] + (int) $totals['savoirs'];
+    $kbOk = (int) $totals['green'] + (int) $totals['savoir_faire_green'] + (int) $totals['savoirs_green'];
+    $kbPct = $kbChecks > 0 ? (int) round(100 * $kbOk / max(1, $kbChecks)) : 0;
+    ?>
+    <div class="bhead__bar" title="<?= $kbOk ?> validations sur <?= $kbChecks ?>"><span style="width:<?= $kbPct ?>%"></span></div>
+    <div class="bhead__row">
+        <p class="bhead__sum"><b><?= $kbPct ?> %</b> · <?= (int) $totals['cards'] ?> compétences · <?= (int) $totals['green'] ?>/<?= (int) $totals['criteria'] ?> critères · <?= (int) $totals['savoir_faire_green'] ?>/<?= (int) $totals['savoir_faire'] ?> savoir-faire · <?= (int) $totals['savoirs_green'] ?>/<?= (int) $totals['savoirs'] ?> savoirs</p>
+        <div class="menus">
+            <details class="menu">
+                <summary>Vue</summary>
+                <div class="menu__b">
+                    <?php foreach ($members as $mb): ?>
+                        <a href="<?= url('/eleve/apercu/' . (int) $mb['id']) ?>"><?= e(trim((string) ($mb['first_name'] ?? '') . ' ' . (string) ($mb['last_name'] ?? ''))) ?></a>
+                    <?php endforeach; ?>
+                    <?php if ($members === []): ?><span class="menu__e">Aucun étudiant inscrit.</span><?php endif; ?>
+                    <a class="menu__f" href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>">Gérer les étudiants</a>
+                </div>
+            </details>
+            <details class="menu">
+                <summary>Gérer</summary>
+                <div class="menu__b">
+                    <a href="<?= url('/formateur/' . (int) $board['id'] . '/dossier') ?>">Dossier auditeur</a>
+                    <a href="<?= url('/formateur/' . (int) $board['id'] . '/livret') ?>">Livret ECF</a>
+                    <a href="<?= url('/formateur/' . (int) $board['id'] . '/etiquettes') ?>">Étiquettes</a>
+                    <a href="<?= url('/admin/utilisateurs') ?>">Formateurs</a>
+                    <a href="<?= url('/formateur/' . (int) $board['id'] . '/activite') ?>">Suivi de l’activité</a>
+                </div>
+            </details>
+        </div>
     </div>
 </section>
 
