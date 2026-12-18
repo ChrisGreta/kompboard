@@ -107,22 +107,38 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 
 <?php elseif ($tab === 'tableaux'): ?>
 <section class="panel">
-    <h2>Nouvelle formation</h2>
-    <p class="sub2">Elle reçoit une première colonne « À cadrer » ; les compétences viendront de l'import.</p>
-    <form class="formrow" method="post" action="<?= url('/admin/tableaux') ?>">
+    <h2>Nouvelle session de formation</h2>
+    <p class="sub2">Choisissez un titre du buffer : le tableau est généré depuis ses compétences, critères, savoir-faire et savoirs validés. Un même titre peut avoir plusieurs sessions.</p>
+    <?php if (($certifications ?? []) === []): ?>
+        <p class="vide">Aucun titre actif dans le buffer : vérifiez l'import RNCP de certif-buffer.</p>
+    <?php else: ?>
+    <form method="post" action="<?= url('/admin/tableaux') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="board_create">
-        <input type="text" name="title" placeholder="Titre de la formation" required style="min-width:260px">
-        <select name="folder_id">
-            <option value="0">Sans dossier</option>
-            <?php foreach ($folders as $folder): ?>
-                <option value="<?= (int) $folder['id'] ?>"><?= e($folder['name']) ?></option>
+        <p><label>Titre RNCP<br>
+        <select name="code_rncp" required style="min-width:420px">
+            <?php foreach ($certifications as $cert): ?>
+                <?php $complet = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
+                <option value="<?= e($cert['numero_fiche']) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?= (int) $cert['competences'] ?> competences, <?= (int) $cert['criteres'] ?> criteres, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?= $complet ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?></option>
             <?php endforeach; ?>
-        </select>
-        <input type="text" name="code_rncp" placeholder="RNCP38667" style="width:130px">
-        <input type="text" name="millesime" placeholder="2027" style="width:80px">
-        <button class="btn" type="submit">Créer</button>
+        </select></label></p>
+        <p><label>Nom de la session<br><input type="text" name="session_label" placeholder="Session 2026-2027" required style="width:260px"></label></p>
+        <div class="formrow">
+            <label>Début <input type="date" name="start_date"></label>
+            <label>Fin <input type="date" name="end_date"></label>
+            <label>Dossier
+                <select name="folder_id">
+                    <option value="0">Sans dossier</option>
+                    <?php foreach ($folders as $folder): ?>
+                        <option value="<?= (int) $folder['id'] ?>"><?= e($folder['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </div>
+        <p><label><input type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
+        <button class="btn" type="submit">Créer la session</button>
     </form>
+    <?php endif; ?>
 </section>
 <section class="panel">
     <h2>Formations</h2>
