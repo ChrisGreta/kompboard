@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Web;
 
+use App\Core\Database;
 use App\Core\Response;
 use App\Core\Session;
 use App\Models\Pedagogie;
@@ -72,6 +73,100 @@ final class FormateurController extends BaseController
                 'message' => 'Les formations ne peuvent pas etre chargees : le schema est probablement incomplet.',
             ]);
         }
+    }
+
+    /** Etudiants de la session : saisie et import CSV. */
+    public function students(string $boardId = ''): never
+    {
+        $user = \App\Core\App::requireUser();
+        $board = Pedagogie::board((int) $boardId);
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette session est introuvable.']);
+        }
+        $id = (int) $boardId;
+
+        if (\App\Core\Request::method() === 'POST') {
+            $action = (string) ($_POST['action'] ?? '');
+            try {
+                if ($action === 'add') {
+                    $first = trim((string) ($_POST['first_name'] ?? ''));
+                    $last = trim((string) ($_POST['last_name'] ?? ''));
+                    $email = trim((string) ($_POST['email'] ?? ''));
+                    if ($first === '' || $last === '') {
+                        throw new \RuntimeException('Nom et prénom sont obligatoires.');
+                    }
+                    Database::insert('board_students', [
+                        'board_id'     => $id,
+                        'first_name'   => $first,
+                        'last_name'    => $last,
+                        'email'        => $email !== '' ? $email : null,
+                        'access_token' => bin2hex(random_bytes(16)),
+                        'active'       => 1,
+                    ]);
+                    Session::flash('success', 'Étudiant ajouté à la session.');
+                } elseif ($action === 'import') {
+                    $file = $_FILES['csv'] ?? null;
+                    if (!is_array($file) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK) {
+                        throw new \RuntimeException('Aucun fichier CSV reçu.');
+                    }
+                    $handle = fopen((string) $file['tmp_name'], 'r');
+                    if ($handle === false) {
+                        throw new \RuntimeException('Fichier illisible.');
+                    }
+                    $added = 0;
+                    $line = 0;
+                    while (($row = fgetcsv($handle, 0, ';')) !== false) {
+                        $line++;
+                        if (count($row) === 1) {
+                            $row = str_getcsv((string) $row[0], ',');
+                        }
+                        $row = array_map(static fn ($v): string => trim((string) $v), $row);
+                        if ($line === 1 && preg_match('/pr[eé]nom|nom|email/i', implode(' ', $row))) {
+                            continue;
+                        }
+                        if (count($row) < 2 || $row[0] === '' || $row[1] === '') {
+                            continue;
+                        }
+                        Database::insert('board_students', [
+                            'board_id'     => $id,
+                            'first_name'   => $row[0],
+                            'last_name'    => $row[1],
+                            'email'        => ($row[2] ?? '') !== '' ? $row[2] : null,
+                            'access_token' => bin2hex(random_bytes(16)),
+                            'active'       => 1,
+                        ]);
+                        $added++;
+                    }
+                    fclose($handle);
+                    Session::flash('success', $added . ' étudiant(s) importé(s) dans cette session.');
+                } elseif ($action === 'toggle') {
+                    Database::run('UPDATE board_students SET active = 1 - active WHERE id = :i AND board_id = :b', [
+                        'i' => (int) ($_POST['id'] ?? 0), 'b' => $id,
+                    ]);
+                    Session::flash('success', 'État de l étudiant modifié.');
+                } elseif ($action === 'delete') {
+                    Database::run('DELETE FROM board_students WHERE id = :i AND board_id = :b', [
+                        'i' => (int) ($_POST['id'] ?? 0), 'b' => $id,
+                    ]);
+                    Session::flash('success', 'Étudiant retiré de la session.');
+                }
+            } catch (\Throwable $e) {
+                \App\Core\ErrorHandler::log($e);
+                Session::flash('error', $e instanceof \RuntimeException ? $e->getMessage() : 'Action impossible : ' . $e->getMessage());
+            }
+            header('Location: ' . url('/formateur/' . $id . '/etudiants'));
+            exit;
+        }
+
+        Response::view('formateur/students', [
+            'layout'   => null,
+            'board'    => $board,
+            'students' => Pedagogie::students($id),
+            'session'  => Pedagogie::session($id),
+            'isAdmin'  => ($user['role'] ?? '') === 'admin',
+            'version'  => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+            'flashes'  => Session::takeFlashes(),
+        ]);
     }
 
     /** Detail d une carte (competence). */
