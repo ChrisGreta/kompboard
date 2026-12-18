@@ -78,6 +78,95 @@ final class Pedagogie
         ];
     }
 
+    /** Competences d un titre du buffer, avec leur poids et leurs etiquettes generiques. */
+    public static function certificationPlan(string $code): array
+    {
+        $doc = Database::fetch(
+            "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
+            ['c' => $code]
+        );
+        if ($doc === null) {
+            return [];
+        }
+        $docId = (int) $doc['id'];
+
+        $rows = Database::fetchAll(
+            "SELECT rc.numero, rc.libelle,
+                    (SELECT COUNT(*) FROM reac_critere cr WHERE cr.reac_competence_id = rc.id) AS criteria,
+                    (SELECT COUNT(*) FROM reac_savoir_faire sf WHERE sf.reac_competence_id = rc.id) AS sf,
+                    (SELECT COUNT(*) FROM reac_savoir sv WHERE sv.reac_competence_id = rc.id) AS savoirs
+             FROM reac_competence rc WHERE rc.reac_document_id = :d ORDER BY rc.numero",
+            ['d' => $docId]
+        );
+
+        $labels = [];
+        try {
+            foreach (Database::fetchAll(
+                'SELECT rc.numero, et.libelle
+                 FROM reac_competence rc
+                 JOIN rncp_competence nc ON nc.numero_fiche = :c AND nc.ordre = rc.numero
+                 JOIN ref_competence_etiquette ce ON ce.competence_id = nc.id
+                 JOIN ref_etiquette et ON et.id = ce.etiquette_id AND et.actif = 1
+                 WHERE rc.reac_document_id = :d
+                 ORDER BY rc.numero, ce.role, et.libelle',
+                ['c' => $code, 'd' => $docId]
+            ) as $link) {
+                $labels[(int) $link['numero']][] = (string) $link['libelle'];
+            }
+        } catch (\Throwable $ignored) {
+            $labels = [];
+        }
+
+        $total = 0.0;
+        foreach ($rows as $row) {
+            $w = (float) ((int) $row['criteria'] + (int) $row['sf'] + (int) $row['savoirs']);
+            $total += $w > 0 ? $w : 1.0;
+        }
+
+        $plan = [];
+        foreach ($rows as $row) {
+            $w = (float) ((int) $row['criteria'] + (int) $row['sf'] + (int) $row['savoirs']);
+            if ($w <= 0) {
+                $w = 1.0;
+            }
+            $numero = (int) $row['numero'];
+            $plan[] = [
+                'numero'   => $numero,
+                'code'     => 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
+                'label'    => (string) $row['libelle'],
+                'criteria' => (int) $row['criteria'],
+                'sf'       => (int) $row['sf'],
+                'savoirs'  => (int) $row['savoirs'],
+                'weight'   => $w,
+                'part'     => $total > 0 ? $w / $total : 0.0,
+                'labels'   => $labels[$numero] ?? [],
+            ];
+        }
+
+        return $plan;
+    }
+
+    /** Formateurs actifs et etiquettes qu ils portent. */
+    public static function trainersWithLabels(): array
+    {
+        $trainers = Database::fetchAll(
+            'SELECT id, first_name, last_name, role FROM board_users WHERE active = 1 ORDER BY last_name, first_name'
+        );
+        $labels = [];
+        try {
+            foreach (Database::fetchAll('SELECT user_id, label FROM board_trainer_labels') as $row) {
+                $labels[(int) $row['user_id']][] = (string) $row['label'];
+            }
+        } catch (\Throwable $ignored) {
+            $labels = [];
+        }
+        foreach ($trainers as &$trainer) {
+            $trainer['labels'] = $labels[(int) $trainer['id']] ?? [];
+        }
+        unset($trainer);
+        return $trainers;
+    }
+
     /** Volume horaire d une session : reglages, poids et heures par competence. */
     public static function volumes(int $boardId, float $proposal = 600.0): array
     {
