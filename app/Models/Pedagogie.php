@@ -253,7 +253,7 @@ final class Pedagogie
     public static function learners(int $boardId): array
     {
         return Database::fetchAll(
-            'SELECT id, first_name, last_name, email FROM board_apprenants
+            'SELECT id, first_name, last_name, email FROM board_students
              WHERE board_id = :id AND active = 1 ORDER BY last_name, first_name',
             ['id' => $boardId]
         );
