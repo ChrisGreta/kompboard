@@ -71,6 +71,43 @@ final class Schema
     }
 
     /** @return array<string, true> objets presents dans la base courante */
+    /** Tables de l ancien kanban, non prefixees, encore presentes en base. */
+    public const LEGACY_TABLES = [
+        'activities', 'attachments', 'boards', 'card_labels', 'card_members', 'cards',
+        'checklist_items', 'columns', 'comments', 'folders', 'invitation_codes', 'labels',
+        'login_attempts', 'member_notifications', 'member_view_links', 'notifications', 'users',
+    ];
+
+    /** @return array<int, string> tables heritees effectivement presentes */
+    public static function legacyTables(): array
+    {
+        $present = self::existing();
+        $found = [];
+        foreach (self::LEGACY_TABLES as $table) {
+            if (isset($present[$table])) {
+                $found[] = $table;
+            }
+        }
+        return $found;
+    }
+
+    /** Supprime les tables heritees. Les tables rncp_/reac_/ref_ ne sont jamais touchees. */
+    public static function dropLegacy(): array
+    {
+        $dropped = [];
+        $pdo = Database::pdo();
+        $pdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+        try {
+            foreach (self::legacyTables() as $table) {
+                $pdo->exec('DROP TABLE IF EXISTS `' . $table . '`');
+                $dropped[] = $table;
+            }
+        } finally {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+        }
+        return $dropped;
+    }
+
     public static function existing(): array
     {
         $rows = Database::fetchAll(
