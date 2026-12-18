@@ -23,6 +23,61 @@ final class Pedagogie
         return $rows[0] ?? null;
     }
 
+    /** Detail d une carte : criteres, savoir-faire, savoirs et etats par formateur. */
+    public static function cardDetail(int $boardId, int $cardId): ?array
+    {
+        $rows = Database::fetchAll(
+            'SELECT c.id, c.title, c.description, c.competence_code, c.bloc_code, c.domain_code,
+                    c.column_id, col.title AS column_title
+             FROM board_cards c
+             LEFT JOIN board_columns col ON col.id = c.column_id
+             WHERE c.board_id = :b AND c.id = :c LIMIT 1',
+            ['b' => $boardId, 'c' => $cardId]
+        );
+        if ($rows === []) {
+            return null;
+        }
+        $card = $rows[0];
+
+        $card['labels'] = Database::fetchAll(
+            'SELECT l.name, l.color, l.family FROM board_card_labels cl
+             JOIN board_labels l ON l.id = cl.label_id
+             WHERE cl.card_id = :c ORDER BY l.family, l.name', ['c' => $cardId]
+        );
+
+        $states = self::criterionStates($boardId);
+        $criteria = Database::fetchAll(
+            'SELECT id, label, position FROM board_card_criteria WHERE card_id = :c ORDER BY position, id',
+            ['c' => $cardId]
+        );
+        foreach ($criteria as &$criterion) {
+            $criterion['states'] = $states[(int) $criterion['id']] ?? [];
+        }
+        unset($criterion);
+
+        $itemStates = self::itemStates($boardId);
+        $items = static function (string $type) use ($cardId, $itemStates): array {
+            $rows = Database::fetchAll(
+                'SELECT id, label, position FROM board_card_items WHERE card_id = :c AND item_type = :t ORDER BY position, id',
+                ['c' => $cardId, 't' => $type]
+            );
+            foreach ($rows as &$item) {
+                $item['states'] = $itemStates[(int) $item['id']] ?? [];
+            }
+            unset($item);
+            return $rows;
+        };
+
+        return [
+            'card'         => $card,
+            'criteria'     => $criteria,
+            'savoir_faire' => $items('savoir_faire'),
+            'savoirs'      => $items('savoir'),
+            'learners'     => self::learners($boardId),
+            'trainers'     => array_values(array_filter(self::trainers($boardId), static fn (array $t): bool => (int) $t['card_id'] === $cardId)),
+        ];
+    }
+
     /** Plateau kanban : colonnes, cartes, compteurs et etiquettes. */
     public static function kanban(int $boardId): array
     {
@@ -73,23 +128,12 @@ final class Pedagogie
             $labels[(int) $row['card_id']][] = $row;
         }
 
-        $members = self::members($boardId);
-        $initials = [];
-        foreach ($members as $member) {
-            $initials[(int) $member['id']] = mb_strtoupper(mb_substr((string) $member['first_name'], 0, 1) . mb_substr((string) $member['last_name'], 0, 1));
-        }
         $onCard = [];
-        foreach (Database::fetchAll(
-            'SELECT DISTINCT cr.card_id, ck.member_id
-             FROM board_card_criterion_checks ck
-             JOIN board_card_criteria cr ON cr.id = ck.criterion_id
-             JOIN board_cards c ON c.id = cr.card_id
-             WHERE c.board_id = :id', ['id' => $boardId]
-        ) as $row) {
-            $memberId = (int) $row['member_id'];
-            if (isset($initials[$memberId])) {
-                $onCard[(int) $row['card_id']][$memberId] = $initials[$memberId];
-            }
+        $trainerCount = [];
+        foreach (self::trainers($boardId) as $trainer) {
+            $cardKey = (int) $trainer['card_id'];
+            $onCard[$cardKey][] = $trainer;
+            $trainerCount[$cardKey] = ($trainerCount[$cardKey] ?? 0) + 1;
         }
 
         $byColumn = [];
@@ -106,7 +150,8 @@ final class Pedagogie
             $card['savoirs_total'] = $svTotal;
             $card['savoirs_green'] = $svGreen;
             $card['labels'] = $labels[$id] ?? [];
-            $card['initials'] = array_values($onCard[$id] ?? []);
+            $card['trainers'] = $onCard[$id] ?? [];
+            $card['initials'] = array_map(static fn (array $t): string => (string) $t['initials'], $card['trainers']);
             $byColumn[(int) $card['column_id']][] = $card;
 
             $totals['cards']++;
@@ -146,13 +191,43 @@ final class Pedagogie
         return $id === false || $id === null ? null : (int) $id;
     }
 
-    public static function members(int $boardId): array
+    /** Apprenants de la formation (destinataires de l evaluation). */
+    public static function learners(int $boardId): array
     {
         return Database::fetchAll(
             'SELECT id, first_name, last_name, email FROM board_apprenants
              WHERE board_id = :id AND active = 1 ORDER BY last_name, first_name',
             ['id' => $boardId]
         );
+    }
+
+    /** Ancien nom, conserve pour les vues existantes. */
+    public static function members(int $boardId): array
+    {
+        return self::learners($boardId);
+    }
+
+    /** Formateurs affectes aux cartes, avec leur role sur la competence. */
+    public static function trainers(int $boardId): array
+    {
+        try {
+            $rows = Database::fetchAll(
+                'SELECT ct.card_id, ct.role, u.id, u.first_name, u.last_name
+                 FROM board_card_trainers ct
+                 JOIN board_users u ON u.id = ct.user_id
+                 JOIN board_cards c ON c.id = ct.card_id
+                 WHERE c.board_id = :id
+                 ORDER BY FIELD(ct.role, \'responsable\', \'intervenant\'), u.last_name, u.first_name',
+                ['id' => $boardId]
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+        foreach ($rows as &$row) {
+            $row['initials'] = mb_strtoupper(mb_substr((string) $row['first_name'], 0, 1) . mb_substr((string) $row['last_name'], 0, 1));
+        }
+        unset($row);
+        return $rows;
     }
 
     public static function cards(int $boardId): array
