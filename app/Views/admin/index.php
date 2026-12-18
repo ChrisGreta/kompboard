@@ -38,6 +38,15 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 .flash.error{background:#FDECEA;color:#B3261E}
 .mini summary{cursor:pointer;font-size:12px;color:#4904FD}
 .chkline{display:block;font-size:12px;padding:1px 0}
+.ms{position:relative;min-width:240px}
+.ms>summary{list-style:none;display:flex;gap:4px;flex-wrap:wrap;align-items:center;border:1px solid #D1D5DB;border-radius:8px;padding:5px 8px;cursor:pointer;background:#fff;min-height:34px}
+.ms>summary::-webkit-details-marker{display:none}
+.ms__ph{color:#9CA3AF;font-size:12px}
+.ms__caret{margin-left:auto;color:#6B7280;font-size:11px}
+.ms__menu{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid #E5E7EB;border-radius:10px;box-shadow:0 10px 26px rgba(15,23,42,.14);padding:8px;max-height:220px;overflow:auto}
+.ms__opt{display:flex;gap:6px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer}
+.ms__opt:hover{background:#F3F4F6}
+.ms__pill{display:inline-block;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;line-height:1.5;white-space:nowrap}
 .vide{color:#6B7280;padding:10px 0;font-size:13px}
 </style>
 </head>
@@ -267,25 +276,42 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                     $mineLabels = $trainerLabels[(int) $u['id']] ?? [];
                     $offered = [];
                     foreach ($mySessions as $sessionId) {
-                        foreach (($boardLabels[$sessionId] ?? []) as $name) {
-                            $offered[$name] = $name;
+                        foreach (($boardLabels[$sessionId] ?? []) as $n => $c) {
+                            $offered[$n] = $c;
                         }
                     }
-                    foreach ($mineLabels as $name) {
-                        $offered[$name] = $name;
+                    foreach ($mineLabels as $n) {
+                        if (!isset($offered[$n])) {
+                            $offered[$n] = '#64748b';
+                        }
                     }
                     ksort($offered);
                     ?>
-                    <form class="inline" method="post" action="<?= url('/admin/utilisateurs') ?>" style="display:flex;gap:6px;flex-wrap:wrap">
+                    <form method="post" action="<?= url('/admin/utilisateurs') ?>" style="margin:0">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="user_labels">
                         <input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-                        <select name="labels[]" multiple size="4" style="min-width:240px;border:1px solid #D1D5DB;border-radius:8px;padding:4px">
-                        <?php foreach ($offered as $name): ?>
-                            <option value="<?= e($name) ?>" <?= in_array($name, $mineLabels, true) ? 'selected' : '' ?>><?= e($name) ?></option>
-                        <?php endforeach; ?>
-                        </select>
-                        <button class="btn ghost" type="submit">Enregistrer</button>
+                        <details class="ms">
+                            <summary>
+                                <?php if ($mineLabels === []): ?>
+                                    <span class="ms__ph">Sélectionner des étiquettes</span>
+                                <?php else: ?>
+                                    <?php foreach ($mineLabels as $n): ?>
+                                        <span class="ms__pill" style="background:<?= e($offered[$n] ?? '#64748b') ?>"><?= e($n) ?></span>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                                <span class="ms__caret">▾</span>
+                            </summary>
+                            <div class="ms__menu">
+                                <?php foreach ($offered as $n => $c): ?>
+                                    <label class="ms__opt">
+                                        <input type="checkbox" name="labels[]" value="<?= e($n) ?>" <?= in_array($n, $mineLabels, true) ? 'checked' : '' ?>>
+                                        <span class="ms__pill" style="background:<?= e($c) ?>"><?= e($n) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <button class="btn ghost" type="submit" style="margin-top:6px;padding:6px 10px;font-size:12px">Enregistrer</button>
+                        </details>
                     </form>
                     <p class="muted" style="font-size:11px;margin:4px 0 0">Étiquettes des compétences de ses sessions.</p>
                     <?php endif; ?>                        <button class="btn ghost" type="submit">Enregistrer</button>
