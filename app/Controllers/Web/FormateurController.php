@@ -208,7 +208,8 @@ final class FormateurController extends BaseController
             $user = \App\Core\App::requireUser();
             $role = (string) ($user['role'] ?? '');
             $isAdmin = $role === 'admin';
-            $canEdit = in_array($role, ['admin', 'cfc', 'professeur'], true);
+            $sessionTrainer = Pedagogie::isSessionTrainer($boardIdI, (int) ($user['id'] ?? 0));
+            $canEdit = in_array($role, ['admin', 'cfc'], true) || ($role === 'professeur' && $sessionTrainer);
 
             $tab = in_array($tab, ['commentaires', 'echanges', 'activites', 'cahier'], true) ? $tab : 'competence';
 
@@ -272,6 +273,9 @@ final class FormateurController extends BaseController
                 'isAdmin'     => $isAdmin,
                 'canCreate'   => in_array($role, ['admin', 'cfc'], true),
                 'canEdit'     => $canEdit,
+                'sessionTrainer' => $sessionTrainer,
+                'isProfesseur' => $role === 'professeur',
+                'sessionTrainers' => Pedagogie::sessionTrainers($boardIdI),
                 'currentUser' => (int) ($user['id'] ?? 0),
                 'flashes'     => Session::takeFlashes(),
                 'version'     => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
@@ -303,9 +307,45 @@ final class FormateurController extends BaseController
             if (!in_array($role, ['admin', 'cfc', 'professeur'], true)) {
                 throw new \RuntimeException('Action réservée à l équipe pédagogique.');
             }
+            if ($role === 'professeur' && !Pedagogie::isSessionTrainer($boardId, $userId)) {
+                throw new \RuntimeException('Vous n êtes pas autorisé à intervenir sur cette session.');
+            }
             $do = (string) ($_POST['do'] ?? '');
 
             switch ($do) {
+                case 'assign_trainer':
+                    $target = (int) ($_POST['user_id'] ?? 0);
+                    $cardRole = (string) ($_POST['role'] ?? 'intervenant');
+                    $cardRole = $cardRole === 'responsable' ? 'responsable' : 'intervenant';
+                    if (!in_array($role, ['admin', 'cfc'], true)) {
+                        $target = $userId;
+                    }
+                    if ($target <= 0) {
+                        throw new \RuntimeException('Formateur invalide.');
+                    }
+                    if (!Pedagogie::isSessionTrainer($boardId, $target)) {
+                        throw new \RuntimeException('Ce formateur n est pas rattaché à cette session.');
+                    }
+                    Database::run(
+                        'INSERT INTO board_card_trainers (card_id, user_id, role) VALUES (:c, :u, :r)
+                         ON DUPLICATE KEY UPDATE role = VALUES(role)',
+                        ['c' => $cardId, 'u' => $target, 'r' => $cardRole]
+                    );
+                    $this->flash('success', 'Compétence attribuée.');
+                    break;
+
+                case 'unassign_trainer':
+                    $target = (int) ($_POST['user_id'] ?? 0);
+                    if (!in_array($role, ['admin', 'cfc'], true)) {
+                        $target = $userId;
+                    }
+                    Database::run(
+                        'DELETE FROM board_card_trainers WHERE card_id = :c AND user_id = :u',
+                        ['c' => $cardId, 'u' => $target]
+                    );
+                    $this->flash('success', 'Attribution retirée.');
+                    break;
+
                 case 'check':
                     $kind = (string) ($_POST['kind'] ?? '');
                     $itemId = (int) ($_POST['item'] ?? 0);
