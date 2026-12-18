@@ -18,40 +18,33 @@ final class FormateurController extends BaseController
         'non_satisfait' => 1, 'non_fait' => 1, 'non_applicable' => 0,
     ];
 
-    /** Progression globale : part des contrôles évalués, et répartition vert / ambre / rouge. */
-    private function progression(array $lists): array
+    /** Progression globale : répartition des contrôles par état majoritaire, sur les trois listes. */
+    private function progression(array $blocks): array
     {
         $total = 0;
         $filled = 0;
         $green = 0;
         $amber = 0;
         $red = 0;
-        foreach ($lists as $list) {
-            foreach ($list['lines'] as $line) {
-                $total++;
-                $g = 0;
-                $a = 0;
-                $r = 0;
-                foreach ($list['members'] as $memberId) {
-                    $state = (string) ($list['states'][(int) $line['id']][(int) $memberId] ?? '');
-                    if (in_array($state, $list['green'], true)) {
-                        $g++;
-                    } elseif (in_array($state, $list['amber'], true)) {
-                        $a++;
-                    } elseif (in_array($state, $list['red'], true)) {
-                        $r++;
+        $grey = 0;
+        foreach ($blocks as $block) {
+            foreach ($block['groups'] as $lines) {
+                foreach ($lines as $line) {
+                    $total++;
+                    $majority = $line['majority'];
+                    if ($majority === null) {
+                        continue;
                     }
-                }
-                if ($g + $a + $r === 0) {
-                    continue;
-                }
-                $filled++;
-                if ($g >= $a && $g >= $r) {
-                    $green++;
-                } elseif ($a >= $r) {
-                    $amber++;
-                } else {
-                    $red++;
+                    $filled++;
+                    if (in_array($majority, ['satisfait', 'fait', 'acquis'], true)) {
+                        $green++;
+                    } elseif (in_array($majority, ['partiel', 'en_cours'], true)) {
+                        $amber++;
+                    } elseif (in_array($majority, ['non_satisfait', 'non_fait', 'non_acquis'], true)) {
+                        $red++;
+                    } else {
+                        $grey++;
+                    }
                 }
             }
         }
@@ -62,6 +55,7 @@ final class FormateurController extends BaseController
             'green'  => $green,
             'amber'  => $amber,
             'red'    => $red,
+            'grey'   => $grey,
             'pct'    => $total > 0 ? (int) round(100 * $filled / $total) : 0,
         ];
     }
@@ -86,35 +80,7 @@ final class FormateurController extends BaseController
                     $this->block('savoirs', 'Savoirs', $savoirs, Pedagogie::itemStates($id), $members, ['fait', 'non_fait', 'non_applicable']),
                 ];
                 $totalCriteres = count($criteres);
-                $memberIds = array_map(static function (array $m): int {
-                    return (int) $m['id'];
-                }, $members);
-                $prog = $this->progression([
-                    [
-                        'lines'   => $criteres,
-                        'states'  => Pedagogie::criterionStates($id),
-                        'members' => $memberIds,
-                        'green'   => ['satisfait', 'acquis'],
-                        'amber'   => ['partiel', 'en_cours'],
-                        'red'     => ['non_satisfait', 'non_acquis'],
-                    ],
-                    [
-                        'lines'   => $savoirFaire,
-                        'states'  => Pedagogie::itemStates($id),
-                        'members' => $memberIds,
-                        'green'   => ['fait', 'acquis', 'satisfait'],
-                        'amber'   => ['partiel', 'en_cours'],
-                        'red'     => ['non_fait', 'non_acquis', 'non_satisfait'],
-                    ],
-                    [
-                        'lines'   => $savoirs,
-                        'states'  => Pedagogie::itemStates($id),
-                        'members' => $memberIds,
-                        'green'   => ['fait', 'acquis', 'satisfait'],
-                        'amber'   => ['partiel', 'en_cours'],
-                        'red'     => ['non_fait', 'non_acquis', 'non_satisfait'],
-                    ],
-                ]);
+                $prog = $this->progression($blocks);
                 $cards[] = [
                     'board'        => $board,
                     'formateurs'   => count($members),
