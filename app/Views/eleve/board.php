@@ -85,7 +85,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
     foreach ($cards as $card) {
         $groups[in_array($card['status'], array_keys($groups), true) ? $card['status'] : 'a_venir'][] = $card;
     }
-    $titles = ['a_venir' => 'À venir', 'en_cours' => 'En cours', 'a_consolider' => 'À consolider', 'acquis' => 'Acquises'];
+    $titles = ['a_venir' => 'À acquérir', 'en_cours' => 'En cours', 'a_consolider' => 'À revoir', 'acquis' => 'Acquis'];
     ?>
     <div class="cols">
     <?php foreach ($groups as $key => $list): ?>
@@ -96,7 +96,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
             <span class="code"><?= e((string) ($card['competence_code'] ?? '')) ?></span>
             <h2>
                 <span><a href="<?= url('/eleve/carte/' . (int) $card['id']) ?>" style="color:inherit;text-decoration:none"><?= e((string) $card['title']) ?></a></span>
-                <span class="st <?= e((string) $card['status']) ?>"><?= $card['status'] === 'acquis' ? 'Acquise' : ($card['status'] === 'en_cours' ? 'En cours' : ($card['status'] === 'a_consolider' ? 'À consolider' : 'À venir')) ?></span>
+                <span class="st <?= e((string) $card['status']) ?>"><?= $card['status'] === 'acquis' ? 'Acquis' : ($card['status'] === 'en_cours' ? 'En cours' : ($card['status'] === 'a_consolider' ? 'À revoir' : 'À acquérir')) ?></span>
             </h2>
             <div class="bar"><span style="width:<?= (int) $card['percent'] ?>%"></span></div>
             <p class="n"><?= (int) $card['crit_acquis'] ?>/<?= (int) $card['crit_total'] ?> critères acquis · <?= (int) $card['items_acquis'] ?>/<?= (int) $card['items_total'] ?> savoir-faire et savoirs validés</p>
