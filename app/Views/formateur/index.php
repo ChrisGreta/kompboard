@@ -17,6 +17,14 @@
 .bar{height:8px;border-radius:999px;background:#EEF0F4;overflow:hidden}
 .bar>span{display:block;height:100%;background:var(--vert)}
 .cardf .pct{margin:6px 0 0;font-size:12px;color:#374151}
+.bar--split{display:flex;overflow:hidden}
+.bar--split>span.g{background:#1E8E3E}
+.bar--split>span.a{background:#F2C200}
+.bar--split>span.r{background:#D93025}
+.pct .lg{display:inline-block;width:9px;height:9px;border-radius:999px;margin:0 3px 0 8px;vertical-align:middle}
+.pct .lg--g{background:#1E8E3E}
+.pct .lg--a{background:#F2C200}
+.pct .lg--r{background:#D93025}
 .cardf .stats{margin:10px 0 0;font-size:12px;color:#6B7280;display:flex;flex-wrap:wrap;gap:8px}
 .cardf .stats span{background:#F3F4F6;border-radius:999px;padding:2px 8px}
 .vide{background:#fff;border:1px dashed #CBD5E1;border-radius:12px;padding:24px;color:#6B7280}
@@ -46,8 +54,24 @@
         <h3><?= e($b['title']) ?></h3>
         <span class="code"><?= e(trim(((string) ($b['code_rncp'] ?? '')) . ' · ' . ((string) ($b['millesime'] ?? '')) , ' ·')) ?></span>
         <p class="meta"><?= e($b['folder_name'] ?? 'Sans dossier') ?> · <?= (int) $card['formateurs'] ?> formateur(s)</p>
-        <div class="bar"><span style="width:<?= (int) $card['progress'] ?>%"></span></div>
-        <p class="pct"><?= (int) $card['criteres']['closed'] ?>/<?= (int) $card['criteres']['total'] ?> critères au vert · <?= (int) $card['progress'] ?> %</p>
+        <?php
+        $pg = $card['progression'] ?? [
+            'pct'    => (int) $card['progress'],
+            'green'  => 0,
+            'amber'  => 0,
+            'red'    => 0,
+            'filled' => 0,
+            'total'  => 0,
+        ];
+        $pgTotal = max(1, (int) $pg['total']);
+        ?>
+        <div class="bar bar--split" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pg['pct'] ?>" title="<?= (int) $pg['pct'] ?> % des listes de contrôle évaluées">
+            <span class="g" style="width:<?= (int) round(100 * (int) $pg['green'] / $pgTotal) ?>%"></span>
+            <span class="a" style="width:<?= (int) round(100 * (int) $pg['amber'] / $pgTotal) ?>%"></span>
+            <span class="r" style="width:<?= (int) round(100 * (int) $pg['red'] / $pgTotal) ?>%"></span>
+        </div>
+        <p class="pct"><b><?= (int) $pg['pct'] ?> %</b> des listes évaluées · <span class="lg lg--g"></span><?= (int) $pg['green'] ?> <span class="lg lg--a"></span><?= (int) $pg['amber'] ?> <span class="lg lg--r"></span><?= (int) $pg['red'] ?> sur <?= (int) $pg['total'] ?></p>
+        <p class="pct" style="color:#6B7280"><?= (int) $card['criteres']['closed'] ?>/<?= (int) $card['criteres']['total'] ?> critères au vert</p>
         <p class="stats">
             <span>Savoir-faire <?= (int) $card['savoir_faire']['closed'] ?>/<?= (int) $card['savoir_faire']['total'] ?></span>
             <span>Savoirs <?= (int) $card['savoirs']['closed'] ?>/<?= (int) $card['savoirs']['total'] ?></span>
