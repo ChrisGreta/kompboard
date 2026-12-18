@@ -185,6 +185,52 @@ final class Pedagogie
         );
     }
 
+    /** Titres du buffer, avec leur avancement REAC et leurs liens valides. */
+    public static function certifications(): array
+    {
+        try {
+            return Database::fetchAll(
+                "SELECT c.numero_fiche, c.intitule, c.actif, c.millesime,
+                        (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS docs,
+                        (SELECT COUNT(*) FROM reac_competence rc
+                         JOIN reac_document d ON d.id = rc.reac_document_id
+                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS competences,
+                        (SELECT COUNT(*) FROM reac_critere cr
+                         JOIN reac_competence rc ON rc.id = cr.reac_competence_id
+                         JOIN reac_document d ON d.id = rc.reac_document_id
+                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS criteres,
+                        (SELECT COUNT(*) FROM reac_savoir_faire sf
+                         JOIN reac_competence rc ON rc.id = sf.reac_competence_id
+                         JOIN reac_document d ON d.id = rc.reac_document_id
+                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS savoir_faire,
+                        (SELECT COUNT(*) FROM reac_savoir s
+                         JOIN reac_competence rc ON rc.id = s.reac_competence_id
+                         JOIN reac_document d ON d.id = rc.reac_document_id
+                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS savoirs,
+                        (SELECT COUNT(*) FROM reac_lien l
+                         JOIN reac_competence rc ON rc.id = l.reac_competence_id
+                         JOIN reac_document d ON d.id = rc.reac_document_id
+                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' AND l.statut = 'valide') AS liens
+                 FROM rncp_certification c
+                 WHERE c.actif = 'ACTIVE'
+                 ORDER BY c.numero_fiche"
+            );
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Sessions enregistrees, par tableau. */
+    public static function session(int $boardId): ?array
+    {
+        try {
+            $rows = Database::fetchAll('SELECT label, start_date, end_date, code_rncp FROM board_sessions WHERE board_id = :b LIMIT 1', ['b' => $boardId]);
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $rows === [] ? null : $rows[0];
+    }
+
     /** Dossiers avec le nombre de formations. */
     public static function folders(): array
     {
