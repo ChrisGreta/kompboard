@@ -54,6 +54,9 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .due-late{color:#B3261E;font-weight:600}
 .due-soon{color:#9A7B00;font-weight:600}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #E5E7EB;margin:18px 0 14px;overflow:auto}
+.eleves{margin:6px 0 0 0}
+.eleves summary{cursor:pointer;font-size:12px;color:#4904FD;padding:4px 0}
+.eleves .line{padding:2px 0 2px 10px;border-bottom:1px dotted #EEF0F4}
 .tabs--bottom{margin:22px 0 0;padding-top:8px;border-bottom:0;border-top:1px solid #E5E7EB;position:sticky;bottom:0;background:#fff;z-index:5}
 .tabs a{padding:9px 12px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
 .tabs a.on{color:#4904FD;border-bottom-color:#4904FD;font-weight:600}
@@ -211,17 +214,27 @@ textarea{min-height:76px;resize:vertical}
     <?php endif; ?>
 </section>
 
-<?php if ($tab === 'competence'): ?>
+<?php
+$lists = [
+    'criteres'     => ['Critères d’évaluation', 'criterion', $detail['criteria']],
+    'savoir-faire' => ['Savoir-faire', 'item', $detail['savoir_faire']],
+    'savoirs'      => ['Savoirs', 'item', $detail['savoirs']],
+];
+$current = $lists[$tab] ?? $lists['criteres'];
+[$listTitle, $listKind, $lines] = $current;
+?>
+<?php if ($tab !== '' && isset($lists[$tab])): ?>
 
-    <?php if ($canEdit && $studentId === 0 && $learners !== []): ?>
-        <p class="muted" style="margin:0 0 8px">Choisissez l’élève ci-dessous : les quatre boutons d’état apparaissent ensuite sur chaque ligne.</p>
+    <h2 style="margin:0 0 4px;font-size:16px;color:#1B3A4B"><?= e($listTitle) ?> <span class="count">(<?= count($lines) ?>)</span></h2>
+    <p class="sub">Cochez pour tout le groupe, puis ajustez élève par élève dans l’accordéon.</p>
+
+    <?php if ($learners === []): ?>
+        <p class="muted" style="background:#FEF7E0;border-radius:8px;padding:8px 10px">
+            Aucun élève n’est inscrit à cette session : les coches individuelles sont impossibles.
+            <a href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>">Inscrire des élèves</a>.
+        </p>
     <?php endif; ?>
-    <div class="pick">
-        <?php foreach ($learners as $m): ?>
-            <a class="<?= (int) $m['id'] === $studentId ? 'on' : '' ?>" href="<?= url($base) . '?etudiant=' . (int) $m['id'] ?>"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></a>
-        <?php endforeach; ?>
-        <?php if ($learners === []): ?><span class="muted">Aucun étudiant dans cette session.</span><?php endif; ?>
-    </div>
+
     <div class="legend">
         <span class="ok"><b>✓</b> Acquis</span>
         <span class="mid"><b>~</b> En cours</span>
@@ -229,51 +242,68 @@ textarea{min-height:76px;resize:vertical}
         <span><b>·</b> À venir</span>
     </div>
 
-    <?php foreach ([
-        ['Critères d’évaluation', 'criterion', $detail['criteria']],
-        ['Savoir-faire', 'item', $detail['savoir_faire']],
-        ['Savoirs', 'item', $detail['savoirs']],
-    ] as [$title, $kind, $lines]): ?>
+    <?php foreach ($lines as $line): ?>
+        <?php
+        [$ok, $seen] = $ratio($line);
+        $cur = $stateOf($line);
+        $total = count($learners);
+        ?>
         <section class="sect">
-            <?php
-            $green = 0;
-            foreach ($lines as $line) {
-                [$ok] = $ratio($line);
-                $green += $ok;
-            }
-            $pct = count($lines) > 0 ? (int) round(100 * $green / count($lines)) : 0;
-            ?>
-            <h2><?= e($title) ?> <span class="count">(<?= count($lines) ?>)</span></h2>
-            <p class="sub"><?= $green ?> acquis · <?= count($lines) ?> éléments · <?= $pct ?> %</p>
-            <div class="bar"><span style="width:<?= $pct ?>%"></span></div>
-            <?php if ($lines === []): ?>
-                <p class="muted">Aucun élément enregistré.</p>
-            <?php endif; ?>
-            <?php foreach ($lines as $line): ?>
-                <?php [$ok, $seen] = $ratio($line); $cur = $stateOf($line); ?>
-                <div class="line">
-                    <span class="txt"><?= e($line['label']) ?></span>
-                    <span class="count"><?= (int) $ok ?>/<?= count($learners) ?></span>
-                    <?php if ($canEdit && $studentId > 0): ?>
+            <div class="line" style="align-items:flex-start">
+                <span class="txt"><?= e((string) $line['label']) ?></span>
+                <span class="count"><?= (int) $ok ?>/<?= $total ?></span>
+                <?php if ($canEdit && $total > 0): ?>
+                    <form class="chk" method="post" action="<?= url($base) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="do" value="check_all">
+                        <input type="hidden" name="kind" value="<?= e($listKind) ?>">
+                        <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
+                        <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                        <button class="ok <?= $cur === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis pour tout le groupe" aria-label="Acquis pour tout le groupe">✓</button>
+                        <button class="mid <?= $cur === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours pour tout le groupe" aria-label="En cours pour tout le groupe">~</button>
+                        <button class="ko <?= $cur === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis pour tout le groupe" aria-label="Non acquis pour tout le groupe">✕</button>
+                        <button class="nil" type="submit" name="state" value="" title="À venir pour tout le groupe" aria-label="À venir pour tout le groupe">·</button>
+                    </form>
+                <?php else: ?>
+                    <span class="count"><?= e($statesLabel[$cur] ?? 'À venir') ?></span>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($canEdit && $total > 0): ?>
+            <details class="eleves">
+                <summary>Élèves (<?= $total ?>)</summary>
+                <?php foreach ($learners as $m): ?>
+                    <?php
+                    $state = 'acquis';
+                    $mine = '';
+                    foreach (($line['states'] ?? []) as $sid => $st) {
+                        if ((int) $sid === (int) $m['id']) {
+                            $mine = (string) $st;
+                        }
+                    }
+                    ?>
+                    <div class="line">
+                        <span class="txt"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></span>
                         <form class="chk" method="post" action="<?= url($base) ?>">
                             <?= csrf_field() ?>
                             <input type="hidden" name="do" value="check">
-                            <input type="hidden" name="kind" value="<?= e($kind) ?>">
+                            <input type="hidden" name="kind" value="<?= e($listKind) ?>">
                             <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
-                            <input type="hidden" name="member" value="<?= $studentId ?>">
+                            <input type="hidden" name="member" value="<?= (int) $m['id'] ?>">
                             <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-                            <button class="ok <?= $cur === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis" aria-label="Acquis">✓</button>
-                            <button class="mid <?= $cur === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours" aria-label="En cours">~</button>
-                            <button class="ko <?= $cur === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis" aria-label="Non acquis">✕</button>
-                            <button class="nil <?= $cur === '' ? 'on' : '' ?>" type="submit" name="state" value="" title="À venir" aria-label="À venir">·</button>
+                            <input type="hidden" name="tab" value="<?= e($tab) ?>">
+                            <button class="ok <?= $mine === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis" aria-label="Acquis">✓</button>
+                            <button class="mid <?= $mine === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours" aria-label="En cours">~</button>
+                            <button class="ko <?= $mine === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis" aria-label="Non acquis">✕</button>
+                            <button class="nil <?= $mine === '' ? 'on' : '' ?>" type="submit" name="state" value="" title="À venir" aria-label="À venir">·</button>
                         </form>
-                    <?php else: ?>
-                        <span class="count"><?= e($statesLabel[$cur] ?? 'À venir') ?></span>
-                    <?php endif; ?>
-                </div>
-            <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </details>
+            <?php endif; ?>
         </section>
     <?php endforeach; ?>
+    <?php if ($lines === []): ?><p class="muted">Aucun élément enregistré.</p><?php endif; ?>
 
 <?php elseif (in_array($tab, ['commentaires', 'echanges'], true)): ?>
 
@@ -409,7 +439,9 @@ textarea{min-height:76px;resize:vertical}
 
 <?php endif; ?>
 <nav class="tabs tabs--bottom">
-    <a class="<?= $tab === 'competence' ? 'on' : '' ?>" href="<?= url($base) . $q ?>">Compétence</a>
+    <a class="<?= $tab === 'criteres' ? 'on' : '' ?>" href="<?= url($base . '/criteres') . $q ?>">Critères (<?= count($detail['criteria']) ?>)</a>
+    <a class="<?= $tab === 'savoir-faire' ? 'on' : '' ?>" href="<?= url($base . '/savoir-faire') . $q ?>">Savoir-faire (<?= count($detail['savoir_faire']) ?>)</a>
+    <a class="<?= $tab === 'savoirs' ? 'on' : '' ?>" href="<?= url($base . '/savoirs') . $q ?>">Savoirs (<?= count($detail['savoirs']) ?>)</a>
     <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
