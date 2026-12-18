@@ -20,6 +20,14 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .card--readonly{cursor:pointer;text-decoration:none;color:inherit;display:block}
 .lbl-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
 .card__code{display:block;font-size:11px;letter-spacing:.03em;color:#6B7280;text-transform:uppercase;margin-bottom:4px}
+.card__badge--pct{background:#1B3A4B;color:#fff;font-weight:700}
+.card__mbar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:#EEF0F4;margin:7px 0 0}
+.card__mbar>span{display:block;height:100%}
+.card__mbar>span.g{background:#188038}
+.card__mbar>span.a{background:#FBBC04}
+.card__mbar>span.r{background:#D93025}
+.card__mbar>span.b{background:#1A73E8}
+.pctline{font-size:12px;color:#374151;margin:8px 0 0}
 .init{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#4904FD;color:#fff;font-size:10px;font-weight:600;margin-left:-4px;border:2px solid #fff}
 .card__assignees{display:flex;align-items:center}
 .emptycol{padding:14px;color:#94a3b8;font-size:13px;text-align:center}
@@ -199,9 +207,19 @@ $volLabel = $vol['total'] !== null
                     <span class="card__badge">☑ <?= (int) $card['criteria_green'] ?>/<?= (int) $card['criteria_total'] ?></span>
                     <span class="card__badge">SF <?= (int) $card['savoir_faire_green'] ?>/<?= (int) $card['savoir_faire_total'] ?></span>
                     <span class="card__badge">S <?= (int) $card['savoirs_green'] ?>/<?= (int) $card['savoirs_total'] ?></span>
+                    <span class="card__badge card__badge--pct"><?= (int) ($card['pct_valid'] ?? 0) ?> %</span>
                     <?php if (isset($hoursByCard[(int) $card['id']]) && (float) $hoursByCard[(int) $card['id']]['hours'] > 0): ?>
                         <span class="card__badge">🕰 <?= e(rtrim(rtrim(number_format((float) $hoursByCard[(int) $card['id']]['hours'], 1, ',', ' '), '0'), ',')) ?> h</span>
                     <?php endif; ?>
+                </div>
+                <?php
+                $mbTotal = max(1, (int) ($card['cells_total'] ?? 0));
+                ?>
+                <div class="card__mbar" title="<?= (int) ($card['pct_valid'] ?? 0) ?> % validés, <?= (int) ($card['cells_ok'] ?? 0) ?> sur <?= (int) ($card['cells_total'] ?? 0) ?> cases">
+                    <span class="g" style="width:<?= round(100 * (int) ($card['cells_ok'] ?? 0) / $mbTotal, 1) ?>%"></span>
+                    <span class="a" style="width:<?= round(100 * (int) ($card['cells_part'] ?? 0) / $mbTotal, 1) ?>%"></span>
+                    <span class="r" style="width:<?= round(100 * (int) ($card['cells_ko'] ?? 0) / $mbTotal, 1) ?>%"></span>
+                    <span class="b" style="width:<?= round(100 * (int) ($card['cells_empty'] ?? 0) / $mbTotal, 1) ?>%"></span>
                 </div>
                 <footer class="card__foot">
                     <span class="card__assignees">
@@ -250,6 +268,16 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <li>Savoirs <?= count($peek['savoirs']) ?></li>
             <li>Élèves <?= count($peek['learners']) ?></li>
         </ul>
+        <?php
+        $pkCellTotal = max(1, (int) ($p['cells_total'] ?? 0));
+        ?>
+        <div class="card__mbar" style="height:10px" title="<?= (int) ($p['pct_valid'] ?? 0) ?> % validés, <?= (int) ($p['cells_ok'] ?? 0) ?> sur <?= (int) ($p['cells_total'] ?? 0) ?> cases">
+            <span class="g" style="width:<?= round(100 * (int) ($p['cells_ok'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
+            <span class="a" style="width:<?= round(100 * (int) ($p['cells_part'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
+            <span class="r" style="width:<?= round(100 * (int) ($p['cells_ko'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
+            <span class="b" style="width:<?= round(100 * (int) ($p['cells_empty'] ?? 0) / $pkCellTotal, 1) ?>%"></span>
+        </div>
+        <p class="pctline"><strong><?= (int) ($p['pct_valid'] ?? 0) ?> %</strong> validés · <?= (int) ($p['cells_ok'] ?? 0) ?> cases vertes, <?= (int) ($p['cells_part'] ?? 0) ?> en cours, <?= (int) ($p['cells_ko'] ?? 0) ?> à revoir, <?= (int) ($p['cells_empty'] ?? 0) ?> non renseignées sur <?= (int) ($p['cells_total'] ?? 0) ?></p>
         <?php
         $pkBase = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
         $pkLearners = $peek['learners'] ?? [];
