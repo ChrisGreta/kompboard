@@ -61,6 +61,38 @@ final class FormateurController extends BaseController
         }
     }
 
+    /** Detail d une carte (competence). */
+    public function card(string $boardId = '', string $cardId = ''): never
+    {
+        \App\Core\App::requireUser();
+
+        try {
+            $board = Pedagogie::board((int) $boardId);
+            $detail = $board !== null ? Pedagogie::cardDetail((int) $boardId, (int) $cardId) : null;
+            if ($board === null || $detail === null) {
+                Response::view('formateur/vide', [
+                    'layout'  => null,
+                    'message' => 'Cette carte n existe pas ou n appartient pas a cette formation.',
+                ]);
+            }
+
+            $user = \App\Core\App::requireUser();
+            Response::view('formateur/card', [
+                'layout'  => null,
+                'board'   => $board,
+                'detail'  => $detail,
+                'isAdmin' => ($user['role'] ?? '') === 'admin',
+                'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+            ]);
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            Response::view('formateur/vide', [
+                'layout'  => null,
+                'message' => 'La carte ne peut pas etre chargee : le schema est probablement incomplet.',
+            ]);
+        }
+    }
+
     public function show(string $boardId = ''): never
     {
         if ((int) Session::get('user_id', 0) <= 0) {
