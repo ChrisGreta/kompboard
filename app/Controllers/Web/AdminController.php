@@ -8,6 +8,7 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\Schema;
 use App\Core\Request;
+use App\Core\Session;
 use App\Models\Board;
 use App\Models\Folder;
 use App\Models\User;
@@ -17,26 +18,235 @@ final class AdminController extends BaseController
 {
     public function index(): never
     {
-        $user = App::requireAdmin();
-        $this->listUsers($user);
+        App::requireAdmin();
+        $this->redirect('/admin/dossiers');
+    }
+
+    public function dossiers(): never
+    {
+        $this->renderTab('dossiers');
+    }
+
+    public function tableaux(): never
+    {
+        $this->renderTab('tableaux');
+    }
+
+    public function utilisateurs(): never
+    {
+        $this->renderTab('utilisateurs');
     }
 
     public function folders(): never
     {
         App::requireAdmin();
-        $this->redirect('/admin');
+        $this->redirect('/admin/dossiers');
     }
 
     public function boards(): never
     {
         App::requireAdmin();
-        $this->redirect('/');
+        $this->redirect('/admin/tableaux');
     }
 
     public function users(): never
     {
+        App::requireAdmin();
+        $this->redirect('/admin/utilisateurs');
+    }
+
+    /** Rendu commun des onglets, avec traitement des formulaires. */
+    private function renderTab(string $tab): never
+    {
         $user = App::requireAdmin();
-        $this->listUsers($user);
+        if (Request::method() === 'POST') {
+            $this->handleAction($tab);
+        }
+
+        $folders = Database::fetchAll(
+            'SELECT f.id, f.name, f.position,
+                    (SELECT COUNT(*) FROM board_boards b WHERE b.folder_id = f.id) AS boards
+             FROM board_folders f ORDER BY f.position, f.name'
+        );
+
+        $boards = Database::fetchAll(
+            'SELECT b.id, b.title, b.folder_id, b.code_rncp, b.millesime, f.name AS folder_name,
+                    (SELECT COUNT(*) FROM board_cards c WHERE c.board_id = b.id) AS cards,
+                    (SELECT COUNT(*) FROM board_cards c JOIN board_columns col ON col.id = c.column_id
+                     WHERE c.board_id = b.id AND col.is_done = 1) AS done
+             FROM board_boards b
+             LEFT JOIN board_folders f ON f.id = b.folder_id
+             ORDER BY (f.name IS NULL), f.position, f.name, b.title'
+        );
+
+        $grouped = [];
+        foreach ($boards as $board) {
+            $key = $board['folder_name'] !== null && $board['folder_name'] !== '' ? (string) $board['folder_name'] : 'Sans dossier';
+            $grouped[$key][] = $board;
+        }
+
+        $users = Database::fetchAll(
+            'SELECT id, email, first_name, last_name, role, active, last_login_at
+             FROM board_users ORDER BY role, last_name, first_name'
+        );
+
+        try {
+            $schemaStatus = Schema::status();
+        } catch (\Throwable $e) {
+            $schemaStatus = [];
+        }
+
+        \App\Core\Response::view('admin/index', [
+            'layout'       => null,
+            'isAdmin'      => true,
+            'tab'          => $tab,
+            'folders'      => $folders,
+            'grouped'      => $grouped,
+            'boards'       => $boards,
+            'users'        => $users,
+            'currentUser'  => (int) ($user['id'] ?? 0),
+            'version'      => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+            'schemaStatus' => $schemaStatus,
+            'flashes'      => Session::takeFlashes(),
+        ]);
+    }
+
+    private function handleAction(string $tab): never
+    {
+        $action = (string) ($_POST['action'] ?? '');
+        $back = '/admin/' . $tab;
+
+        try {
+            switch ($action) {
+                case 'folder_create':
+                    $name = trim((string) ($_POST['name'] ?? ''));
+                    if ($name === '') {
+                        throw new \RuntimeException('Le nom du dossier est obligatoire.');
+                    }
+                    $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_folders');
+                    Database::insert('board_folders', ['name' => $name, 'position' => $position]);
+                    $this->flash('success', 'Dossier créé.');
+                    break;
+
+                case 'folder_rename':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $name = trim((string) ($_POST['name'] ?? ''));
+                    if ($id <= 0 || $name === '') {
+                        throw new \RuntimeException('Nom de dossier invalide.');
+                    }
+                    Database::run('UPDATE board_folders SET name = :n WHERE id = :id', ['n' => $name, 'id' => $id]);
+                    $this->flash('success', 'Dossier renommé.');
+                    break;
+
+                case 'folder_delete':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $count = (int) Database::fetchColumn('SELECT COUNT(*) FROM board_boards WHERE folder_id = :id', ['id' => $id]);
+                    if ($count > 0) {
+                        throw new \RuntimeException('Ce dossier contient ' . $count . ' formation(s) : déplacez-les d abord.');
+                    }
+                    Database::run('DELETE FROM board_folders WHERE id = :id', ['id' => $id]);
+                    $this->flash('success', 'Dossier supprimé.');
+                    break;
+
+                case 'board_create':
+                    $title = trim((string) ($_POST['title'] ?? ''));
+                    if ($title === '') {
+                        throw new \RuntimeException('Le titre de la formation est obligatoire.');
+                    }
+                    $folderId = (int) ($_POST['folder_id'] ?? 0);
+                    $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
+                    $boardId = Database::insert('board_boards', [
+                        'folder_id'  => $folderId > 0 ? $folderId : null,
+                        'title'      => $title,
+                        'description'=> '',
+                        'code_rncp'  => trim((string) ($_POST['code_rncp'] ?? '')) ?: null,
+                        'millesime'  => trim((string) ($_POST['millesime'] ?? '')) ?: null,
+                        'position'   => $position,
+                    ]);
+                    Database::run(
+                        'INSERT INTO board_columns (board_id, title, position, is_done) VALUES (:b, :t, 0, 0)',
+                        ['b' => $boardId, 't' => 'À cadrer']
+                    );
+                    $this->flash('success', 'Formation créée avec sa première colonne.');
+                    break;
+
+                case 'board_update':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $title = trim((string) ($_POST['title'] ?? ''));
+                    if ($id <= 0 || $title === '') {
+                        throw new \RuntimeException('Formation invalide.');
+                    }
+                    $folderId = (int) ($_POST['folder_id'] ?? 0);
+                    Database::run(
+                        'UPDATE board_boards SET title = :t, folder_id = :f WHERE id = :id',
+                        ['t' => $title, 'f' => $folderId > 0 ? $folderId : null, 'id' => $id]
+                    );
+                    $this->flash('success', 'Formation mise à jour.');
+                    break;
+
+                case 'board_move':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    $folderId = (int) ($_POST['folder_id'] ?? 0);
+                    Database::run(
+                        'UPDATE board_boards SET folder_id = :f WHERE id = :id',
+                        ['f' => $folderId > 0 ? $folderId : null, 'id' => $id]
+                    );
+                    $this->flash('success', 'Dossier de la formation mis à jour.');
+                    break;
+
+                case 'board_delete':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new \RuntimeException('Formation invalide.');
+                    }
+                    Database::run('DELETE FROM board_boards WHERE id = :id', ['id' => $id]);
+                    $this->flash('success', 'Formation supprimée.');
+                    break;
+
+                case 'user_create':
+                    $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+                    $first = trim((string) ($_POST['first_name'] ?? ''));
+                    $last = trim((string) ($_POST['last_name'] ?? ''));
+                    $role = (string) ($_POST['role'] ?? 'professeur');
+                    $password = (string) ($_POST['password'] ?? '');
+                    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $first === '' || $last === '') {
+                        throw new \RuntimeException('Nom, prénom et adresse valide sont obligatoires.');
+                    }
+                    if (mb_strlen($password) < 6) {
+                        throw new \RuntimeException('Le mot de passe doit faire au moins 6 caractères.');
+                    }
+                    if (!in_array($role, ['admin', 'professeur'], true)) {
+                        $role = 'professeur';
+                    }
+                    Database::insert('board_users', [
+                        'email'         => $email,
+                        'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                        'first_name'    => $first,
+                        'last_name'     => $last,
+                        'role'          => $role,
+                        'active'        => 1,
+                    ]);
+                    $this->flash('success', 'Compte créé.');
+                    break;
+
+                case 'user_toggle':
+                    $id = (int) ($_POST['id'] ?? 0);
+                    if ($id <= 0) {
+                        throw new \RuntimeException('Compte invalide.');
+                    }
+                    Database::run('UPDATE board_users SET active = 1 - active WHERE id = :id', ['id' => $id]);
+                    $this->flash('success', 'État du compte modifié.');
+                    break;
+
+                default:
+                    throw new \RuntimeException('Action inconnue.');
+            }
+        } catch (\Throwable $e) {
+            \App\Core\ErrorHandler::log($e);
+            $this->flash('error', $e instanceof \RuntimeException ? $e->getMessage() : 'L action a échoué : ' . $e->getMessage());
+        }
+
+        $this->redirect($back);
     }
 
     /** Etat du depot et de la version installee. */
@@ -89,60 +299,6 @@ final class AdminController extends BaseController
             'schemaStatus'  => Schema::status(),
             'schemaVersion' => Schema::version(),
             'schemaCurrent' => Schema::fingerprint(),
-        ]);
-    }
-
-    // -----------------------------------------------------------------
-    // Onglet Dossiers
-    // -----------------------------------------------------------------
-    private function listFolders(array $user): never
-    {
-        $folders = Folder::listFor($user);
-        foreach ($folders as &$folder) {
-            $folder['board_count'] = Folder::boardsCount((int) $folder['id']);
-        }
-        unset($folder);
-
-        $this->render('admin/folders', [
-            'pageTitle'  => 'Administration',
-            'activeNav'  => 'admin',
-            'pageScripts'=> ['admin.js'],
-            'tab'        => 'folders',
-            'folders'    => $folders,
-        ]);
-    }
-
-    // -----------------------------------------------------------------
-    // Onglet Tableaux
-    // -----------------------------------------------------------------
-    private function listBoards(array $user): never
-    {
-        $boards = Board::listFor($user, true);
-
-        $this->render('admin/boards', [
-            'pageTitle' => 'Tableaux',
-            'activeNav' => 'admin',
-            'pageScripts' => ['admin.js'],
-            'tab'       => 'boards',
-            'boards'    => $boards,
-        ]);
-    }
-
-    // -----------------------------------------------------------------
-    // Onglet Utilisateurs
-    // -----------------------------------------------------------------
-    private function listUsers(array $user): never
-    {
-        $users = Database::fetchAll(
-            'SELECT id, email, first_name, last_name, role, active, last_login_at
-             FROM board_users
-             ORDER BY role, last_name, first_name'
-        );
-
-        \App\Core\Response::view('admin/users', [
-            'layout'  => null,
-            'isAdmin' => true,
-            'users'   => $users,
         ]);
     }
 
