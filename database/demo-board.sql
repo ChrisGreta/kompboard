@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS board_users (
   UNIQUE KEY uq_user_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS board_apprenants (
+CREATE TABLE IF NOT EXISTS board_students (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   board_id INT UNSIGNED NOT NULL,
   first_name VARCHAR(80) NOT NULL,
@@ -496,7 +496,7 @@ INSERT IGNORE INTO board_users (id, email, password_hash, first_name, last_name,
 (2, 'moussa.diallo@example.org', 'demo-hash-prof', 'Moussa', 'Diallo', 'professeur', 1),
 (3, 'helene.roche@example.org', 'demo-hash-prof', 'Hélène', 'Roche', 'professeur', 1);
 
-INSERT INTO board_apprenants (id, board_id, first_name, last_name, email, access_token, active) VALUES
+INSERT INTO board_students (id, board_id, first_name, last_name, email, access_token, active) VALUES
 (1, 1, 'Camille', 'Perrin', 'camille.perrin@example.org', REPEAT('c3', 32), 1),
 (2, 1, 'Yanis', 'Bouchard', 'yanis.bouchard@example.org', REPEAT('d4', 32), 1),
 (3, 1, 'Sofia', 'Nguyen', 'sofia.nguyen@example.org', REPEAT('e5', 32), 1);
@@ -559,7 +559,7 @@ SELECT c.id, a.id,
        'individuel', NOW()
 FROM board_card_criteria c
 JOIN board_cards bd ON bd.id = c.card_id
-JOIN board_apprenants a ON a.board_id = bd.board_id;
+JOIN board_students a ON a.board_id = bd.board_id;
 
 INSERT IGNORE INTO board_card_item_checks (card_item_id, member_id, state, source, checked_at)
 SELECT i.id, a.id,
@@ -571,7 +571,7 @@ SELECT i.id, a.id,
        'individuel', NOW()
 FROM board_card_items i
 JOIN board_cards bd ON bd.id = i.card_id
-JOIN board_apprenants a ON a.board_id = bd.board_id;
+JOIN board_students a ON a.board_id = bd.board_id;
 
 -- ---------------------------------------------------------------------
 -- Affectation des formateurs aux competences (schema 006)
