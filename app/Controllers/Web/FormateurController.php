@@ -779,6 +779,7 @@ final class FormateurController extends BaseController
                 'board'   => $board,
                 'members' => $members,
                 'volumes' => Pedagogie::volumes($id),
+                'peek'    => (int) ($_GET['carte'] ?? 0) > 0 ? Pedagogie::cardDetail($id, (int) $_GET['carte']) : null,
                 'columns' => $kanban['columns'],
                 'totals'  => $kanban['totals'],
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
