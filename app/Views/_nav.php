@@ -40,7 +40,6 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg>
                 Administration
             </a>
-            <?php if ($isAdmin): ?><a class="kblink sub <?= $navActive === 'deploiement' ? 'is-active' : '' ?>" href="<?= url('/admin/deploiement') ?>">Déploiement</a><?php endif; ?>
         <?php endif; ?>
         <div class="grp">Dossiers</div>
         <a class="kblink <?= $navFolder === 0 ? 'is-active' : '' ?>" href="<?= url('/') ?>">Toutes les formations</a>
