@@ -1,29 +1,32 @@
 <?php
 $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt'));
 $card = $detail['card'];
-$learners = $detail['learners'] ?? [];
+$learners = $learners ?? ($detail['learners'] ?? []);
 $trainers = $detail['trainers'] ?? [];
-$members = $members ?? ($detail['learners'] ?? []);
-$totalMembers = max(1, count($members));
-
-$pill = static function (array $states) use ($learners): array {
-    $green = 0;
-    $seen = 0;
-    foreach ($learners as $member) {
-        $state = $states[(int) $member['id']] ?? null;
-        if ($state === null) {
+$studentId = (int) ($studentId ?? 0);
+$tab = $tab ?? 'competence';
+$canEdit = $canEdit ?? false;
+$base = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $card['id'];
+$q = $studentId > 0 ? '?etudiant=' . $studentId : '';
+$statesLabel = ['acquis' => 'Acquis', 'en_cours' => 'En cours', 'non_acquis' => 'Non acquis', '' => 'À venir'];
+$stateOf = static function (array $line) use ($studentId): string {
+    $s = (string) ($line['states'][$studentId] ?? '');
+    return in_array($s, ['acquis', 'en_cours', 'non_acquis'], true) ? $s : '';
+};
+$ratio = static function (array $line) use ($learners): array {
+    $ok = 0;
+    $total = 0;
+    foreach ($learners as $m) {
+        $s = (string) ($line['states'][(int) $m['id']] ?? '');
+        if ($s === '') {
             continue;
         }
-        $seen++;
-        if (in_array($state, ['satisfait', 'fait'], true)) {
-            $green++;
+        $total++;
+        if ($s === 'acquis') {
+            $ok++;
         }
     }
-    $count = count($learners);
-    if ($seen === 0) {
-        return ['vide', $green, $count];
-    }
-    return [$green === $count ? 'ok' : 'partiel', $green, $count];
+    return [$ok, $total];
 };
 ?>
 <!DOCTYPE html>
@@ -35,33 +38,61 @@ $pill = static function (array $states) use ($learners): array {
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
-main.cardmain{max-width:820px;padding:18px 20px 40px}
+main.cardmain{max-width:900px;padding:18px 20px 40px}
 .back{display:inline-block;margin:0 0 12px;font-size:13px;color:#4904FD;text-decoration:none}
-.panelc{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:20px}
-.panelc h1{margin:0;font-size:20px;color:#1B3A4B;line-height:1.3}
+.panelc{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:18px}
+.panelc h1{margin:0;font-size:19px;color:#1B3A4B;line-height:1.3}
 .code{display:inline-block;margin-bottom:6px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#6B7280}
-.tags{margin:10px 0 0}
+.tags{margin:8px 0 0}
 .lbl-pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:10px;font-weight:600;color:#fff;background:var(--label,#64748b);margin:0 4px 4px 0}
-.desc{margin:14px 0 0;color:#374151;font-size:14px}
-.meta{display:grid;grid-template-columns:150px 1fr;gap:8px;margin:16px 0 0;font-size:13px}
+.desc{margin:12px 0 0;color:#374151;font-size:14px;white-space:pre-wrap}
+.meta{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:14px 0 0;font-size:13px}
 .meta dt{color:#6B7280}
 .meta dd{margin:0;color:#1F2937}
-.sect{margin:22px 0 0}
-.sect h2{margin:0 0 4px;font-size:14px;color:#1B3A4B;display:flex;align-items:center;gap:8px}
+.due-late{color:#B3261E;font-weight:600}
+.due-soon{color:#9A7B00;font-weight:600}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E5E7EB;margin:18px 0 14px;overflow:auto}
+.tabs a{padding:9px 12px;text-decoration:none;color:#4B5563;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a.on{color:#4904FD;border-bottom-color:#4904FD;font-weight:600}
+.sect{margin:18px 0 0}
+.sect h2{margin:0 0 4px;font-size:14px;color:#1B3A4B}
 .sect .sub{font-size:12px;color:#6B7280;margin:0 0 10px}
 .bar{height:8px;border-radius:999px;background:#EEF0F4;overflow:hidden;margin:0 0 10px}
 .bar>span{display:block;height:100%;background:#1E8E3E}
-.line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F1F2F6;font-size:13px}
+.line{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #F1F2F6;font-size:13px;flex-wrap:wrap}
 .line:last-child{border-bottom:0}
-.line .txt{flex:1}
-.state{min-width:26px;height:22px;border-radius:999px;display:inline-grid;place-items:center;font-size:10px;color:#fff;background:#E5E7EB;color:#6B7280;padding:0 8px}
-.state.ok{background:#1E8E3E;color:#fff}
-.state.partiel{background:#9A7B00;color:#fff}
-.count{font-size:12px;color:#6B7280;font-variant-numeric:tabular-nums;white-space:nowrap}
-.vide{color:#6B7280;font-size:13px;padding:6px 0}
-.avatar{width:26px;height:26px;border-radius:50%;background:#EDE9FE;color:#4904FD;display:inline-grid;place-items:center;font-size:10px;font-weight:700}
-.role{font-size:11px;color:#4904FD;background:#F3EFFF;border-radius:999px;padding:2px 9px}
-.obs{margin:8px 0 0;padding:12px;border:1px dashed #CBD5E1;border-radius:10px;color:#6B7280;font-size:13px}
+.line .txt{flex:1;min-width:180px}
+.count{font-size:12px;color:#6B7280;white-space:nowrap}
+form.chk{display:flex;gap:4px;margin:0}
+form.chk button{width:30px;height:28px;border-radius:8px;border:1px solid #E5E7EB;background:#fff;cursor:pointer;font-size:13px;line-height:1;color:#9CA3AF}
+form.chk button.ok.on{background:#1E8E3E;border-color:#1E8E3E;color:#fff}
+form.chk button.mid.on{background:#F2C200;border-color:#F2C200;color:#3B2F00}
+form.chk button.ko.on{background:#D93025;border-color:#D93025;color:#fff}
+form.chk button.nil.on{background:#F3F4F6;border-color:#CBD5E1;color:#374151}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#6B7280;margin:0 0 12px}
+.legend span b{font-size:13px}
+.legend .ok{color:#1E8E3E}.legend .mid{color:#B58900}.legend .ko{color:#D93025}
+.pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.pick a{padding:5px 10px;border-radius:999px;border:1px solid #E5E7EB;background:#fff;color:#374151;font-size:12px;text-decoration:none}
+.pick a.on{background:#4904FD;border-color:#4904FD;color:#fff}
+.card2{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:14px;margin:0 0 12px}
+.card2 h3{margin:0 0 6px;font-size:14px;color:#1B3A4B}
+.card2 .who{font-size:11px;color:#6B7280;margin:0 0 6px}
+.card2 p{margin:0;font-size:13px;color:#374151;white-space:pre-wrap}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:10px;font-weight:600;margin-left:6px}
+.badge.team{background:#EDE9FE;color:#4C1D95}
+.badge.learner{background:#E0F2FE;color:#075985}
+form.stack{display:grid;gap:8px;margin:10px 0 0}
+input[type=text],input[type=date],textarea,select{width:100%;border:1px solid #E5E7EB;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;font-family:inherit}
+textarea{min-height:76px;resize:vertical}
+.btn{display:inline-block;border:0;border-radius:8px;padding:9px 14px;background:#4904FD;color:#fff;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:#F3F4F6;color:#374151}
+.btn.danger{background:#FDECEA;color:#B3261E}
+.flash{padding:10px 12px;border-radius:8px;font-size:13px;margin:0 0 12px}
+.flash.success{background:#E6F4EA;color:#137333}
+.flash.error{background:#FDECEA;color:#B3261E}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{font-size:12px;color:#6B7280}
 @media(max-width:680px){main.cardmain{padding:14px}.meta{grid-template-columns:1fr}}
 </style>
 </head>
@@ -76,6 +107,10 @@ main.cardmain{max-width:820px;padding:18px 20px 40px}
 <main class="cardmain">
 <a class="back" href="<?= url('/formateur/' . (int) $board['id']) ?>">← Retour au plateau</a>
 
+<?php foreach (($flashes ?? []) as $f): ?>
+    <p class="flash <?= e((string) ($f['type'] ?? 'success')) ?>"><?= e((string) ($f['message'] ?? '')) ?></p>
+<?php endforeach; ?>
+
 <section class="panelc">
     <?php if (($card['competence_code'] ?? '') !== ''): ?><span class="code"><?= e($card['competence_code']) ?></span><?php endif; ?>
     <h1><?= e($card['title']) ?></h1>
@@ -86,68 +121,246 @@ main.cardmain{max-width:820px;padding:18px 20px 40px}
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
-    <?php if (($card['description'] ?? '') !== ''): ?>
+
+    <?php if ($canEdit): ?>
+        <form class="stack" method="post" action="<?= url($base) ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="do" value="description">
+            <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+            <label class="muted" for="desc">Description</label>
+            <textarea id="desc" name="description" placeholder="Ce que couvre cette compétence, le contexte, la preuve attendue…"><?= e((string) ($card['description'] ?? '')) ?></textarea>
+            <div><button class="btn" type="submit">Enregistrer la description</button></div>
+        </form>
+    <?php elseif (($card['description'] ?? '') !== ''): ?>
         <p class="desc"><?= e($card['description']) ?></p>
     <?php endif; ?>
+
     <dl class="meta">
         <dt>Étape</dt><dd><?= e((string) ($card['column_title'] ?? '—')) ?></dd>
         <dt>Bloc</dt><dd><?= e((string) ($card['bloc_code'] ?? '—')) ?></dd>
         <dt>Domaine</dt><dd><?= e((string) ($card['domain_code'] ?? '—')) ?></dd>
+        <dt>Échéance</dt>
+        <dd>
+            <?php if ($canEdit): ?>
+                <form method="post" action="<?= url($base) ?>" class="row">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="due">
+                    <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+                    <input type="date" name="due_date" value="<?= e($due) ?>" style="max-width:180px">
+                    <button class="btn ghost" type="submit">Fixer</button>
+                </form>
+            <?php else: ?>
+                <?= e($due !== '' ? $due : 'non fixée') ?>
+            <?php endif; ?>
+        </dd>
         <dt>Formateurs</dt><dd><?= count($trainers) ?> affecté(s)</dd>
     </dl>
 </section>
 
-<?php if ($trainers !== []): ?>
-<section class="sect">
-    <h2>Formateurs affectés</h2>
-    <p class="sub">Qui porte cette compétence dans l'équipe pédagogique.</p>
-    <?php foreach ($trainers as $trainer): ?>
-        <div class="line">
-            <span class="avatar"><?= e((string) $trainer['initials']) ?></span>
-            <span class="txt"><?= e($trainer['first_name'] . ' ' . $trainer['last_name']) ?></span>
-            <span class="role"><?= $trainer['role'] === 'responsable' ? 'Responsable' : 'Intervenant' ?></span>
-        </div>
-    <?php endforeach; ?>
-</section>
-<?php endif; ?>
+<nav class="tabs">
+    <a class="<?= $tab === 'competence' ? 'on' : '' ?>" href="<?= url($base) . $q ?>">Compétence</a>
+    <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires (<?= count($comments ?? []) ?>)</a>
+    <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
+    <a class="<?= $tab === 'cahier' ? 'on' : '' ?>" href="<?= url($base . '/cahier') . $q ?>">Cahier de texte (<?= count($notebook ?? []) ?>)</a>
+</nav>
 
-<?php foreach ([
-    ['Critères d’évaluation', $detail['criteria']],
-    ['Savoir-faire', $detail['savoir_faire']],
-    ['Savoirs', $detail['savoirs']],
-] as [$title, $lines]): ?>
-<section class="sect">
-    <?php
-    $green = 0;
-    foreach ($lines as $line) {
-        [$class] = $pill($line['states']);
-        if ($class === 'ok') {
-            $green++;
-        }
-    }
-    $pct = count($lines) > 0 ? (int) round(100 * $green / count($lines)) : 0;
-    ?>
-    <h2><?= e($title) ?></h2>
-    <p class="sub"><?= $green ?>/<?= count($lines) ?> validés par les apprenants (<?= $pct ?> %)</p>
-    <div class="bar"><span style="width:<?= $pct ?>%"></span></div>
-    <?php if ($lines === []): ?>
-        <p class="vide">Aucun élément enregistré.</p>
+<?php if ($tab === 'competence'): ?>
+
+    <div class="pick">
+        <?php foreach ($learners as $m): ?>
+            <a class="<?= (int) $m['id'] === $studentId ? 'on' : '' ?>" href="<?= url($base) . '?etudiant=' . (int) $m['id'] ?>"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></a>
+        <?php endforeach; ?>
+        <?php if ($learners === []): ?><span class="muted">Aucun étudiant dans cette session.</span><?php endif; ?>
+    </div>
+    <div class="legend">
+        <span class="ok"><b>✓</b> Acquis</span>
+        <span class="mid"><b>~</b> En cours</span>
+        <span class="ko"><b>✕</b> Non acquis</span>
+        <span><b>·</b> À venir</span>
+    </div>
+
+    <?php foreach ([
+        ['Critères d’évaluation', 'criterion', $detail['criteria']],
+        ['Savoir-faire', 'item', $detail['savoir_faire']],
+        ['Savoirs', 'item', $detail['savoirs']],
+    ] as [$title, $kind, $lines]): ?>
+        <section class="sect">
+            <?php
+            $green = 0;
+            foreach ($lines as $line) {
+                [$ok] = $ratio($line);
+                $green += $ok;
+            }
+            $pct = count($lines) > 0 ? (int) round(100 * $green / count($lines)) : 0;
+            ?>
+            <h2><?= e($title) ?> <span class="count">(<?= count($lines) ?>)</span></h2>
+            <p class="sub"><?= $green ?> acquis · <?= count($lines) ?> éléments · <?= $pct ?> %</p>
+            <div class="bar"><span style="width:<?= $pct ?>%"></span></div>
+            <?php if ($lines === []): ?>
+                <p class="muted">Aucun élément enregistré.</p>
+            <?php endif; ?>
+            <?php foreach ($lines as $line): ?>
+                <?php [$ok, $seen] = $ratio($line); $cur = $stateOf($line); ?>
+                <div class="line">
+                    <span class="txt"><?= e($line['label']) ?></span>
+                    <span class="count"><?= (int) $ok ?>/<?= count($learners) ?></span>
+                    <?php if ($canEdit && $studentId > 0): ?>
+                        <form class="chk" method="post" action="<?= url($base) ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="do" value="check">
+                            <input type="hidden" name="kind" value="<?= e($kind) ?>">
+                            <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
+                            <input type="hidden" name="member" value="<?= $studentId ?>">
+                            <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+                            <button class="ok <?= $cur === 'acquis' ? 'on' : '' ?>" type="submit" name="state" value="acquis" title="Acquis" aria-label="Acquis">✓</button>
+                            <button class="mid <?= $cur === 'en_cours' ? 'on' : '' ?>" type="submit" name="state" value="en_cours" title="En cours" aria-label="En cours">~</button>
+                            <button class="ko <?= $cur === 'non_acquis' ? 'on' : '' ?>" type="submit" name="state" value="non_acquis" title="Non acquis" aria-label="Non acquis">✕</button>
+                            <button class="nil <?= $cur === '' ? 'on' : '' ?>" type="submit" name="state" value="" title="À venir" aria-label="À venir">·</button>
+                        </form>
+                    <?php else: ?>
+                        <span class="count"><?= e($statesLabel[$cur] ?? 'À venir') ?></span>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endforeach; ?>
+
+<?php elseif ($tab === 'commentaires'): ?>
+
+    <?php if ($canEdit): ?>
+        <section class="panelc">
+            <h2 style="margin:0 0 8px;font-size:14px;color:#1B3A4B">Nouveau commentaire</h2>
+            <form class="stack" method="post" action="<?= url($base . '/commentaires') ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="comment">
+                <input type="hidden" name="tab" value="commentaires">
+                <select name="audience">
+                    <option value="equipe">Équipe pédagogique (interne)</option>
+                    <option value="apprenant">Visible par l’apprenant</option>
+                </select>
+                <textarea name="body" placeholder="Observation, conseil, point de vigilance…"></textarea>
+                <div><button class="btn" type="submit">Publier</button></div>
+            </form>
+        </section>
     <?php endif; ?>
-    <?php foreach ($lines as $line): ?>
-        <?php [$class, $ok, $total] = $pill($line['states']); ?>
-        <div class="line">
-            <span class="state <?= e($class) ?>"><?= $class === 'ok' ? '✓' : ($class === 'partiel' ? '~' : '·') ?></span>
-            <span class="txt"><?= e($line['label']) ?></span>
-            <span class="count"><?= (int) $ok ?>/<?= (int) $total ?></span>
-        </div>
-    <?php endforeach; ?>
-</section>
-<?php endforeach; ?>
 
-<section class="sect">
-    <h2>Observations</h2>
-    <p class="obs">Aucune observation pour cette compétence.</p>
-</section>
+    <?php if (($comments ?? []) === []): ?>
+        <p class="muted">Aucun commentaire.</p>
+    <?php endif; ?>
+    <?php foreach (($comments ?? []) as $cm): ?>
+        <article class="card2">
+            <h3><?= e(trim((string) ($cm['first_name'] ?? '') . ' ' . (string) ($cm['last_name'] ?? '')) ?: 'Compte supprimé') ?>
+                <span class="badge <?= ($cm['audience'] ?? '') === 'apprenant' ? 'learner' : 'team' ?>"><?= ($cm['audience'] ?? '') === 'apprenant' ? 'Apprenant' : 'Équipe' ?></span>
+            </h3>
+            <p class="who"><?= e((string) ($cm['created_at'] ?? '')) ?></p>
+            <p><?= e((string) $cm['body']) ?></p>
+            <?php if ($canEdit && ((int) ($cm['user_id'] ?? 0) === $currentUser || $isAdmin)): ?>
+                <form method="post" action="<?= url($base . '/commentaires') ?>" style="margin-top:8px">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="comment_delete">
+                    <input type="hidden" name="tab" value="commentaires">
+                    <input type="hidden" name="id" value="<?= (int) $cm['id'] ?>">
+                    <button class="btn danger" type="submit">Supprimer</button>
+                </form>
+            <?php endif; ?>
+        </article>
+    <?php endforeach; ?>
+
+<?php elseif ($tab === 'activites'): ?>
+
+    <?php if ($canEdit): ?>
+        <section class="panelc">
+            <h2 style="margin:0 0 8px;font-size:14px;color:#1B3A4B">Nouvelle activité</h2>
+            <form class="stack" method="post" action="<?= url($base . '/activites') ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="activity">
+                <input type="hidden" name="tab" value="activites">
+                <input type="text" name="title" placeholder="Intitulé de l’activité">
+                <div class="row">
+                    <input type="date" name="activity_date" style="max-width:180px">
+                    <select name="kind" style="max-width:220px">
+                        <option value="">Type…</option>
+                        <option value="cours">Cours</option>
+                        <option value="atelier">Atelier</option>
+                        <option value="evaluation">Évaluation</option>
+                        <option value="visite">Visite / terrain</option>
+                    </select>
+                </div>
+                <textarea name="notes" placeholder="Déroulé, consignes, attendus…"></textarea>
+                <div><button class="btn" type="submit">Ajouter</button></div>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <?php if (($activities ?? []) === []): ?>
+        <p class="muted">Aucune activité rattachée.</p>
+    <?php endif; ?>
+    <?php foreach (($activities ?? []) as $ac): ?>
+        <article class="card2">
+            <h3><?= e((string) $ac['title']) ?><?php if (($ac['kind'] ?? '') !== ''): ?> <span class="badge team"><?= e((string) $ac['kind']) ?></span><?php endif; ?></h3>
+            <p class="who"><?= e((string) ($ac['activity_date'] ?? 'date libre')) ?></p>
+            <?php if (($ac['notes'] ?? '') !== ''): ?><p><?= e((string) $ac['notes']) ?></p><?php endif; ?>
+            <?php if ($canEdit): ?>
+                <form method="post" action="<?= url($base . '/activites') ?>" style="margin-top:8px">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="activity_delete">
+                    <input type="hidden" name="tab" value="activites">
+                    <input type="hidden" name="id" value="<?= (int) $ac['id'] ?>">
+                    <button class="btn danger" type="submit">Supprimer</button>
+                </form>
+            <?php endif; ?>
+        </article>
+    <?php endforeach; ?>
+
+<?php else: ?>
+
+    <?php if ($canEdit): ?>
+        <section class="panelc">
+            <h2 style="margin:0 0 8px;font-size:14px;color:#1B3A4B">Ajouter une séance</h2>
+            <form class="stack" method="post" action="<?= url($base . '/cahier') ?>" enctype="multipart/form-data">
+                <?= csrf_field() ?>
+                <input type="hidden" name="do" value="notebook">
+                <input type="hidden" name="tab" value="cahier">
+                <div class="row">
+                    <input type="date" name="session_date" style="max-width:180px">
+                    <input type="text" name="title" placeholder="Ce qui a été abordé" style="flex:1;min-width:200px">
+                </div>
+                <textarea name="body" placeholder="Contenu de la séance, consignes, points traités…"></textarea>
+                <label class="muted" for="support">Support (PDF, Word, image, zip — 20 Mo max)</label>
+                <input id="support" type="file" name="support" accept=".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.zip">
+                <div><button class="btn" type="submit">Enregistrer la séance</button></div>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <?php if (($notebook ?? []) === []): ?>
+        <p class="muted">Le cahier de texte de cette compétence est vide.</p>
+    <?php endif; ?>
+    <?php foreach (($notebook ?? []) as $note): ?>
+        <article class="card2">
+            <h3><?= e((string) $note['title']) ?></h3>
+            <p class="who"><?= e((string) ($note['session_date'] ?? '')) ?>
+                <?php if ((int) ($note['trainer_id'] ?? 0) > 0): ?>· <?= e(trim((string) ($note['first_name'] ?? '') . ' ' . (string) ($note['last_name'] ?? ''))) ?><?php endif; ?>
+            </p>
+            <?php if (($note['body'] ?? '') !== ''): ?><p><?= e((string) $note['body']) ?></p><?php endif; ?>
+            <div class="row" style="margin-top:8px">
+                <?php if (($note['file_path'] ?? '') !== ''): ?>
+                    <a class="btn ghost" href="<?= url('/' . ltrim((string) $note['file_path'], '/')) ?>" target="_blank" rel="noopener"><?= e((string) ($note['file_name'] ?? 'Support')) ?></a>
+                <?php endif; ?>
+                <?php if ($canEdit): ?>
+                    <form method="post" action="<?= url($base . '/cahier') ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="do" value="notebook_delete">
+                        <input type="hidden" name="tab" value="cahier">
+                        <input type="hidden" name="id" value="<?= (int) $note['id'] ?>">
+                        <button class="btn danger" type="submit">Supprimer</button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </article>
+    <?php endforeach; ?>
+
+<?php endif; ?>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
