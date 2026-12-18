@@ -126,26 +126,27 @@ final class AdminController extends BaseController
         ]);
     }
 
-    /** Etiquettes portees par les cartes de chaque session, pour proposer les bonnes au formateur. */
+    /** Etiquettes portees par les cartes de chaque session, avec leur couleur. */
     private function boardLabels(): array
     {
         $map = [];
         try {
             $rows = Database::fetchAll(
-                'SELECT c.board_id, l.name
+                'SELECT c.board_id, l.name, l.color
                  FROM board_card_labels cl
                  JOIN board_cards c ON c.id = cl.card_id
                  JOIN board_labels l ON l.id = cl.label_id
                  ORDER BY l.name'
             );
             foreach ($rows as $row) {
-                $map[(int) $row['board_id']][(string) $row['name']] = (string) $row['name'];
+                $map[(int) $row['board_id']][(string) $row['name']] = (string) ($row['color'] ?? '#64748b');
             }
         } catch (\Throwable $ignored) {
             return [];
         }
-        foreach ($map as $boardId => $names) {
-            $map[$boardId] = array_values($names);
+        foreach ($map as $boardId => $pairs) {
+            ksort($pairs);
+            $map[$boardId] = $pairs;
         }
         return $map;
     }
