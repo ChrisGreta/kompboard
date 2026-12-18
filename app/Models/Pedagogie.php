@@ -14,7 +14,7 @@ final class Pedagogie
     public static function board(int $boardId): ?array
     {
         $rows = Database::fetchAll(
-            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
+            'SELECT b.id, b.folder_id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
                     b.objectif_couverture, f.name AS folder_name
              FROM board_boards b
              LEFT JOIN board_folders f ON f.id = b.folder_id
@@ -182,6 +182,18 @@ final class Pedagogie
              FROM board_boards b
              LEFT JOIN board_folders f ON f.id = b.folder_id
              ORDER BY f.position, f.name, b.title'
+        );
+    }
+
+    /** Dossiers avec le nombre de formations. */
+    public static function folders(): array
+    {
+        return Database::fetchAll(
+            'SELECT f.id, f.name, COUNT(b.id) AS boards
+             FROM board_folders f
+             LEFT JOIN board_boards b ON b.folder_id = f.id
+             GROUP BY f.id, f.name, f.position
+             ORDER BY f.position, f.name'
         );
     }
 
