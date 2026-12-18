@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.6 — Couleurs calées sur la validation réelle
+
+- Le vert ne compte plus que les contrôles effectivement validés, c'est-à-dire ceux dont l'état majoritaire du groupe est acquis : le total vert rejoint exactement les compteurs des trois listes, 15 sur 33 critères, 127 sur 172 savoir-faire, 51 sur 65 savoirs.
+- Les lignes non applicables ont leur propre segment gris, et les lignes non évaluées restent en bleu.
+
+
 ## 0.34.5 — Barre de progression segmentée
 
 - La barre de progression est découpée en quatre segments proportionnels qui affichent leur pourcentage : bleu pour les lignes à acquérir, vert pour les acquis, rouge hachuré pour les à revoir, jaune pour les en cours.
