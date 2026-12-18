@@ -46,6 +46,19 @@ final class FormateurController extends BaseController
                 ];
             }
 
+            $q = trim((string) ($_GET['q'] ?? ''));
+            $folder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
+            $cards = array_values(array_filter($cards, static function (array $card) use ($q, $folder): bool {
+                if ($folder > 0 && (int) ($card['board']['folder_id'] ?? 0) !== $folder) {
+                    return false;
+                }
+                if ($q === '') {
+                    return true;
+                }
+                $haystack = ($card['board']['title'] ?? '') . ' ' . ($card['board']['code_rncp'] ?? '') . ' ' . ($card['board']['folder_name'] ?? '');
+                return mb_stripos($haystack, $q) !== false;
+            }));
+
             Response::view('formateur/index', [
                 'layout'  => null,
                 'cards'   => $cards,
