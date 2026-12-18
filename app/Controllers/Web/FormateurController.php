@@ -211,7 +211,8 @@ final class FormateurController extends BaseController
             $sessionTrainer = Pedagogie::isSessionTrainer($boardIdI, (int) ($user['id'] ?? 0));
             $canEdit = in_array($role, ['admin', 'cfc'], true) || ($role === 'professeur' && $sessionTrainer);
 
-            $tab = in_array($tab, ['commentaires', 'echanges', 'activites', 'cahier'], true) ? $tab : 'competence';
+            $allowedTabs = ['criteres', 'savoir-faire', 'savoirs', 'commentaires', 'echanges', 'activites', 'cahier'];
+            $tab = in_array($tab, $allowedTabs, true) ? $tab : 'criteres';
 
             $learners = $detail['learners'];
             $studentId = (int) ($_GET['etudiant'] ?? 0);
@@ -313,6 +314,68 @@ final class FormateurController extends BaseController
             $do = (string) ($_POST['do'] ?? '');
 
             switch ($do) {
+                case 'check_all':
+                    $kind = (string) ($_POST['kind'] ?? '');
+                    $itemId = (int) ($_POST['item'] ?? 0);
+                    $state = (string) ($_POST['state'] ?? '');
+                    if ($itemId <= 0 || !in_array($kind, ['criterion', 'item'], true)) {
+                        throw new \RuntimeException('Coche invalide.');
+                    }
+                    $learners = Pedagogie::learners($boardId);
+                    if ($learners === []) {
+                        throw new \RuntimeException('Aucun élève inscrit à cette session.');
+                    }
+                    $cardOf = $kind === 'criterion'
+                        ? (int) Database::fetchColumn('SELECT card_id FROM board_card_criteria WHERE id = :i', ['i' => $itemId])
+                        : (int) Database::fetchColumn('SELECT card_id FROM board_card_items WHERE id = :i', ['i' => $itemId]);
+                    foreach ($learners as $learner) {
+                        $memberId = (int) $learner['id'];
+                        $oldState = '';
+                        try {
+                            $prev = $kind === 'criterion'
+                                ? Database::fetch('SELECT state FROM board_card_criterion_checks WHERE criterion_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId])
+                                : Database::fetch('SELECT state FROM board_card_item_checks WHERE card_item_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                            $oldState = $prev !== null ? (string) $prev['state'] : '';
+                            if ($state === '') {
+                                if ($kind === 'criterion') {
+                                    Database::run('DELETE FROM board_card_criterion_checks WHERE criterion_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                                } else {
+                                    Database::run('DELETE FROM board_card_item_checks WHERE card_item_id = :i AND member_id = :m', ['i' => $itemId, 'm' => $memberId]);
+                                }
+                            } elseif ($kind === 'criterion') {
+                                Database::run(
+                                    'INSERT INTO board_card_criterion_checks (criterion_id, member_id, state, checked_by, checked_at)
+                                     VALUES (:i, :m, :s, :u, NOW())
+                                     ON DUPLICATE KEY UPDATE state = VALUES(state), checked_by = VALUES(checked_by), checked_at = NOW()',
+                                    ['i' => $itemId, 'm' => $memberId, 's' => $state, 'u' => $userId]
+                                );
+                            } else {
+                                Database::run(
+                                    'INSERT INTO board_card_item_checks (card_item_id, member_id, state, checked_by, checked_at)
+                                     VALUES (:i, :m, :s, :u, NOW())
+                                     ON DUPLICATE KEY UPDATE state = VALUES(state), checked_by = VALUES(checked_by), checked_at = NOW()',
+                                    ['i' => $itemId, 'm' => $memberId, 's' => $state, 'u' => $userId]
+                                );
+                            }
+                            Database::insert('board_check_history', [
+                                'board_id'    => $boardId,
+                                'card_id'     => $cardOf > 0 ? $cardOf : null,
+                                'target_kind' => $kind,
+                                'target_id'   => $itemId,
+                                'member_id'   => $memberId,
+                                'old_state'   => $oldState !== '' ? $oldState : null,
+                                'new_state'   => $state !== '' ? $state : null,
+                                'checked_by'  => $userId,
+                            ]);
+                        } catch (\Throwable $ignored) {
+                            // Une ligne en échec ne bloque pas le groupe.
+                        }
+                    }
+                    $this->flash('success', $state === ''
+                        ? 'Contrôle remis à venir pour ' . count($learners) . ' élève(s).'
+                        : 'État appliqué à ' . count($learners) . ' élève(s).');
+                    break;
+
                 case 'assign_trainer':
                     $target = (int) ($_POST['user_id'] ?? 0);
                     $cardRole = (string) ($_POST['role'] ?? 'intervenant');
