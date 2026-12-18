@@ -213,7 +213,7 @@ if ($doDemo && $pdo instanceof PDO) {
                 'board_card_item_checks', 'board_card_criterion_checks', 'board_card_items',
                 'board_card_criteria', 'board_card_labels', 'board_card_members',
                 'board_quiz_answer', 'board_quiz_attempt', 'board_quiz_option', 'board_quiz_question', 'board_quiz',
-                'board_cards', 'board_columns', 'board_labels', 'board_boards', 'board_folders', 'board_apprenants',
+                'board_cards', 'board_columns', 'board_labels', 'board_boards', 'board_folders', 'board_students',
             ] as $table) {
                 try {
                     $pdo->exec('DELETE FROM `' . $table . '`');
@@ -245,7 +245,7 @@ if ($doDemo && $pdo instanceof PDO) {
             }
             $demoReport = [
                 'cartes' => (int) $pdo->query('SELECT COUNT(*) FROM `board_cards`')->fetchColumn(),
-                'apprenants' => (int) $pdo->query('SELECT COUNT(*) FROM `board_apprenants`')->fetchColumn(),
+                'apprenants' => (int) $pdo->query('SELECT COUNT(*) FROM `board_students`')->fetchColumn(),
                 'criteres' => (int) $pdo->query('SELECT COUNT(*) FROM `board_card_criteria`')->fetchColumn(),
                 'comptes' => (int) $pdo->query('SELECT COUNT(*) FROM `board_users`')->fetchColumn(),
             ];
