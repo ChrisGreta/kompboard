@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.34.3 — Couleurs des pastilles dans les listes
+
+- Les cases d'état des trois listes ouvertes depuis le plateau (critères, savoir-faire, savoirs) sont de nouveau colorées : vert pour acquis, ambre pour en cours, rouge pour non acquis, gris pour non évalué.
+- Les règles de couleur existaient sur la carte de compétence mais manquaient dans la fenêtre du plateau.
+
+
 ## 0.34.2 — Colonnes de l'apprenant
 
 - Les quatre colonnes de la vue apprenant s'appellent désormais **À acquérir**, **En cours**, **À revoir** et **Acquis**.
