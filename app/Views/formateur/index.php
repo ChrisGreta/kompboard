@@ -23,6 +23,7 @@
 .bar--split>span.a{background:#FBBC04;color:#3C2A00}
 .bar--split>span.r{background:#D93025;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 4px,rgba(255,255,255,0) 4px 8px)}
 .bar--split>span.b{background:#1A73E8}
+.bar--split>span.n{background:#9AA0A6}
 .pct .lg{display:inline-block;width:9px;height:9px;border-radius:999px;margin:0 3px 0 8px;vertical-align:middle}
 .pct .lg--g{background:#1E8E3E}
 .pct .lg--a{background:#F2C200}
@@ -74,6 +75,7 @@
             ['key' => 'b', 'count' => $pgBlue, 'label' => 'à acquérir'],
             ['key' => 'g', 'count' => (int) $pg['green'], 'label' => 'acquis'],
             ['key' => 'r', 'count' => (int) $pg['red'], 'label' => 'à revoir'],
+            ['key' => 'n', 'count' => (int) ($pg['grey'] ?? 0), 'label' => 'non applicable'],
             ['key' => 'a', 'count' => (int) $pg['amber'], 'label' => 'en cours'],
         ];
         ?>
