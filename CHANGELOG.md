@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.9 — En-tête du plateau allégé
+
+- L'en-tête du plateau ne garde que la barre de progression et une ligne de synthèse : compétences, critères, savoir-faire et savoirs validés.
+- Le titre Plateau de la formation disparaît et les neuf liens encombrants sont remplacés par deux menus : Vue, avec la vue de chaque étudiant, et Gérer, avec dossier auditeur, livret ECF, étiquettes, formateurs et suivi de l'activité.
+
+
 ## 0.35.8 — Titre nettoyé et étiquettes modifiables
 
 - Le titre de la carte ne répète plus le code de compétence, déjà affiché en petit au-dessus : le titre commence directement sur la première ligne.
