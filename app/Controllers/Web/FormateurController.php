@@ -480,6 +480,189 @@ final class FormateurController extends BaseController
         $this->redirect($back);
     }
 
+    /** Dossier auditeur : synthese et preuves imprimables pour la session. */
+    public function dossier(string $boardId = ''): never
+    {
+        \App\Core\App::requireUser();
+        $boardIdI = (int) $boardId;
+        $user = \App\Core\App::requireUser();
+        $role = (string) ($user['role'] ?? '');
+        if (!in_array($role, ['admin', 'cfc', 'professeur'], true)) {
+            throw new \App\Core\HttpException(403, 'Dossier reserve a l equipe pedagogique.');
+        }
+
+        $board = Pedagogie::board($boardIdI);
+        if ($board === null) {
+            Response::view('formateur/vide', ['layout' => null, 'message' => 'Cette formation n existe pas.']);
+        }
+
+        $session = Pedagogie::session($boardIdI);
+        $learners = Pedagogie::learners($boardIdI);
+        $critStates = Pedagogie::criterionStates($boardIdI);
+        $itemStates = Pedagogie::itemStates($boardIdI);
+
+        $cards = Database::fetchAll(
+            'SELECT id, title, competence_code, bloc_code FROM board_cards WHERE board_id = :b ORDER BY position, id',
+            ['b' => $boardIdI]
+        );
+
+        $rows = [];
+        $totCriteria = 0;
+        $totCriteriaDone = 0;
+        $totItems = 0;
+        $totItemsDone = 0;
+
+        foreach ($cards as $card) {
+            $cardId = (int) $card['id'];
+            $criteria = Database::fetchAll('SELECT id FROM board_card_criteria WHERE card_id = :c', ['c' => $cardId]);
+            $items = Database::fetchAll('SELECT id FROM board_card_items WHERE card_id = :c', ['c' => $cardId]);
+
+            $acquis = 0;
+            $consolidate = 0;
+            $started = 0;
+            $perStudent = [];
+            foreach ($learners as $learner) {
+                $memberId = (int) $learner['id'];
+                $critOk = 0;
+                $anyState = false;
+                $bad = false;
+                foreach ($criteria as $criterion) {
+                    $state = (string) ($critStates[(int) $criterion['id']][$memberId] ?? '');
+                    if ($state !== '') {
+                        $anyState = true;
+                    }
+                    if ($state === 'acquis' || $state === 'satisfait') {
+                        $critOk++;
+                    }
+                    if ($state === 'non_acquis' || $state === 'non_satisfait') {
+                        $bad = true;
+                    }
+                }
+                foreach ($items as $item) {
+                    $state = (string) ($itemStates[(int) $item['id']][$memberId] ?? '');
+                    if ($state !== '') {
+                        $anyState = true;
+                    }
+                    if ($state === 'non_acquis' || $state === 'non_fait') {
+                        $bad = true;
+                    }
+                }
+                if ($bad) {
+                    $consolidate++;
+                    $perStudent[$memberId] = 'a_consolider';
+                } elseif ($criteria !== [] && $critOk >= count($criteria)) {
+                    $acquis++;
+                    $perStudent[$memberId] = 'acquis';
+                } elseif ($anyState) {
+                    $started++;
+                    $perStudent[$memberId] = 'en_cours';
+                } else {
+                    $perStudent[$memberId] = 'a_venir';
+                }
+            }
+
+            $critCriteria = 0;
+            foreach ($criteria as $criterion) {
+                foreach ($learners as $learner) {
+                    $state = (string) ($critStates[(int) $criterion['id']][(int) $learner['id']] ?? '');
+                    if ($state === 'acquis' || $state === 'satisfait') {
+                        $critCriteria++;
+                    }
+                }
+            }
+            $critItems = 0;
+            foreach ($items as $item) {
+                foreach ($learners as $learner) {
+                    $state = (string) ($itemStates[(int) $item['id']][(int) $learner['id']] ?? '');
+                    if ($state === 'acquis' || $state === 'fait') {
+                        $critItems++;
+                    }
+                }
+            }
+
+            $totCriteria += count($criteria) * max(1, count($learners));
+            $totCriteriaDone += $critCriteria;
+            $totItems += count($items) * max(1, count($learners));
+            $totItemsDone += $critItems;
+
+            $card['learner_count'] = count($learners);
+            $card['criteria_total'] = count($criteria);
+            $card['items_total'] = count($items);
+            $card['acquis'] = $acquis;
+            $card['consolidate'] = $consolidate;
+            $card['started'] = $started;
+            $card['per_student'] = $perStudent;
+            $rows[] = $card;
+        }
+
+        $learnerRows = [];
+        foreach ($learners as $learner) {
+            $memberId = (int) $learner['id'];
+            $counts = ['acquis' => 0, 'en_cours' => 0, 'a_consolider' => 0, 'a_venir' => 0];
+            foreach ($rows as $row) {
+                $st = (string) ($row['per_student'][$memberId] ?? 'a_venir');
+                $counts[$st] = ($counts[$st] ?? 0) + 1;
+            }
+            $learner['counts'] = $counts;
+            $learnerRows[] = $learner;
+        }
+
+        $checks = [];
+        $notebook = [];
+        $teamComments = 0;
+        $learnerComments = 0;
+        try {
+            $checks = Database::fetchAll(
+                'SELECT ck.checked_at, ck.state, cr.label AS criterion, c.competence_code,
+                        u.first_name AS trainer_first, u.last_name AS trainer_last,
+                        s.first_name AS student_first, s.last_name AS student_last
+                 FROM board_card_criterion_checks ck
+                 JOIN board_card_criteria cr ON cr.id = ck.criterion_id
+                 JOIN board_cards c ON c.id = cr.card_id
+                 LEFT JOIN board_users u ON u.id = ck.checked_by
+                 LEFT JOIN board_students s ON s.id = ck.member_id
+                 WHERE c.board_id = :b ORDER BY ck.checked_at DESC LIMIT 120',
+                ['b' => $boardIdI]
+            );
+            $notebook = Database::fetchAll(
+                'SELECT n.session_date, n.title, n.file_name, c.competence_code,
+                        u.first_name, u.last_name
+                 FROM board_notebook n
+                 LEFT JOIN board_users u ON u.id = n.trainer_id
+                 LEFT JOIN board_cards c ON c.id = n.card_id
+                 WHERE n.board_id = :b ORDER BY n.session_date DESC, n.id DESC',
+                ['b' => $boardIdI]
+            );
+            $teamComments = (int) Database::fetchColumn(
+                "SELECT COUNT(*) FROM board_card_comments cc JOIN board_cards c ON c.id = cc.card_id
+                 WHERE c.board_id = :b AND cc.audience = 'equipe'", ['b' => $boardIdI]
+            );
+            $learnerComments = (int) Database::fetchColumn(
+                "SELECT COUNT(*) FROM board_card_comments cc JOIN board_cards c ON c.id = cc.card_id
+                 WHERE c.board_id = :b AND cc.audience = 'apprenant'", ['b' => $boardIdI]
+            );
+        } catch (\Throwable $ignored) {
+            // Blocs non installés : le dossier reste produit avec ce qui existe.
+        }
+
+        Response::view('formateur/dossier', [
+            'layout'        => null,
+            'board'         => $board,
+            'session'       => $session,
+            'learners'      => $learners,
+            'learnerRows'   => $learnerRows,
+            'cards'         => $rows,
+            'checks'        => $checks,
+            'notebook'      => $notebook,
+            'teamComments'  => $teamComments,
+            'learnerComments' => $learnerComments,
+            'critCoverage'  => $totCriteria > 0 ? (int) round(100 * $totCriteriaDone / $totCriteria) : 0,
+            'itemCoverage'  => $totItems > 0 ? (int) round(100 * $totItemsDone / $totItems) : 0,
+            'generatedAt'   => date('d/m/Y à H:i'),
+            'version'       => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
+        ]);
+    }
+
     public function show(string $boardId = ''): never
     {
         if ((int) Session::get('user_id', 0) <= 0) {
