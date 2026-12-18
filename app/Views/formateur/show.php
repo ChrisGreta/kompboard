@@ -38,6 +38,14 @@ main.boardmain{max-width:none;padding:0 0 28px}
 .peek .foot a{border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;text-decoration:none}
 .peek .foot .primary{background:#4904FD;color:#fff}
 .peek .foot .ghost{background:#F3F4F6;color:#374151}
+.peek .team{margin-top:14px;border-top:1px solid #E5E7EB;padding-top:12px}
+.peek .team__t{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:#6B7280}
+.peek .team__v{margin:0;font-size:13px;color:#6B7280}
+.peek .team__list{display:flex;gap:6px;flex-wrap:wrap}
+.peek .team__p{background:#EEF2FF;color:#3730A3;border-radius:999px;padding:3px 10px;font-size:12px}
+.peek .team__f{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.peek .team__f select{flex:1 1 150px;padding:7px 8px;border:1px solid #D1D5DB;border-radius:8px;font-size:13px;background:#fff}
+.peek .team__f button{border:0;border-radius:8px;padding:8px 14px;background:#4904FD;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
 @media(max-width:600px){.peek{padding:10px}.peek__panel{max-height:92vh;padding:16px}}
 .volbar{margin:10px 20px 0;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:11px 14px}
 .volbar form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0}
@@ -222,6 +230,36 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
             <li>Savoirs <?= count($peek['savoirs']) ?></li>
             <li>Élèves <?= count($peek['learners']) ?></li>
         </ul>
+        <div class="team">
+            <p class="team__t">Équipe de la compétence</p>
+            <?php if (($peek['trainers'] ?? []) === []): ?>
+                <p class="team__v">Aucun formateur affecté.</p>
+            <?php else: ?>
+                <div class="team__list">
+                <?php foreach (($peek['trainers'] ?? []) as $t): ?>
+                    <span class="team__p"><?= e(trim((string) ($t['first_name'] ?? '') . ' ' . (string) ($t['last_name'] ?? ''))) ?><?= (string) ($t['role'] ?? '') === 'responsable' ? ' · responsable' : '' ?></span>
+                <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if (!empty($peekCanEdit) && ($peekSessionTrainers ?? []) !== []): ?>
+                <form method="post" action="<?= url($peekUrl) ?>" class="team__f">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="do" value="assign_trainer">
+                    <input type="hidden" name="tab" value="criteres">
+                    <input type="hidden" name="etudiant" value="0">
+                    <select name="user_id">
+                        <?php foreach ($peekSessionTrainers as $st): ?>
+                            <option value="<?= (int) $st['id'] ?>"><?= e(trim((string) $st['first_name'] . ' ' . (string) $st['last_name'])) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select name="role">
+                        <option value="intervenant">Intervenant</option>
+                        <option value="responsable">Responsable</option>
+                    </select>
+                    <button type="submit">Affecter</button>
+                </form>
+            <?php endif; ?>
+        </div>
         <div class="foot">
             <a class="primary" href="<?= url($peekUrl) ?>">Ouvrir la fiche complète</a>
             <a class="ghost" href="<?= url($peekUrl . '/commentaires') ?>">Commentaires équipe</a>
