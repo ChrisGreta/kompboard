@@ -40,7 +40,7 @@ final class Pedagogie
         $card = $rows[0];
 
         $card['labels'] = Database::fetchAll(
-            'SELECT l.name, l.color, l.family FROM board_card_labels cl
+            'SELECT l.id, l.name, l.color, l.family FROM board_card_labels cl
              JOIN board_labels l ON l.id = cl.label_id
              WHERE cl.card_id = :c ORDER BY l.family, l.name', ['c' => $cardId]
         );
@@ -553,48 +553,6 @@ final class Pedagogie
             $labels[(int) $row['card_id']][] = $row;
         }
 
-        $cellStates = [];
-        $learnerCount = 1;
-        try {
-            $learnerRows = self::learners($boardId);
-            $learnerCount = max(1, count($learnerRows));
-            $memberFilter = '';
-            $memberParams = ['id' => $boardId];
-            if ($learnerRows !== []) {
-                $placeholders = [];
-                foreach ($learnerRows as $index => $learnerRow) {
-                    $placeholders[] = ':m' . $index;
-                    $memberParams['m' . $index] = (int) $learnerRow['id'];
-                }
-                $memberFilter = ' AND ck.member_id IN (' . implode(', ', $placeholders) . ')';
-            }
-            foreach (Database::fetchAll(
-                'SELECT cr.card_id, ck.state, COUNT(*) AS nb
-                 FROM board_card_criterion_checks ck
-                 JOIN board_card_criteria cr ON cr.id = ck.criterion_id
-                 JOIN board_cards c ON c.id = cr.card_id
-                 WHERE c.board_id = :id' . $memberFilter . '
-                 GROUP BY cr.card_id, ck.state', $memberParams
-            ) as $row) {
-                $cellStates[(int) $row['card_id']]['crit'][(string) $row['state']] = (int) $row['nb'];
-            }
-            foreach (Database::fetchAll(
-                'SELECT it.card_id, it.item_type, ck.state, COUNT(*) AS nb
-                 FROM board_card_item_checks ck
-                 JOIN board_card_items it ON it.id = ck.card_item_id
-                 JOIN board_cards c ON c.id = it.card_id
-                 WHERE c.board_id = :id' . $memberFilter . '
-                 GROUP BY it.card_id, it.item_type, ck.state', $memberParams
-            ) as $row) {
-                $key = (string) $row['item_type'] === 'savoir_faire' ? 'sf' : 'sv';
-                $cellStates[(int) $row['card_id']][$key][(string) $row['state']] = (int) $row['nb'];
-            }
-        } catch (\Throwable $e) {
-            $cellStates = [];
-            $learnerCount = 1;
-        }
-
-
         $onCard = [];
         $trainerCount = [];
         foreach (self::trainers($boardId) as $trainer) {
@@ -616,31 +574,6 @@ final class Pedagogie
             $card['savoir_faire_green'] = $sfGreen;
             $card['savoirs_total'] = $svTotal;
             $card['savoirs_green'] = $svGreen;
-            $cellsTotal = ($critTotal + $sfTotal + $svTotal) * $learnerCount;
-            $okCells = 0;
-            $partCells = 0;
-            $koCells = 0;
-            $naCells = 0;
-            foreach (['crit', 'sf', 'sv'] as $kind) {
-                foreach (($cellStates[$id][$kind] ?? []) as $state => $nb) {
-                    if (in_array($state, ['satisfait', 'fait', 'acquis'], true)) {
-                        $okCells += (int) $nb;
-                    } elseif (in_array($state, ['partiel', 'en_cours'], true)) {
-                        $partCells += (int) $nb;
-                    } elseif (in_array($state, ['non_satisfait', 'non_fait', 'non_acquis'], true)) {
-                        $koCells += (int) $nb;
-                    } else {
-                        $naCells += (int) $nb;
-                    }
-                }
-            }
-            $card['cells_total'] = $cellsTotal;
-            $card['cells_ok'] = $okCells;
-            $card['cells_part'] = $partCells;
-            $card['cells_ko'] = $koCells;
-            $card['cells_na'] = $naCells;
-            $card['cells_empty'] = max(0, $cellsTotal - ($okCells + $partCells + $koCells + $naCells));
-            $card['pct_valid'] = $cellsTotal > 0 ? min(100, (int) round(100 * $okCells / $cellsTotal)) : 0;
             $card['labels'] = $labels[$id] ?? [];
             $card['trainers'] = $onCard[$id] ?? [];
             $card['initials'] = array_map(static fn (array $t): string => (string) $t['initials'], $card['trainers']);
