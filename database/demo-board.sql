@@ -545,3 +545,30 @@ INSERT INTO board_validations (card_id, member_id, trainer_member_id, verdict, c
 (2, 1, 3, 'satisfait', 'Seconde lecture du tableau de bord, avis confirmé.', '2026-12-14 11:30:00');
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Etats de controle pour la demonstration : un jeu deterministe par formateur,
+-- pour que les compteurs et la matrice controles x formateurs ne soient pas vides.
+INSERT IGNORE INTO board_card_criterion_checks (criterion_id, member_id, state, source, checked_at)
+SELECT c.id, a.id,
+       CASE
+           WHEN MOD(c.id * 7 + a.id * 3, 11) = 0 THEN 'non_satisfait'
+           WHEN MOD(c.id * 5 + a.id * 2, 7) = 0 THEN 'partiel'
+           WHEN MOD(c.id + a.id, 13) = 0 THEN 'non_applicable'
+           ELSE 'satisfait'
+       END,
+       'individuel', NOW()
+FROM board_card_criteria c
+JOIN board_cards bd ON bd.id = c.card_id
+JOIN board_apprenants a ON a.board_id = bd.board_id;
+
+INSERT IGNORE INTO board_card_item_checks (card_item_id, member_id, state, source, checked_at)
+SELECT i.id, a.id,
+       CASE
+           WHEN MOD(i.id * 7 + a.id * 3, 11) = 0 THEN 'non_fait'
+           WHEN MOD(i.id + a.id, 13) = 0 THEN 'non_applicable'
+           ELSE 'fait'
+       END,
+       'individuel', NOW()
+FROM board_card_items i
+JOIN board_cards bd ON bd.id = i.card_id
+JOIN board_apprenants a ON a.board_id = bd.board_id;
