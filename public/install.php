@@ -252,6 +252,27 @@ if ($doDemo && $pdo instanceof PDO) {
         }
     }
 }
+// Nettoyage des tables heritees hors prefixe (ancien kanban uniquement).
+$legacyTables = [];
+try {
+    $legacyTables = \App\Core\Schema::legacyTables();
+} catch (Throwable $e) {
+    $legacyTables = [];
+}
+$cleanupReport = null;
+$cleanupErrors = [];
+if (isset($_POST['cleanup']) && $allowed && $pdo instanceof PDO) {
+    if (trim((string) ($_POST['confirm'] ?? '')) !== 'SUPPRIMER') {
+        $cleanupErrors[] = 'Ecrivez SUPPRIMER en majuscules pour confirmer.';
+    } else {
+        try {
+            $cleanupReport = \App\Core\Schema::dropLegacy();
+            $legacyTables = \App\Core\Schema::legacyTables();
+        } catch (Throwable $e) {
+            $cleanupErrors[] = 'Suppression interrompue : ' . $e->getMessage();
+        }
+    }
+}
 ?>
 <!doctype html>
 <html lang="fr">
@@ -376,6 +397,28 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
             <button type="submit" name="demo" value="1">Charger la démonstration</button>
         </form>
     <?php endif; ?>
+<?php endif; ?>
+
+<?php if ($legacyTables !== [] || $cleanupReport !== null || $cleanupErrors !== []): ?>
+<h2>Tables héritées hors préfixe</h2>
+<?php foreach ($cleanupErrors as $message): ?>
+    <p class="warn"><?= htmlspecialchars($message) ?></p>
+<?php endforeach; ?>
+<?php if ($cleanupReport !== null): ?>
+    <p class="ok"><?= count($cleanupReport) ?> table(s) supprimée(s) : <?= htmlspecialchars(implode(', ', $cleanupReport)) ?>.</p>
+<?php endif; ?>
+<?php if ($legacyTables !== []): ?>
+    <p>Ces tables de l'ancien kanban ne sont plus utilisées. Les tables de certif-buffer (<code>rncp_</code>, <code>reac_</code>, <code>ref_</code>, <code>audit_</code>, <code>bo_</code>, <code>carto_</code>) ne sont pas concernées et ne seront pas supprimées.</p>
+    <ul>
+    <?php foreach ($legacyTables as $table): ?>
+        <li><code><?= htmlspecialchars($table) ?></code></li>
+    <?php endforeach; ?>
+    </ul>
+    <form method="post">
+        <p><label>Écrivez SUPPRIMER pour confirmer<br><input type="text" name="confirm" autocomplete="off"></label></p>
+        <button type="submit" name="cleanup" value="1">Supprimer ces tables</button>
+    </form>
+<?php endif; ?>
 <?php endif; ?>
 
 <p class="note">Aucune table de suivi de version : l'état est lu dans <code>information_schema</code>, ce qui rend l'installation rejouable. Un script contenant une table hors préfixe <code>board_</code> est refusé.</p>
