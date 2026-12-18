@@ -45,8 +45,7 @@ final class WebRouter
         // Les pages du modele kanban (tableau de bord, calendrier, recherche, tableaux)
         // et l'administration lisent des colonnes absentes du schema board_* :
         // on renvoie vers le tableau formateur, sauf pour la maintenance qui reste utile.
-        $legacyPages = in_array($first, ['dashboard', 'calendar', 'search', 'boards'], true)
-            || ($first === 'admin' && ($segments[1] ?? '') !== 'maintenance');
+        $legacyPages = in_array($first, ['dashboard', 'calendar', 'search', 'boards'], true);
         if ($legacyPages) {
             Session::flash('info', 'Cette page sera reconstruite sur le nouveau modele : le tableau formateur est accessible a l accueil.');
             Response::redirect('/');
@@ -60,8 +59,8 @@ final class WebRouter
         switch ($first) {
             case '':
                 $controller = FormateurController::class;
-                $action = 'show';
-                $params = [''];
+                $action = 'index';
+                $params = [];
                 break;
             case 'dashboard':
                 $controller = DashboardController::class;
