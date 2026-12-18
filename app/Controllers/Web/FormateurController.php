@@ -75,39 +75,15 @@ final class FormateurController extends BaseController
             }
 
             $members = Pedagogie::members($id);
-            $blocks = [
-                $this->block(
-                    'criteres',
-                    'Critères d’évaluation',
-                    Pedagogie::criteria($id),
-                    Pedagogie::criterionStates($id),
-                    $members,
-                    ['satisfait', 'partiel', 'non_satisfait', 'non_applicable']
-                ),
-                $this->block(
-                    'savoir-faire',
-                    'Savoir-faire',
-                    Pedagogie::items($id, 'savoir_faire'),
-                    Pedagogie::itemStates($id),
-                    $members,
-                    ['fait', 'non_fait', 'non_applicable']
-                ),
-                $this->block(
-                    'savoirs',
-                    'Savoirs',
-                    Pedagogie::items($id, 'savoir'),
-                    Pedagogie::itemStates($id),
-                    $members,
-                    ['fait', 'non_fait', 'non_applicable']
-                ),
-            ];
+            $kanban = Pedagogie::kanban($id);
 
             $user = \App\Core\App::requireUser();
             Response::view('formateur/show', [
                 'layout'  => null,
                 'board'   => $board,
                 'members' => $members,
-                'blocks'  => $blocks,
+                'columns' => $kanban['columns'],
+                'totals'  => $kanban['totals'],
                 'isAdmin' => ($user['role'] ?? '') === 'admin',
                 'version' => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             ]);
