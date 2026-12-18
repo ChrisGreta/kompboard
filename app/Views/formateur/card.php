@@ -3,6 +3,7 @@ $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt'));
 $card = $detail['card'];
 $learners = $detail['learners'] ?? [];
 $trainers = $detail['trainers'] ?? [];
+$members = $members ?? ($detail['learners'] ?? []);
 $totalMembers = max(1, count($members));
 
 $pill = static function (array $states) use ($learners): array {
@@ -70,6 +71,7 @@ main.cardmain{max-width:820px;padding:18px 20px 40px}
     'navSub'    => 'Carte · ' . (string) ($card['column_title'] ?? ''),
     'navActive' => 'dashboard',
     'isAdmin'   => $isAdmin ?? false,
+    'canCreate' => $canCreate ?? ($isAdmin ?? false),
 ]) ?>
 <main class="cardmain">
 <a class="back" href="<?= url('/formateur/' . (int) $board['id']) ?>">← Retour au plateau</a>
