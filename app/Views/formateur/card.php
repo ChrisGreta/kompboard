@@ -235,6 +235,7 @@ $lists = [
                 <span class="ko"><b>✕</b> Non acquis</span>
                 <span><b>·</b> À venir</span>
             </div>
+            <p class="muted" style="margin:0 0 10px">La pastille de gauche applique l’état à tout le groupe ; ouvrez ensuite la ligne pour traiter un élève seul.</p>
 
             <?php foreach ($lines as $line): ?>
                 <?php
@@ -443,6 +444,6 @@ $lists = [
 </nav>
 </main>
 <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
-<script src="<?= url('/public/js/kompboard-checks.js') ?>" defer></script>
+<script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 </body>
 </html>
