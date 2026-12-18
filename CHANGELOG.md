@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.36.0 — Vue étudiant accessible
+
+- Le menu Vue ouvre la vue de n'importe quel étudiant, y compris pour un formateur de la session et non plus seulement pour l'administration.
+- Un incident d'affichage ne produit plus une page d'erreur interne : la raison est écrite à l'écran et dans le journal, avec une vue de repli.
+
+
 ## 0.35.9 — En-tête du plateau allégé
 
 - L'en-tête du plateau ne garde que la barre de progression et une ligne de synthèse : compétences, critères, savoir-faire et savoirs validés.
