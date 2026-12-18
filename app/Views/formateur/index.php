@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tableau de bord · KompBoard</title>
+<title>Formations · KompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 .h2{margin:0 0 14px;font-size:16px;color:var(--marine)}
@@ -24,7 +24,7 @@
 </head>
 <body>
 <?= \App\Core\View::partial('_nav', [
-    'navTitle'  => 'Tableau de bord',
+    'navTitle'  => 'KompBoard',
     'navSub'    => count($cards) . ' formation(s) suivie(s)',
     'navActive' => 'dashboard',
     'isAdmin'   => $isAdmin ?? false,
