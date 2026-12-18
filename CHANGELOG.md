@@ -1,5 +1,11 @@
 # Journal des évolutions — KompBoard
 
+## 0.35.0 — Compteur de validation par compétence
+
+- Chaque compétence porte désormais son pourcentage de validations, calculé comme pour la formation : cases vertes divisées par le nombre de contrôles de la compétence multiplié par le nombre d'apprenants.
+- Il s'affiche sur la carte, en pastille à côté des comptes de critères, de savoir-faire et de savoirs, avec une barre tricolore fine, et en grand dans le popover avec le détail cases vertes, en cours, à revoir et non renseignées.
+
+
 ## 0.34.9 — Comptage par apprenant
 
 - Chaque contrôle est désormais compté pour chaque apprenant : le pourcentage est le nombre de validations obtenues divisé par les 270 contrôles multipliés par le nombre d'apprenants du tableau.
