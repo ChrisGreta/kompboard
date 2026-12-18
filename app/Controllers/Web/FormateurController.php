@@ -81,8 +81,10 @@ final class FormateurController extends BaseController
             $total = count($members);
             $counts = [];
             $detail = [];
+            $cells = [];
             foreach ($members as $member) {
                 $state = $states[(int) $row['id']][(int) $member['id']] ?? null;
+                $cells[(int) $member['id']] = $state;
                 if ($state === null) {
                     continue;
                 }
@@ -100,6 +102,7 @@ final class FormateurController extends BaseController
                 'majority' => $majority,
                 'reach'    => $counts[$majority ?? ''] ?? 0,
                 'detail'   => $detail,
+                'cells'    => $cells,
             ];
         }
 
