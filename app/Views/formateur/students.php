@@ -55,6 +55,9 @@ input[type=text],input[type=email]{height:34px;border:1px solid var(--bord);bord
                 <td><?= e((string) ($student['email'] ?? '')) ?></td>
                 <td><span class="tag <?= (int) $student['active'] === 1 ? '' : 'off' ?>"><?= (int) $student['active'] === 1 ? 'actif' : 'inactif' ?></span></td>
                 <td>
+                    <?php if (!empty($isAdmin)): ?>
+                        <a class="btn ghost" href="<?= url('/eleve/apercu/' . (int) $student['id']) ?>">Vue apprenant</a>
+                    <?php endif; ?>
                     <form method="post" style="display:inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="toggle">
