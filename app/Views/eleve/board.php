@@ -36,6 +36,16 @@ article h2{margin:0;font-size:14px;color:#1B3A4B;display:flex;gap:8px;align-item
 @media(max-width:820px){.cols{grid-template-columns:1fr}}
 .bar{height:7px;border-radius:999px;background:#EEF0F4;overflow:hidden;margin:10px 0 6px}
 .bar>span{display:block;height:100%;background:#1E8E3E}
+.bar--split{display:flex;height:20px;border-radius:6px;overflow:hidden;background:#EEF0F4;margin:8px 0 6px}
+.bar--split span.seg{display:flex;align-items:center;justify-content:center;height:100%;font-size:10px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden}
+.seg.g{background:#188038}.seg.a{background:#FBBC04;color:#3C2A00}
+.seg.r{background:#D93025;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.4) 0 4px,rgba(255,255,255,0) 4px 8px)}
+.seg.b{background:#1A73E8}
+.prog{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.prog h2{margin:0;font-size:14px;color:#1B3A4B}
+.prog .n{margin:4px 0 0}
+.lgd{display:inline-block;width:9px;height:9px;border-radius:999px;margin:0 3px 0 8px;vertical-align:middle}
+.lgd.g{background:#188038}.lgd.a{background:#FBBC04}.lgd.r{background:#D93025}.lgd.b{background:#1A73E8}
 .n{font-size:12px;color:#6B7280;margin:0}
 details{margin:10px 0 0}
 summary{cursor:pointer;font-size:12px;color:#4904FD}
@@ -73,6 +83,33 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
         <div class="kpi"><b><?= (int) $enCours ?></b><span>En cours</span></div>
         <div class="kpi"><b><?= count($cards) ?></b><span>Compétences au total</span></div>
     </div>
+
+    <?php
+    $mp = $prog ?? ['total' => 0, 'filled' => 0, 'green' => 0, 'amber' => 0, 'red' => 0, 'grey' => 0, 'empty' => 0, 'pct' => 0];
+    $mpTotal = max(1, (int) $mp['total']);
+    $mpEmp = max(0, (int) $mp['total'] - ((int) $mp['green'] + (int) $mp['amber'] + (int) $mp['red'] + (int) $mp['grey']));
+    $mpSegments = [
+        ['key' => 'b', 'count' => $mpEmp, 'label' => 'non évalué'],
+        ['key' => 'g', 'count' => (int) $mp['green'], 'label' => 'acquis'],
+        ['key' => 'r', 'count' => (int) $mp['red'], 'label' => 'à revoir'],
+        ['key' => 'a', 'count' => (int) $mp['amber'], 'label' => 'en cours'],
+    ];
+    ?>
+    <?php if ((int) $mp['total'] > 0): ?>
+    <section class="prog">
+        <h2>Ma progression</h2>
+        <div class="bar bar--split" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $mp['pct'] ?>" title="<?= (int) $mp['pct'] ?> % de mes contrôles renseignés">
+            <?php foreach ($mpSegments as $seg): ?>
+                <?php
+                $segPct = round(100 * (int) $seg['count'] / $mpTotal, 1);
+                if ($segPct <= 0) { continue; }
+                ?>
+                <span class="seg <?= e($seg['key']) ?>" style="width:<?= $segPct ?>%" title="<?= (int) $seg['count'] ?> <?= e($seg['label']) ?>"><?= $segPct >= 11 ? (int) round($segPct) . '%' : '' ?></span>
+            <?php endforeach; ?>
+        </div>
+        <p class="n"><b><?= (int) $mp['pct'] ?> %</b> de mes contrôles renseignés · <span class="lgd g"></span><?= (int) $mp['green'] ?> <span class="lgd a"></span><?= (int) $mp['amber'] ?> <span class="lgd r"></span><?= (int) $mp['red'] ?> <span class="lgd b"></span><?= $mpEmp ?> sur <?= (int) $mp['total'] ?></p>
+    </section>
+    <?php endif; ?>
 
     <p class="rule">Une compétence passe <strong>en cours</strong> dès qu'une de ses listes est renseignée, bascule <strong>à consolider</strong> dès qu'un élément est marqué non acquis, et devient <strong>acquise</strong> quand tous ses critères sont atteints.</p>
 
