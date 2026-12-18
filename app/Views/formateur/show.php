@@ -6,13 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($board['title']) ?> · KompBoard</title>
 <style>
-:root{--marine:#1B3A4B;--violet:#4904FD;--vert:#1E8E3E;--rouge:#D93025;--partiel:#9A7B00;--na:#6B4E9B;--fond:#F7F7FA}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;color:#1F2937;background:var(--fond)}
-header.top{padding:20px 24px 12px;background:var(--marine);color:#fff}
-header.top h1{margin:0;font-size:20px}
-header.top .sub{margin:6px 0 0;font-size:13px;opacity:.85}
-main{padding:16px 20px 40px;max-width:1200px;margin:0 auto}
+<?= \App\Core\View::partial('_navcss') ?>
+main{max-width:1200px}
 details.bloc{background:#fff;border:1px solid #E5E7EB;border-radius:12px;margin:0 0 14px}
 details.bloc>summary{cursor:pointer;padding:14px 16px;font-weight:600;color:var(--marine);display:flex;gap:12px;align-items:center;list-style:none}
 details.bloc>summary::-webkit-details-marker{display:none}
@@ -43,10 +38,12 @@ footer{padding:16px;text-align:center;font-size:12px;color:#6B7280}
 </style>
 </head>
 <body>
-<header class="top">
-    <h1><?= e($board['title']) ?></h1>
-    <p class="sub"><?= e($board['code_rncp'] ?? '') ?> · <?= count($members) ?> formateur(s) · <?= e($board['folder_name'] ?? '') ?></p>
-</header>
+<?= \App\Core\View::partial('_nav', [
+    'navTitle'  => (string) $board['title'],
+    'navSub'    => trim(((string) ($board['code_rncp'] ?? '')) . ' · ' . count($members) . ' formateur(s) · ' . (string) ($board['folder_name'] ?? ''), ' ·'),
+    'navActive' => 'dashboard',
+    'isAdmin'   => $isAdmin ?? false,
+]) ?>
 <main>
 <?php foreach ($blocks as $block): ?>
     <details class="bloc">
