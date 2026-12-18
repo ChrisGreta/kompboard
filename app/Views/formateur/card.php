@@ -67,6 +67,29 @@ main.cardmain{max-width:900px;padding:18px 20px 40px}
 .acc>summary::before{content:"▸";color:#9CA3AF;font-size:11px}
 .acc[open]>summary::before{content:"▾"}
 .acc__b{padding:0 12px 12px}
+.launch{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.launch__b{flex:1 1 30%;min-width:150px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:600;color:#1B3A4B;text-decoration:none;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.launch__b b{background:#EEF2FF;color:#3730A3;border-radius:999px;padding:1px 8px;font-size:12px}
+.sheet{display:none;position:fixed;inset:0;z-index:60}
+.sheet:target{display:block}
+.sheet__back{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+.sheet__c{position:absolute;left:0;right:0;bottom:0;top:5%;background:#F8FAFC;border-radius:14px 14px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.sheet__h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#fff;border-bottom:1px solid #E5E7EB}
+.sheet__t{font-size:15px;font-weight:700;color:#1B3A4B}
+.sheet__x{text-decoration:none;color:#6B7280;font-size:17px;line-height:1;padding:2px 6px}
+.sheet__tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fff;border-bottom:1px solid #E5E7EB}
+.sheet__tabs a{flex:0 0 auto;text-decoration:none;font-size:12px;font-weight:600;color:#6B7280;border:1px solid #E5E7EB;border-radius:999px;padding:5px 10px}
+.sheet__tabs a.on{background:#4904FD;border-color:#4904FD;color:#fff}
+.sheet__tabs a span{opacity:.7;margin-left:4px}
+.sheet__b{overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 30px}
+.item{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid #E5E7EB;border-radius:10px;padding:6px 8px;margin-bottom:6px}
+.item .chk{margin:0;flex:0 0 auto;padding-top:2px}
+.item__d{flex:1;min-width:0}
+.item__d>summary{list-style:none;display:flex;gap:10px;align-items:baseline;cursor:pointer;padding:2px 0}
+.item__d>summary::-webkit-details-marker{display:none}
+.item__l{flex:1;font-size:13px;color:#111827;line-height:1.35}
+.item__d .count{flex:0 0 auto;font-size:12px;color:#6B7280}
+.item__b{padding:6px 0 2px;border-top:1px dashed #EEF2F7;margin-top:4px}
 .meta{display:grid;grid-template-columns:140px 1fr;gap:8px;margin:14px 0 0;font-size:13px}
 .meta dt{color:#6B7280}
 .meta dd{margin:0;color:#1F2937}
@@ -177,88 +200,107 @@ $lists = [
     'savoir-faire' => ['Savoir-faire', 'item', $detail['savoir_faire']],
     'savoirs'      => ['Savoirs', 'item', $detail['savoirs']],
 ];
-$current = $lists[$tab] ?? $lists['criteres'];
-[$listTitle, $listKind, $lines] = $current;
 ?>
-<?php if ($tab !== '' && isset($lists[$tab])): ?>
+<div class="launch">
+    <?php foreach ($lists as $lk => [$lt, , $lr]): ?>
+        <a class="launch__b" href="#liste-<?= e($lk) ?>"><span><?= e($lt) ?></span><b><?= count($lr) ?></b></a>
+    <?php endforeach; ?>
+</div>
 
-    <h2 style="margin:0 0 4px;font-size:16px;color:#1B3A4B"><?= e($listTitle) ?> <span class="count">(<?= count($lines) ?>)</span></h2>
-    <p class="sub">Cochez pour tout le groupe, puis ajustez élève par élève dans l’accordéon.</p>
-
-    <?php if ($learners === []): ?>
-        <p class="muted" style="background:#FEF7E0;border-radius:8px;padding:8px 10px">
-            Aucun élève n’est inscrit à cette session : les coches individuelles sont impossibles.
-            <a href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>">Inscrire des élèves</a>.
-        </p>
-    <?php endif; ?>
-
-    <div class="legend">
-        <span class="ok"><b>✓</b> Acquis</span>
-        <span class="mid"><b>~</b> En cours</span>
-        <span class="ko"><b>✕</b> Non acquis</span>
-        <span><b>·</b> À venir</span>
-    </div>
-
-    <?php foreach ($lines as $line): ?>
-        <?php
-        [$ok, $seen] = $ratio($line);
-        $cur = $stateOf($line);
-        $total = count($learners);
-        ?>
-        <section class="sect" data-ok="<?= (int) $ok ?>" data-total="<?= (int) $total ?>">
-            <div class="line" style="align-items:flex-start">
-                <span class="txt"><?= e((string) $line['label']) ?></span>
-                <span class="count" data-role="group-count"><?= (int) $ok ?>/<?= $total ?></span>
-                <?php if ($canEdit && $total > 0): ?>
-                    <form class="chk" method="post" action="<?= url($base) ?>" data-ajax="1">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="do" value="check_all">
-                        <input type="hidden" name="kind" value="<?= e($listKind) ?>">
-                        <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
-                        <input type="hidden" name="tab" value="<?= e($tab) ?>">
-                        <input type="hidden" name="state" value="<?= e($nextState($cur)) ?>">
-                        <button class="<?= $stateClass($cur) ?>" type="submit" data-state="<?= e($cur) ?>" title="Groupe : cliquez pour changer l’état de tous les élèves" aria-label="État du groupe : <?= e($statesLabel[$cur] ?? 'À venir') ?>"><?= $stateSymbol($cur) ?></button>
-                    </form>
-                <?php else: ?>
-                    <span class="count"><?= e($statesLabel[$cur] ?? 'À venir') ?></span>
-                <?php endif; ?>
+<?php foreach ($lists as $key => [$title, $kind, $lines]): ?>
+<div class="sheet" id="liste-<?= e($key) ?>">
+    <a class="sheet__back" href="#" aria-label="Fermer"></a>
+    <div class="sheet__c">
+        <div class="sheet__h">
+            <span class="sheet__t"><?= e($title) ?></span>
+            <a class="sheet__x" href="#" aria-label="Fermer">✕</a>
+        </div>
+        <div class="sheet__tabs">
+            <?php foreach ($lists as $k2 => [$t2, , $r2]): ?>
+                <a class="<?= $k2 === $key ? 'on' : '' ?>" href="#liste-<?= e($k2) ?>"><?= e($t2) ?><span><?= count($r2) ?></span></a>
+            <?php endforeach; ?>
+        </div>
+        <div class="sheet__b">
+            <?php if ($learners === []): ?>
+                <p class="muted" style="background:#FEF7E0;border-radius:8px;padding:8px 10px">
+                    Aucun élève n’est inscrit à cette session.
+                    <a href="<?= url('/formateur/' . (int) $board['id'] . '/etudiants') ?>">Inscrire des élèves</a>.
+                </p>
+            <?php endif; ?>
+            <div class="legend">
+                <span class="ok"><b>✓</b> Acquis</span>
+                <span class="mid"><b>~</b> En cours</span>
+                <span class="ko"><b>✕</b> Non acquis</span>
+                <span><b>·</b> À venir</span>
             </div>
 
-            <?php if ($canEdit && $total > 0): ?>
-            <details class="eleves">
-                <summary>Élèves (<?= $total ?>)</summary>
-                <?php foreach ($learners as $m): ?>
-                    <?php
-                    $state = 'acquis';
-                    $mine = '';
-                    foreach (($line['states'] ?? []) as $sid => $st) {
-                        if ((int) $sid === (int) $m['id']) {
-                            $mine = (string) $st;
-                        }
-                    }
-                    ?>
-                    <div class="line">
-                        <span class="txt"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></span>
+            <?php foreach ($lines as $line): ?>
+                <?php
+                [$ok, $seen] = $ratio($line);
+                $cur = $stateOf($line);
+                $total = count($learners);
+                ?>
+                <div class="item" data-ok="<?= (int) $ok ?>" data-total="<?= (int) $total ?>">
+                    <?php if ($canEdit && $total > 0): ?>
                         <form class="chk" method="post" action="<?= url($base) ?>" data-ajax="1">
                             <?= csrf_field() ?>
-                            <input type="hidden" name="do" value="check">
-                            <input type="hidden" name="kind" value="<?= e($listKind) ?>">
+                            <input type="hidden" name="do" value="check_all">
+                            <input type="hidden" name="kind" value="<?= e($kind) ?>">
                             <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
-                            <input type="hidden" name="member" value="<?= (int) $m['id'] ?>">
+                            <input type="hidden" name="tab" value="<?= e($key) ?>">
                             <input type="hidden" name="etudiant" value="<?= $studentId ?>">
-                            <input type="hidden" name="tab" value="<?= e($tab) ?>">
-                            <input type="hidden" name="state" value="<?= e($nextState($mine)) ?>">
-                            <button class="<?= $stateClass($mine) ?>" type="submit" data-state="<?= e($mine) ?>" title="Cliquez pour changer l’état" aria-label="État actuel : <?= e($statesLabel[$mine] ?? 'À venir') ?>"><?= $stateSymbol($mine) ?></button>
+                            <input type="hidden" name="state" value="<?= e($nextState($cur)) ?>">
+                            <button class="<?= $stateClass($cur) ?>" type="submit" data-state="<?= e($cur) ?>" title="Groupe : cliquez pour changer l’état de tous les élèves" aria-label="État du groupe : <?= e($statesLabel[$cur] ?? 'À venir') ?>"><?= $stateSymbol($cur) ?></button>
                         </form>
-                    </div>
-                <?php endforeach; ?>
-            </details>
-            <?php endif; ?>
-        </section>
-    <?php endforeach; ?>
-    <?php if ($lines === []): ?><p class="muted">Aucun élément enregistré.</p><?php endif; ?>
+                    <?php endif; ?>
+                    <details class="item__d">
+                        <summary>
+                            <span class="item__l"><?= e((string) $line['label']) ?></span>
+                            <span class="count" data-role="group-count"><?= (int) $ok ?>/<?= $total ?></span>
+                        </summary>
+                        <div class="item__b">
+                            <?php if ($total === 0): ?>
+                                <p class="muted" style="margin:0">Aucun élève inscrit : rien à cocher.</p>
+                            <?php endif; ?>
+                            <?php foreach ($learners as $m): ?>
+                                <?php
+                                $mine = '';
+                                foreach (($line['states'] ?? []) as $sid => $st) {
+                                    if ((int) $sid === (int) $m['id']) {
+                                        $mine = (string) $st;
+                                    }
+                                }
+                                ?>
+                                <div class="line">
+                                    <span class="txt"><?= e($m['first_name'] . ' ' . $m['last_name']) ?></span>
+                                    <?php if ($canEdit): ?>
+                                        <form class="chk" method="post" action="<?= url($base) ?>" data-ajax="1">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="do" value="check">
+                                            <input type="hidden" name="kind" value="<?= e($kind) ?>">
+                                            <input type="hidden" name="item" value="<?= (int) $line['id'] ?>">
+                                            <input type="hidden" name="member" value="<?= (int) $m['id'] ?>">
+                                            <input type="hidden" name="etudiant" value="<?= $studentId ?>">
+                                            <input type="hidden" name="tab" value="<?= e($key) ?>">
+                                            <input type="hidden" name="state" value="<?= e($nextState($mine)) ?>">
+                                            <button class="<?= $stateClass($mine) ?>" type="submit" data-state="<?= e($mine) ?>" title="Cliquez pour changer l’état" aria-label="État actuel : <?= e($statesLabel[$mine] ?? 'À venir') ?>"><?= $stateSymbol($mine) ?></button>
+                                        </form>
+                                    <?php else: ?>
+                                        <span class="count"><?= e($statesLabel[$mine] ?? 'À venir') ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                </div>
+            <?php endforeach; ?>
+            <?php if ($lines === []): ?><p class="muted">Aucun élément enregistré.</p><?php endif; ?>
+        </div>
+    </div>
+</div>
+<?php endforeach; ?>
 
-<?php elseif (in_array($tab, ['commentaires', 'echanges'], true)): ?>
+<?php if (in_array($tab, ['commentaires', 'echanges'], true)): ?>
 
     <?php if ($canEdit): ?>
         <section class="panelc">
@@ -342,7 +384,7 @@ $current = $lists[$tab] ?? $lists['criteres'];
         </article>
     <?php endforeach; ?>
 
-<?php else: ?>
+<?php elseif ($tab === 'cahier'): ?>
 
     <?php if ($canEdit): ?>
         <section class="panelc">
@@ -392,9 +434,6 @@ $current = $lists[$tab] ?? $lists['criteres'];
 
 <?php endif; ?>
 <nav class="tabs tabs--bottom">
-    <a class="<?= $tab === 'criteres' ? 'on' : '' ?>" href="<?= url($base . '/criteres') . $q ?>">Critères (<?= count($detail['criteria']) ?>)</a>
-    <a class="<?= $tab === 'savoir-faire' ? 'on' : '' ?>" href="<?= url($base . '/savoir-faire') . $q ?>">Savoir-faire (<?= count($detail['savoir_faire']) ?>)</a>
-    <a class="<?= $tab === 'savoirs' ? 'on' : '' ?>" href="<?= url($base . '/savoirs') . $q ?>">Savoirs (<?= count($detail['savoirs']) ?>)</a>
     <a class="<?= $tab === 'commentaires' ? 'on' : '' ?>" href="<?= url($base . '/commentaires') . $q ?>">Commentaires équipe (<?= (int) ($teamCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'echanges' ? 'on' : '' ?>" href="<?= url($base . '/echanges') . $q ?>">Élève (<?= (int) ($learnerCount ?? 0) ?>)</a>
     <a class="<?= $tab === 'activites' ? 'on' : '' ?>" href="<?= url($base . '/activites') . $q ?>">Activités (<?= count($activities ?? []) ?>)</a>
