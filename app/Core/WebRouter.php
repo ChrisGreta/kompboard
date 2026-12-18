@@ -120,7 +120,7 @@ final class WebRouter
                 $controller = FormateurController::class;
                 if (($segments[2] ?? '') === 'carte') {
                     $action = 'card';
-                    $params = [$segments[1] ?? '', $segments[3] ?? ''];
+                    $params = [$segments[1] ?? '', $segments[3] ?? '', $segments[4] ?? ''];
                 } elseif (($segments[2] ?? '') === 'etudiants') {
                     $action = 'students';
                     $params = [$segments[1] ?? ''];
