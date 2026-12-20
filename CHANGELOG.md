@@ -1,3 +1,9 @@
+## 0.36.5 — 20/12/2026
+- La barre d'onglets de l'administration devient identique sur tous les écrans : Dossiers, Formations,
+  Utilisateurs, Maintenance, Déploiement, Base tampon, avec le même style et le même libellé partout.
+- Les pages Dossiers, Formations, Maintenance et Base tampon n'affichent plus « Tableaux » ni une barre
+  amputée de Déploiement.
+
 ## 0.36.4 — 20/12/2026
 - Le volet de gauche des pages rendues par l'ancien gabarit (Dossiers, Maintenance, formations) reprend
   le menu du reste de l'application : Formations, Administration, puis Dossiers avec « Toutes les
