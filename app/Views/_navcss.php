@@ -113,3 +113,22 @@ html[data-theme="dark"] .bcard{border-color:#243147}
 html[data-theme="dark"] code{background:#182338;color:#CFE0F0}
 html[data-theme="dark"] .grp{color:#7A93A8}
 html[data-theme="dark"] footer{color:#8FA3B6}
+/* Icones d'en-tete et menu du compte */
+.kbicon{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;border:0;cursor:pointer;padding:0}
+.kbicon:hover{background:rgba(255,255,255,.28)}
+.kbicon.is-idle{cursor:default;opacity:.85}
+.kbicon__moon{display:none}
+html[data-theme="dark"] .kbicon__sun{display:none}
+html[data-theme="dark"] .kbicon__moon{display:block}
+.kbicon__badge{position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;border-radius:999px;background:#D93025;color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 3px}
+.kbuser{position:relative}
+.kbuser>summary{list-style:none;cursor:pointer}
+.kbuser>summary::-webkit-details-marker{display:none}
+.kbpanel{position:absolute;right:0;top:42px;min-width:210px;background:#fff;border:1px solid #DCE7F1;border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:6px;display:flex;flex-direction:column;z-index:70}
+.kbpanel a,.kbpanel button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:8px;border:0;background:none;font:inherit;font-size:13px;color:#1F3A4D;text-decoration:none;cursor:pointer}
+.kbpanel a:hover,.kbpanel button:hover{background:#E7F0F8}
+.kbpanel form{margin:0}
+.kbpanel__danger{color:#B42318}
+html[data-theme="dark"] .kbpanel{background:#132C3A;border-color:#1E3D4E}
+html[data-theme="dark"] .kbpanel a,html[data-theme="dark"] .kbpanel button{color:#C7D8E4}
+html[data-theme="dark"] .kbpanel a:hover,html[data-theme="dark"] .kbpanel button:hover{background:#1B3B4C}

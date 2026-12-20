@@ -1,3 +1,11 @@
+## 0.36.11 — 20/12/2026
+- Les entrees du profil quittent le volet et reviennent dans le menu du compte, ouverts par
+  l'avatar de l'en-tete : Mon compte, Mot de passe, Administration, Calendrier, Visite guidee
+  et Se deconnecter, en CSS pur.
+- L'en-tete retrouve la lune pour basculer clair / sombre et la cloche des notifications,
+  prete pour le futur systeme, avec sa pastille de compteur.
+- Le volet reste donc consacre aux formations, a l'administration et aux dossiers.
+
 ## 0.36.10 — 20/12/2026
 - Le nom affiche ne depend plus de la configuration du serveur : les anciens gabarits
   reprennent kompBoard, l'ancien titre restant en base n'a plus d'effet.

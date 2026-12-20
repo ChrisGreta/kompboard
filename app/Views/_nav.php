@@ -23,9 +23,30 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
         <input type="search" name="q" value="<?= e($navQuery) ?>" placeholder="Rechercher une formation, un code RNCP…" aria-label="Rechercher">
     </form>
     <div class="kbout">
-        <a class="kbavatar" href="<?= url('/logout') ?>" title="Déconnexion" aria-label="Déconnexion">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1.4-3.6 4-5.4 7.2-5.4S17.8 16.4 19.2 20"/></svg>
-        </a>
+        <button type="button" class="kbicon" data-action="toggle-theme" title="Thème clair / sombre" aria-label="Thème clair ou sombre">
+            <svg class="kbicon__sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+            <svg class="kbicon__moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        </button>
+        <span class="kbicon is-idle" title="Notifications à venir" aria-label="Notifications à venir">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="kbicon__badge">0</span>
+        </span>
+        <details class="kbuser">
+            <summary class="kbavatar" title="Mon compte" aria-label="Mon compte">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1.4-3.6 4-5.4 7.2-5.4S17.8 16.4 19.2 20"/></svg>
+            </summary>
+            <div class="kbpanel">
+                <a href="<?= url('/settings') ?>">Mon compte</a>
+                <a href="<?= url('/password') ?>">Mot de passe</a>
+                <?php if ($isAdmin || $canCreate): ?><a href="<?= url('/admin') ?>">Administration</a><?php endif; ?>
+                <a href="<?= url('/calendar') ?>">Calendrier</a>
+                <button type="button" data-action="start-tour">Visite guidée</button>
+                <form method="post" action="<?= url('/logout') ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="kbpanel__danger">Se déconnecter</button>
+                </form>
+            </div>
+        </details>
     </div>
 </header>
 <label for="kbd" class="kbshade" aria-hidden="true"></label>
@@ -59,35 +80,6 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
             <a class="kblink <?= $navFolder === (int) $navF['id'] ? 'is-active' : '' ?>" href="<?= url('/') . '?folder=' . (int) $navF['id'] ?>"><?= e($navF['name']) ?><span class="n"><?= (int) $navF['boards'] ?></span></a>
         <?php endforeach; ?>
 
-        <div class="grp">Compte</div>
-        <a class="kblink" href="<?= url('/settings') ?>">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1.4-3.6 4-5.4 7.2-5.4S17.8 16.4 19.2 20"/></svg>
-            Mon compte
-        </a>
-        <a class="kblink" href="<?= url('/password') ?>">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4.6" y="10.4" width="14.8" height="9.2" rx="2"/><path d="M8.4 10.4V7.6a3.6 3.6 0 0 1 7.2 0v2.8"/></svg>
-            Mot de passe
-        </a>
-        <a class="kblink" href="<?= url('/calendar') ?>">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="2"/><path d="M3.6 10h16.8M8 3.6v3.2M16 3.6v3.2"/></svg>
-            Calendrier
-        </a>
-        <button type="button" class="kblink kbtour" data-action="toggle-theme">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20.4 13.6A8.4 8.4 0 1 1 10.4 3.6a6.6 6.6 0 0 0 10 10z"/></svg>
-            Thème clair / sombre
-        </button>
-        <button type="button" class="kblink kbtour" data-action="start-tour">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 8.4v.6M12 11.4v4.2"/></svg>
-            Visite guidée
-        </button>
-        <span class="kblink is-idle" title="Disponible dans une prochaine version">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-            Notifications<span class="kbtag">bientôt</span>
-        </span>
-        <form class="kblogout" method="post" action="<?= url('/logout') ?>">
-            <?= csrf_field() ?>
-            <button type="submit" class="kblink kblink--danger">Se déconnecter</button>
-        </form>
     </nav>
 </aside>
 <?php if ($navTitle !== 'kompBoard'): ?>
