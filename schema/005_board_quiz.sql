@@ -1,4 +1,4 @@
--- KompBoard : quiz de savoirs
+-- kompBoard : quiz de savoirs
 -- Un quiz se rattache a un savoir (board_card_items), pas a la carte.
 -- Le score ne vaut jamais validation : il alimente un indicateur de maitrise.
 

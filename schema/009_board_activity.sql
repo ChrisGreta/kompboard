@@ -1,4 +1,4 @@
--- KompBoard 0.17.0 : journal des validations
+-- kompBoard 0.17.0 : journal des validations
 -- Une ligne par changement d etat, avec l etat precedent, l auteur et l horodatage.
 
 SET NAMES utf8mb4;

@@ -101,6 +101,6 @@ input[type=text],input[type=email]{height:34px;border:1px solid var(--bord);bord
     </form>
 </section>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
 </html>

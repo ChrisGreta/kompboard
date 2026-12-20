@@ -47,7 +47,7 @@ $ratio = static function (array $line) use ($learners): array {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($card['title']) ?> · KompBoard</title>
+<title><?= e($card['title']) ?> · kompBoard</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
@@ -579,7 +579,7 @@ $lists = [
 
 <?php endif; ?>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 <script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 </body>
 </html>

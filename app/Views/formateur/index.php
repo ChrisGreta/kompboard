@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Formations · KompBoard</title>
+<title>Formations · kompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 .h2{margin:0 0 14px;font-size:16px;color:var(--marine)}
@@ -41,7 +41,7 @@
 </head>
 <body>
 <?= \App\Core\View::partial('_nav', [
-    'navTitle'  => 'KompBoard',
+    'navTitle'  => 'kompBoard',
     'navSub'    => count($cards) . ' formation(s) suivie(s)',
     'navActive' => 'dashboard',
     'isAdmin'   => $isAdmin ?? false,
@@ -108,6 +108,6 @@
 </div>
 <?php endif; ?>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
 </html>

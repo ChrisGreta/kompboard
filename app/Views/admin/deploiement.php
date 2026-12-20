@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Déploiement · KompBoard</title>
+<title>Déploiement · kompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--bord);margin:0 0 18px;overflow:auto}
@@ -99,6 +99,6 @@ pre.out{background:#111827;color:#E5E7EB;padding:12px;border-radius:8px;font-siz
     </details>
 </section>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
 </html>

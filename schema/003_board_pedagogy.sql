@@ -1,4 +1,4 @@
--- KompBoard : matiere pedagogique
+-- kompBoard : matiere pedagogique
 -- Sous-taches, criteres, preuves, validations, cahier de texte.
 -- Aucune cle etrangere vers buffer_ : le lien se fait par code de competence.
 

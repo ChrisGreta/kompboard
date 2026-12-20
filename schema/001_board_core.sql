@@ -1,4 +1,4 @@
--- KompBoard : structure de base
+-- kompBoard : structure de base
 -- Dossiers, tableaux, colonnes, cartes, etiquettes.
 -- Idempotent : rejouable sans risque, aucune table buffer_.
 

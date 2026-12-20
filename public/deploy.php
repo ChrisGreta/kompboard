@@ -53,7 +53,7 @@ if ($ok) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KompBoard — déploiement</title>
+<title>kompBoard — déploiement</title>
 <style>
 body{font:15px/1.5 system-ui,sans-serif;background:#F7F7FA;color:#1F2937;padding:24px;max-width:720px;margin:0 auto}
 h1{font-size:19px;color:#1B3A4B}
@@ -64,7 +64,7 @@ input{width:100%;padding:9px;border:1px solid #D1D5DB;border-radius:8px;font-siz
 </style>
 </head>
 <body>
-<h1>Déploiement KompBoard</h1>
+<h1>Déploiement kompBoard</h1>
 <?php if (!$ok): ?>
     <p>Jeton requis.</p>
     <form method="post">

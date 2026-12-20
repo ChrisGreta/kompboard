@@ -1,4 +1,4 @@
--- KompBoard : comptes et membres
+-- kompBoard : comptes et membres
 -- board_users : comptes de l equipe pedagogique (admin, professeur), connexion par email et mot de passe.
 -- board_students : apprenants, sans compte, rattaches a un seul tableau, acces par lien de partage.
 -- board_card_members : statut d acquisition par apprenant et par carte.

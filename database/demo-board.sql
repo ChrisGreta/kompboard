@@ -1,4 +1,4 @@
--- KompBoard : jeu de demonstration
+-- kompBoard : jeu de demonstration
 
 -- Titre professionnel Assistant de direction (RNCP38667, TP-01293, millesime 04 du 14/02/2024)
 

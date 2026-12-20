@@ -1,4 +1,4 @@
--- KompBoard 0.13.0 : carte enrichie (echeance, commentaires, activites, cahier de texte)
+-- kompBoard 0.13.0 : carte enrichie (echeance, commentaires, activites, cahier de texte)
 -- et quatre etats cochables : acquis, en_cours, non_acquis, absent = a venir.
 
 SET NAMES utf8mb4;

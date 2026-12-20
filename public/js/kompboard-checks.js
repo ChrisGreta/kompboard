@@ -1,4 +1,4 @@
-/* KompBoard — coches en Ajax, sans rechargement. */
+/* kompBoard — coches en Ajax, sans rechargement. */
 (function () {
   var TOKEN = { acquis: '\u2713', en_cours: '~', non_acquis: '\u2715', '': '\u00b7' };
   var CLASS = { acquis: 'ok on', en_cours: 'mid on', non_acquis: 'ko on', '': 'nil on' };

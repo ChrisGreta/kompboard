@@ -8,7 +8,7 @@ $steps = [1 => 'Environnement', 2 => 'Base de données', 3 => 'Administrateur'];
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Installation · Kanban Collaboratif</title>
+    <title>Installation · kompBoard</title>
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="icon" href="<?= url('/public/img/favicon.svg') ?>" type="image/svg+xml">
 </head>
@@ -16,7 +16,7 @@ $steps = [1 => 'Environnement', 2 => 'Base de données', 3 => 'Administrateur'];
 <main class="main" style="max-width:920px;margin:0 auto;padding:var(--space-6) var(--space-4)">
     <header class="pagehead" style="margin-bottom:var(--space-5)">
         <div>
-            <h1>Installation de Kanban Collaboratif</h1>
+            <h1>Installation de kompBoard</h1>
             <p class="pagehead__sub">Trois étapes, aucune dépendance serveur complexe.</p>
         </div>
     </header>

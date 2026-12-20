@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Administration · KompBoard</title>
+<title>Administration · kompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--bord);margin:0 0 18px;overflow:auto}
@@ -393,6 +393,6 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 </section>
 <?php endif; ?>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
 </html>

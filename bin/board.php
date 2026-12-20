@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * KompBoard — ligne de commande.
+ * kompBoard — ligne de commande.
  *
  *   php bin/board.php check
  *   php bin/board.php install
@@ -201,7 +201,7 @@ if ($command === 'create-admin') {
     $email = $argv[2] ?? '';
     $password = $argv[3] ?? '';
     $firstName = $argv[4] ?? 'Admin';
-    $lastName = $argv[5] ?? 'KompBoard';
+    $lastName = $argv[5] ?? 'kompBoard';
     if ($email === '' || strlen($password) < 10) {
         fwrite(STDERR, "Usage : php bin/board.php create-admin email motdepasse [prenom] [nom]\n");
         exit(1);

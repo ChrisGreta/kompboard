@@ -73,6 +73,6 @@ input[type=text],input[type=color],select{border:1px solid #E5E7EB;border-radius
 </section>
 <?php endif; ?>
 </main>
-<footer style="text-align:center;color:#9CA3AF;font-size:11px">KompBoard <?= e($kbVersion) ?></footer>
+<footer style="text-align:center;color:#9CA3AF;font-size:11px">kompBoard <?= e($kbVersion) ?></footer>
 </body>
 </html>

@@ -1,4 +1,4 @@
--- KompBoard 013 : livret d'évaluations passées en cours de formation (ECF)
+-- kompBoard 013 : livret d'évaluations passées en cours de formation (ECF)
 CREATE TABLE IF NOT EXISTS board_ecf_activities (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   board_id INT UNSIGNED NOT NULL,

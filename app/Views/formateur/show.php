@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($board['title']) ?> · KompBoard</title>
+<title><?= e($board['title']) ?> · kompBoard</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
@@ -450,7 +450,7 @@ $peekUrl = '/formateur/' . (int) $board['id'] . '/carte/' . (int) $p['id'];
 </div>
 <?php endif; ?>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 <script src="<?= url('/public/js/kompboard-checks.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 <script src="<?= url('/public/js/kompboard-ui.js') ?>?v=<?= e($kbVersion) ?>" defer></script>
 </body>

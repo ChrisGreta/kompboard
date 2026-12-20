@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nouvelle session · KompBoard</title>
+<title>Nouvelle session · kompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 main{padding:18px 20px 40px;max-width:1000px}
@@ -35,7 +35,7 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 </head>
 <body>
 <?= \App\Core\View::partial('_nav', [
-    'navTitle'  => 'KompBoard',
+    'navTitle'  => 'kompBoard',
     'navSub'    => 'Nouvelle session de formation',
     'navActive' => 'dashboard',
     'isAdmin'   => true,
@@ -193,6 +193,6 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 </section>
 <?php endif; ?>
 </main>
-<footer style="text-align:center;color:#9CA3AF;font-size:11px">KompBoard <?= e($kbVersion) ?></footer>
+<footer style="text-align:center;color:#9CA3AF;font-size:11px">kompBoard <?= e($kbVersion) ?></footer>
 </body>
 </html>

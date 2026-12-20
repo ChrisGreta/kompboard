@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Espace élève · KompBoard</title>
+<title>Espace élève · kompBoard</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <style>
 body{margin:0;background:#F7F7FA;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#1F2937}
@@ -25,7 +25,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin-top:18px}
 </head>
 <body>
 <div class="wrap">
-    <div class="logo"><span>K</span> KompBoard</div>
+    <div class="logo"><span>K</span> kompBoard</div>
     <div class="card">
         <h1>Espace élève</h1>
         <p class="sub">Entrez votre nom pour retrouver votre progression.</p>
@@ -49,7 +49,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin-top:18px}
             </form>
         <?php endif; ?>
     </div>
-    <footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : '') ?></footer>
+    <footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : '') ?></footer>
 </div>
 </body>
 </html>

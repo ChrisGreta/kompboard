@@ -13,7 +13,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <title><?= e($pageTitle ?? 'Connexion') ?> · <?= e($appName ?? 'Kanban Collaboratif') ?></title>
+    <title><?= e($pageTitle ?? 'Connexion') ?> · <?= e($appName ?? 'kompBoard') ?></title>
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="icon" href="<?= url('/public/img/favicon.svg') ?>" type="image/svg+xml">
     <script>
@@ -33,7 +33,7 @@
     <aside class="auth__aside">
         <div class="auth__brand">
             <span class="auth__mark" aria-hidden="true">K</span>
-            <span class="auth__brandname"><?= e($appName ?? 'Kanban Collaboratif') ?></span>
+            <span class="auth__brandname"><?= e($appName ?? 'kompBoard') ?></span>
         </div>
 
         <div class="auth__pitch">
@@ -56,7 +56,7 @@
             </li>
         </ul>
 
-        <p class="auth__foot"><?= date('Y') ?> · <?= e($appName ?? 'Kanban Collaboratif') ?></p>
+        <p class="auth__foot"><?= date('Y') ?> · <?= e($appName ?? 'kompBoard') ?></p>
     </aside>
 
     <!-- Formulaire -->
@@ -124,7 +124,7 @@
     </div>
 </section>
 <footer style="text-align:center;font-size:12px;color:#6B7280;padding:18px 0 26px">
-    KompBoard <?= e(trim((string) @file_get_contents(BASE_PATH . '/version.txt'))) ?>
+    kompBoard <?= e(trim((string) @file_get_contents(BASE_PATH . '/version.txt'))) ?>
 </footer>
 </body>
 </html>

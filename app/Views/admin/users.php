@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Administration · KompBoard</title>
+<title>Administration · kompBoard</title>
 <style>
 <?= \App\Core\View::partial('_navcss') ?>
 .panel{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px}
@@ -52,6 +52,6 @@ table.t td{padding:8px;border-bottom:1px solid #F3F4F6}
     <?php endif; ?>
 </section>
 </main>
-<footer>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
+<footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
 </body>
 </html>

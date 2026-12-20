@@ -39,7 +39,7 @@ footer{margin-top:16px;border-top:1px solid #D1D5DB;padding-top:6px;font:9.5px/1
 <p class="print">Pour enregistrer en PDF : Ctrl+P, puis « Enregistrer au format PDF ». Le bloc bleu ne sera pas imprimé.</p>
 
 <header>
-    <div class="brand">KompBoard · dossier auditeur</div>
+    <div class="brand">kompBoard · dossier auditeur</div>
     <h1><?= e((string) $board['title']) ?></h1>
     <p class="meta">
         <?php if ((string) ($board['code_rncp'] ?? '') !== ''): ?>Titre RNCP <?= e((string) $board['code_rncp']) ?> · <?php endif; ?>
@@ -140,7 +140,7 @@ footer{margin-top:16px;border-top:1px solid #D1D5DB;padding-top:6px;font:9.5px/1
 <?php endif; ?>
 
 <footer>
-    Dossier produit automatiquement par KompBoard <?= e($kbVersion) ?> à partir des évaluations, séances et échanges saisis par l'équipe pédagogique.
+    Dossier produit automatiquement par kompBoard <?= e($kbVersion) ?> à partir des évaluations, séances et échanges saisis par l'équipe pédagogique.
     Il atteste du suivi des compétences de la session ; il ne remplace pas les pièces administratives et pédagogiques exigées par ailleurs.
 </footer>
 </div>

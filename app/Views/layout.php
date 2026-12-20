@@ -198,7 +198,7 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
 <?php endforeach; endif; ?>
 <?php $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt')); $kbStamp = (int) @filemtime(BASE_PATH . '/version.txt'); ?>
 <footer class="app-footer" style="padding:16px 24px 22px;text-align:center;font-size:12px;color:#6B7280">
-    <span>KompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></span>
+    <span>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></span>
     <?php if ($kbStamp > 0): ?>
         <span> · fichiers du <?= e(date('d/m/Y H:i', $kbStamp)) ?></span>
     <?php endif; ?>

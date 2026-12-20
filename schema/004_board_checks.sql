@@ -1,4 +1,4 @@
--- KompBoard : etats coches par apprenant
+-- kompBoard : etats coches par apprenant
 -- Une ligne par controle et par apprenant : aucun etat collectif n est stocke.
 -- source = groupe pour un lot applique a tous, individuel des qu une ligne diverge.
 

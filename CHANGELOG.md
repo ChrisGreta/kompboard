@@ -1,3 +1,15 @@
+## 0.36.7 — 20/12/2026
+- Le nom s'écrit désormais kompBoard partout : bandeau, titres d'onglet, pieds de page,
+  page de connexion, espace élève, manifeste, installateur, messages du terminal et documentation.
+  Les chemins techniques (dossier kompboard, URL /kompbc, préfixe board_) ne changent pas.
+
+## 0.36.6 — 20/12/2026
+- Le volet de gauche devient rabattable sur grand écran : un chevron le réduit à une bande d'icônes,
+  et le contenu reprend la largeur libérée. Sur mobile, le bouton à trois traits continue d'ouvrir le volet.
+- L'entrée Administration ouvre un sous-menu vers ses onglets : Dossiers, Formations, Utilisateurs,
+  Maintenance, Déploiement et Base tampon, sans repasser par la barre d'onglets. Tout est en CSS pur,
+  sans JavaScript en ligne.
+
 ## 0.36.5 — 20/12/2026
 - La barre d'onglets de l'administration devient identique sur tous les écrans : Dossiers, Formations,
   Utilisateurs, Maintenance, Déploiement, Base tampon, avec le même style et le même libellé partout.
@@ -23,7 +35,7 @@
 - Un bouton ouvre kompBuffer deja connecte, par une entree automatique qui passe la cle en parametre.
   Adresse et cle se reglent dans la configuration : buffer.url et buffer.secret.
 
-# Journal des évolutions — KompBoard
+# Journal des évolutions — kompBoard
 
 ## 0.36.1 — Horaires en popup et barre tricolore
 

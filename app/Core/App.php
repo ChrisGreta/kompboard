@@ -24,7 +24,7 @@ final class App
 
         $currentUser = User::current();
 
-        View::share('appName', (string) ($config['app']['name'] ?? 'Kanban Collaboratif'));
+        View::share('appName', (string) ($config['app']['name'] ?? 'kompBoard'));
         View::share('baseUrl', url('/'));
         View::share('csrfToken', Session::csrfToken());
         View::share('currentUser', $currentUser);

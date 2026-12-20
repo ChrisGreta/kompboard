@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ma progression · KompBoard</title>
+<title>Ma progression · kompBoard</title>
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <style>
 body{margin:0;background:#F7F7FA;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#1F2937}
@@ -70,7 +70,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
 <?php endif; ?>
 
 <div class="top">
-    <b><?= e($board !== null ? (string) $board['title'] : 'KompBoard') ?></b>
+    <b><?= e($board !== null ? (string) $board['title'] : 'kompBoard') ?></b>
     <a href="<?= url('/eleve/cahier') ?>">Cahier de texte</a>
         <a href="<?= url('/eleve/sortie') ?>">Quitter</a>
 </div>
@@ -173,7 +173,7 @@ footer{text-align:center;color:#9CA3AF;font-size:11px;margin:18px 0 0}
     <?php endforeach; ?>
     </div>
 
-    <footer>KompBoard <?= e($kbVersion) ?></footer>
+    <footer>kompBoard <?= e($kbVersion) ?></footer>
 </div>
 </body>
 </html>

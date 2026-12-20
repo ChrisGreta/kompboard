@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * KompBoard — installateur de schéma.
+ * kompBoard — installateur de schéma.
  *
  * Applique les fichiers schema/NNN_*.sql manquants, dans l'ordre.
  * Aucune table de suivi de version : l'état est déduit de la base elle-même.
@@ -142,7 +142,7 @@ if (isset($_POST['account']) && $pdo instanceof PDO) {
     $email = mb_strtolower(trim((string) ($_POST['email'] ?? '')));
     $pass = (string) ($_POST['password'] ?? '');
     $firstName = trim((string) ($_POST['first_name'] ?? 'Admin'));
-    $lastName = trim((string) ($_POST['last_name'] ?? 'KompBoard'));
+    $lastName = trim((string) ($_POST['last_name'] ?? 'kompBoard'));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $accountErrors[] = 'Adresse email invalide.';
     }
@@ -279,7 +279,7 @@ if (isset($_POST['cleanup']) && $allowed && $pdo instanceof PDO) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KompBoard — installation</title>
+<title>kompBoard — installation</title>
 <style>
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#F7F7F9;color:#1B3A4B;margin:0;padding:36px 20px}
 .wrap{max-width:820px;margin:0 auto;background:#fff;border:1px solid #E6E6EA;border-radius:12px;padding:24px}
@@ -296,7 +296,7 @@ input[type=password]{padding:8px;border:1px solid #DDDDE3;border-radius:8px;widt
 </head>
 <body>
 <div class="wrap">
-<h1>KompBoard · installation du schéma</h1>
+<h1>kompBoard · installation du schéma</h1>
 <div class="sub"><?= count($files) ?> fichiers dans <code>schema/</code> · préfixe attendu <code>board_</code></div>
 
 <?php if ($connectError !== null): ?>

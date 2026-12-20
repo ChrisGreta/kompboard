@@ -81,6 +81,6 @@ tr:last-child td{border-bottom:0}
 <p class="sub" style="margin-top:10px">Les trois cents dernières validations sont affichées ; affinez par élève ou par compétence pour remonter plus loin.</p>
 <?php endif; ?>
 </main>
-<footer style="text-align:center;color:#9CA3AF;font-size:11px">KompBoard <?= e($kbVersion) ?></footer>
+<footer style="text-align:center;color:#9CA3AF;font-size:11px">kompBoard <?= e($kbVersion) ?></footer>
 </body>
 </html>

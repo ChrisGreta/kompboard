@@ -1,5 +1,5 @@
 <?php /** Barre superieure et volet lateral, repris du kanban d origine. */
-$navTitle  = $navTitle ?? 'KompBoard';
+$navTitle  = $navTitle ?? 'kompBoard';
 $navSub    = $navSub ?? '';
 $navActive = $navActive ?? '';
 $isAdmin   = $isAdmin ?? false;
@@ -18,7 +18,7 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
 <input type="checkbox" id="kbc">
 <header class="kbtop">
     <label for="kbd" class="kbburger" aria-label="Ouvrir le menu"><span></span><span></span><span></span></label>
-    <a class="kbbrand" href="<?= url('/') ?>"><span class="kblogo">K</span><span class="kbname">KompBoard</span></a>
+    <a class="kbbrand" href="<?= url('/') ?>"><span class="kblogo">K</span><span class="kbname">kompBoard</span></a>
     <form class="kbsearch" action="<?= url('/') ?>" method="get" role="search">
         <input type="search" name="q" value="<?= e($navQuery) ?>" placeholder="Rechercher une formation, un code RNCP…" aria-label="Rechercher">
     </form>
@@ -60,6 +60,6 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
         <?php endforeach; ?>
     </nav>
 </aside>
-<?php if ($navTitle !== 'KompBoard'): ?>
+<?php if ($navTitle !== 'kompBoard'): ?>
 <div class="kbcrumbs"><a href="<?= url('/') ?>">Formations</a> › <strong><?= e($navTitle) ?></strong><?php if ($navSub !== ''): ?> <span>·</span> <?= e($navSub) ?><?php endif; ?></div>
 <?php endif; ?>

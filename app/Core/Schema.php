@@ -12,7 +12,7 @@ namespace App\Core;
  */
 final class Schema
 {
-    /** Prefixe reserve : KompBoard n'ecrit jamais en dehors de ses tables. */
+    /** Prefixe reserve : kompBoard n'ecrit jamais en dehors de ses tables. */
     public const PREFIX = 'board_';
 
     /** @return array<int, string> chemins absolus tries */

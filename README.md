@@ -1,4 +1,4 @@
-# Kanban Collaboratif
+# kompBoard
 
 Application web de gestion de projet **Kanban** collaborative, inspirée de
 Deck (Nextcloud), Trello, Notion et ClickUp. Conçue pour un hébergement
