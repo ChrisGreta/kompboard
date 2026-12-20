@@ -1,3 +1,10 @@
+## 0.36.9 — 20/12/2026
+- La rubrique Compte du volet reunit toutes les entrees du profil : Mon compte, Mot de passe,
+  Calendrier, Theme clair / sombre, Visite guidee, Notifications et Se deconnecter.
+- La bascule clair / sombre fonctionne aussi sur les pages d'administration, par un fichier
+  de script separe : aucun script en ligne, le choix reste enregistre dans le navigateur.
+- Notifications figure deja dans le menu, en attente du systeme d'envoi prevu ensuite.
+
 ## 0.36.8 — 20/12/2026
 - Le volet de gauche porte une rubrique Compte commune a toutes les pages : Mon compte,
   Calendrier, Visite guidee et Se deconnecter, en plus de l'acces Administration.

@@ -82,3 +82,11 @@ footer{padding:16px;text-align:center;font-size:12px;color:#6B7280}
 .kblink--danger{color:#B42318}
 .kblink--danger:hover{background:#FEF3F2}
 .kbsub>summary{color:#1F3A4D}
+.kblink.is-idle{cursor:default;opacity:.72}
+.kblink.is-idle:hover{background:transparent}
+.kbtag{margin-left:auto;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#0A5A96;background:#E1EDF8;border-radius:999px;padding:1px 7px}
+html[data-theme="dark"] .kbtop{background:#0E2430}
+html[data-theme="dark"] .kbside{background:#132C3A;border-right-color:#1E3D4E}
+html[data-theme="dark"] .kblink{color:#C7D8E4}
+html[data-theme="dark"] .kblink:hover{background:#1B3B4C}
+html[data-theme="dark"] .kblink.is-active{background:#1E4A66;color:#CFE0F0}
