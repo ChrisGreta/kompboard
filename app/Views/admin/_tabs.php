@@ -1,12 +1,1 @@
-<?php /** En-tête et onglets de l'administration. */ ?>
-<section class="pagehead">
-    <div><h1>Administration</h1><p class="pagehead__sub">Dossiers, tableaux et utilisateurs</p></div>
-</section>
-
-<nav class="tabs" role="tablist">
-    <a class="tabs__tab<?= ($tab ?? 'folders') === 'folders' ? ' is-active' : '' ?>" href="<?= url('/admin') ?>">Dossiers</a>
-    <a class="tabs__tab<?= ($tab ?? '') === 'boards' ? ' is-active' : '' ?>" href="<?= url('/admin/boards') ?>">Tableaux</a>
-    <a class="tabs__tab<?= ($tab ?? '') === 'users' ? ' is-active' : '' ?>" href="<?= url('/admin/users') ?>">Utilisateurs</a>
-    <a class="tabs__tab<?= ($tab ?? '') === 'maintenance' ? ' is-active' : '' ?>" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
-    <a class="tabs__tab<?= ($tab ?? '') === 'basetampon' ? ' is-active' : '' ?>" href="<?= url('/admin/basetampon') ?>">Base tampon</a>
-</nav>
+PD9waHAgLyoqIEVuLXTDqnRlIGV0IG9uZ2xldHMgZGUgbCdhZG1pbmlzdHJhdGlvbi4gKi8gPz4KPHNlY3Rpb24gY2xhc3M9InBhZ2VoZWFkIj4KICAgIDxkaXY+PGgxPkFkbWluaXN0cmF0aW9uPC9oMT48cCBjbGFzcz0icGFnZWhlYWRfX3N1YiI+RG9zc2llcnMsIHRhYmxlYXV4IGV0IHV0aWxpc2F0ZXVyczwvcD48L2Rpdj4KPC9zZWN0aW9uPgoKPG5hdiBjbGFzcz0idGFicyIgcm9sZT0idGFibGlzdCI+CiAgICA8YSBjbGFzcz0idGFic19fdGFiPD89ICgkdGFiID8/ICdmb2xkZXJzJykgPT09ICdmb2xkZXJzJyA/ICcgaXMtYWN0aXZlJyA6ICcnID8+IiBocmVmPSI8Pz0gdXJsKCcvYWRtaW4nKSA/PiI+RG9zc2llcnM8L2E+CiAgICA8YSBjbGFzcz0idGFic19fdGFiPD89ICgkdGFiID8/ICcnKSA9PT0gJ2JvYXJkcycgPyAnIGlzLWFjdGl2ZScgOiAnJyA/PiIgaHJlZj0iPD89IHVybCgnL2FkbWluL2JvYXJkcycpID8+Ij5UYWJsZWF1eDwvYT4KICAgIDxhIGNsYXNzPSJ0YWJzX190YWI8Pz0gKCR0YWIgPz8gJycpID09PSAndXNlcnMnID8gJyBpcy1hY3RpdmUnIDogJycgPz4iIGhyZWY9Ijw/PSB1cmwoJy9hZG1pbi91c2VycycpID8+Ij5VdGlsaXNhdGV1cnM8L2E+CiAgICA8YSBjbGFzcz0idGFic19fdGFiPD89ICgkdGFiID8/ICcnKSA9PT0gJ21haW50ZW5hbmNlJyA/ICcgaXMtYWN0aXZlJyA6ICcnID8+IiBocmVmPSI8Pz0gdXJsKCcvYWRtaW4vbWFpbnRlbmFuY2UnKSA/PiI+TWFpbnRlbmFuY2U8L2E+CiAgICA8YSBjbGFzcz0idGFic19fdGFiIHRhYi1idWZmZXI8Pz0gKCR0YWIgPz8gJycpID09PSAnYmFzZXRhbXBvbicgPyAnIGlzLWFjdGl2ZScgOiAnJyA/PiIgaHJlZj0iPD89IHVybCgnL2FkbWluL2Jhc2V0YW1wb24nKSA/PiI+PHNwYW4gY2xhc3M9ImRvdCIgYXJpYS1oaWRkZW49InRydWUiPjwvc3Bhbj5CYXNlIHRhbXBvbjwvYT4KPC9uYXY+Cg==
