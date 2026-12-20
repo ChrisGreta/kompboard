@@ -15,6 +15,7 @@ $navQuery = trim((string) ($_GET['q'] ?? ''));
 $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
 ?>
 <input type="checkbox" id="kbd">
+<input type="checkbox" id="kbc">
 <header class="kbtop">
     <label for="kbd" class="kbburger" aria-label="Ouvrir le menu"><span></span><span></span><span></span></label>
     <a class="kbbrand" href="<?= url('/') ?>"><span class="kblogo">K</span><span class="kbname">KompBoard</span></a>
@@ -30,16 +31,27 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
 <label for="kbd" class="kbshade" aria-hidden="true"></label>
 <aside class="kbside">
     <label for="kbd" class="kbclose" aria-label="Fermer le menu">×</label>
+    <label for="kbc" class="kbcollapse" aria-label="Rabattre le menu">‹</label>
     <nav>
         <a class="kblink <?= $navActive === 'dashboard' ? 'is-active' : '' ?>" href="<?= url('/') ?>">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
             Formations
         </a>
         <?php if ($isAdmin || $canCreate): ?>
-            <a class="kblink <?= $navActive === 'admin' ? 'is-active' : '' ?>" href="<?= url($isAdmin ? '/admin' : '/admin/tableaux') ?>">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg>
-                Administration
-            </a>
+            <details class="kbsub"<?= $navActive === 'admin' ? ' open' : '' ?>>
+                <summary class="kblink <?= $navActive === 'admin' ? 'is-active' : '' ?>">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.6v2M12 18.4v2M3.6 12h2M18.4 12h2M6 6l1.4 1.4M16.6 16.6L18 18M18 6l-1.4 1.4M7.4 16.6L6 18"/></svg>
+                    Administration<span class="kbcaret" aria-hidden="true">▸</span>
+                </summary>
+                <div class="kbsub__list">
+                    <a class="kblink sub" href="<?= url('/admin/dossiers') ?>">Dossiers</a>
+                    <a class="kblink sub" href="<?= url('/admin/tableaux') ?>">Formations</a>
+                    <a class="kblink sub" href="<?= url('/admin/utilisateurs') ?>">Utilisateurs</a>
+                    <a class="kblink sub" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
+                    <a class="kblink sub" href="<?= url('/admin/deploiement') ?>">Déploiement</a>
+                    <a class="kblink sub" href="<?= url('/admin/basetampon') ?>">Base tampon</a>
+                </div>
+            </details>
         <?php endif; ?>
         <div class="grp">Dossiers</div>
         <a class="kblink <?= $navFolder === 0 ? 'is-active' : '' ?>" href="<?= url('/') ?>">Toutes les formations</a>
