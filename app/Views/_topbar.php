@@ -1,5 +1,5 @@
 <?php /** Barre superieure commune : marque, recherche, theme, notifications, compte. */
-$appName = $appName ?? \App\Core\Config::get('app_name', 'kompBoard');
+$appName = 'kompBoard';
 $currentUser = $currentUser ?? null;
 ?>
 <header class="topbar">

@@ -72,8 +72,7 @@ final class AdminController extends BaseController
             exit;
         }
 
-        \App\Core\Response::view('admin/buffer', [
-            'tab'              => 'basetampon',
+        $this->renderAdminPage('basetampon', [
             'bufferUrl'        => $url,
             'bufferConfigured' => $secret !== '',
             'etat'             => $this->bufferEtat($url, $secret),

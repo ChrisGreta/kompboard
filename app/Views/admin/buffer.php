@@ -1,5 +1,4 @@
 <?php /** Pont vers kompBuffer : favoris et etat de preparation. */ ?>
-<?= \App\Core\View::partial('admin/_tabs', ['tab' => 'basetampon']) ?>
 
 <section class="panel">
     <header class="panel__head">

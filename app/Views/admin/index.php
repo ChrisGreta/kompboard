@@ -220,6 +220,12 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
     'schemaVersion' => $schemaVersion ?? null,
     'schemaCurrent' => $schemaCurrent ?? null,
 ]) ?>
+<?php elseif ($tab === 'basetampon'): ?>
+<?= \App\Core\View::partial('admin/buffer', [
+    'bufferUrl'        => $bufferUrl ?? '',
+    'bufferConfigured' => $bufferConfigured ?? false,
+    'etat'             => $etat ?? [],
+]) ?>
 <?php elseif ($tab === 'utilisateurs'): ?>
 <section class="panel">
     <h2>Ajouter un utilisateur</h2>

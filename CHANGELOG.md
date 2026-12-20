@@ -1,3 +1,11 @@
+## 0.36.10 — 20/12/2026
+- Le nom affiche ne depend plus de la configuration du serveur : les anciens gabarits
+  reprennent kompBoard, l'ancien titre restant en base n'a plus d'effet.
+- L'onglet Base tampon passe par la meme page que les autres onglets d'administration,
+  donc meme en-tete, meme volet et memes onglets partout.
+- Le mode sombre couvre maintenant les panneaux, tableaux, champs, pastilles, messages
+  et onglets des pages d'administration, qui gardaient des couleurs claires en dur.
+
 ## 0.36.9 — 20/12/2026
 - La rubrique Compte du volet reunit toutes les entrees du profil : Mon compte, Mot de passe,
   Calendrier, Theme clair / sombre, Visite guidee, Notifications et Se deconnecter.

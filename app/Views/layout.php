@@ -2,6 +2,7 @@
 // La visite guidée n'est proposée qu'une fois après chaque connexion.
 $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('show_tour') !== null;
 \App\Core\Session::forget('show_tour');
+$appName = 'kompBoard';
 ?>
 <!DOCTYPE html>
 <html lang="fr" data-theme="<?= e($currentUser['theme'] ?? 'light') ?>">

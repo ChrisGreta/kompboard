@@ -90,3 +90,26 @@ html[data-theme="dark"] .kbside{background:#132C3A;border-right-color:#1E3D4E}
 html[data-theme="dark"] .kblink{color:#C7D8E4}
 html[data-theme="dark"] .kblink:hover{background:#1B3B4C}
 html[data-theme="dark"] .kblink.is-active{background:#1E4A66;color:#CFE0F0}
+/* Mode sombre des pages d administration */
+html[data-theme="dark"]{--fond:#0B1220;--bord:#243147;--marine:#E8EEF8}
+html[data-theme="dark"] body{background:#0B1220;color:#E8EEF8}
+html[data-theme="dark"] .panel{background:#131C2E;border-color:#243147}
+html[data-theme="dark"] .panel h2,html[data-theme="dark"] .bcard h4{color:#E8EEF8}
+html[data-theme="dark"] .panel p.sub2,html[data-theme="dark"] .panel__sub,html[data-theme="dark"] .bcard .m{color:#9FB0C3}
+html[data-theme="dark"] table.t th{background:#182338;color:#A9BACB;border-bottom-color:#243147}
+html[data-theme="dark"] table.t td{border-bottom-color:#1E2C44}
+html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=email],html[data-theme="dark"] input[type=password],html[data-theme="dark"] input[type=search],html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#0F1A2B;color:#E8EEF8;border-color:#243147}
+html[data-theme="dark"] .btn.ghost{background:#1B2A40;color:#C7D8E4}
+html[data-theme="dark"] .tag{background:#1B2A40;color:#B9C9F5}
+html[data-theme="dark"] .tag.on{background:#12351F;color:#9BE3B0}
+html[data-theme="dark"] .tag.off{background:#3A1512;color:#F4A9A2}
+html[data-theme="dark"] .flash.success{background:#12351F;color:#9BE3B0}
+html[data-theme="dark"] .flash.error{background:#3A1512;color:#F4A9A2}
+html[data-theme="dark"] .ms>summary{background:#0F1A2B;border-color:#243147;color:#E8EEF8}
+html[data-theme="dark"] .tabs a{color:#A9BACB}
+html[data-theme="dark"] .tabs a.on{color:#CFE0F0;border-bottom-color:#CFE0F0}
+html[data-theme="dark"] .tabs a.tab-buffer.on{color:#CFE0F0;border-bottom-color:#CFE0F0}
+html[data-theme="dark"] .bcard{border-color:#243147}
+html[data-theme="dark"] code{background:#182338;color:#CFE0F0}
+html[data-theme="dark"] .grp{color:#7A93A8}
+html[data-theme="dark"] footer{color:#8FA3B6}
