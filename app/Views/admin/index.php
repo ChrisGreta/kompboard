@@ -213,6 +213,13 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
     <?php endforeach; ?>
 </section>
 
+<?php elseif ($tab === 'maintenance'): ?>
+<?= \App\Core\View::partial('admin/maintenance', [
+    'backupDir'     => $backupDir ?? '',
+    'schemaStatus'  => $schemaStatus ?? ['files' => [], 'missing' => 0],
+    'schemaVersion' => $schemaVersion ?? null,
+    'schemaCurrent' => $schemaCurrent ?? null,
+]) ?>
 <?php elseif ($tab === 'utilisateurs'): ?>
 <section class="panel">
     <h2>Ajouter un utilisateur</h2>

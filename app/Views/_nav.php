@@ -58,6 +58,24 @@ $navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
         <?php foreach ($navFolders as $navF): ?>
             <a class="kblink <?= $navFolder === (int) $navF['id'] ? 'is-active' : '' ?>" href="<?= url('/') . '?folder=' . (int) $navF['id'] ?>"><?= e($navF['name']) ?><span class="n"><?= (int) $navF['boards'] ?></span></a>
         <?php endforeach; ?>
+
+        <div class="grp">Compte</div>
+        <a class="kblink" href="<?= url('/settings') ?>">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20c1.4-3.6 4-5.4 7.2-5.4S17.8 16.4 19.2 20"/></svg>
+            Mon compte
+        </a>
+        <a class="kblink" href="<?= url('/calendar') ?>">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="2"/><path d="M3.6 10h16.8M8 3.6v3.2M16 3.6v3.2"/></svg>
+            Calendrier
+        </a>
+        <button type="button" class="kblink kbtour" data-action="start-tour">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 8.4v.6M12 11.4v4.2"/></svg>
+            Visite guidée
+        </button>
+        <form class="kblogout" method="post" action="<?= url('/logout') ?>">
+            <?= csrf_field() ?>
+            <button type="submit" class="kblink kblink--danger">Se déconnecter</button>
+        </form>
     </nav>
 </aside>
 <?php if ($navTitle !== 'kompBoard'): ?>

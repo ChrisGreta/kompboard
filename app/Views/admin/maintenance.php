@@ -1,5 +1,4 @@
 <?php /** Sauvegarde / restauration SQL, exports. */ ?>
-<?= \App\Core\View::partial('admin/_tabs', ['tab' => 'maintenance']) ?>
 <section class="panel">
     <header class="panel__head">
         <h2>Schéma de la base</h2>

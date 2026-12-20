@@ -58,3 +58,27 @@ footer{padding:16px;text-align:center;font-size:12px;color:#6B7280}
   #kbc:checked ~ .kbside .grp,
   #kbc:checked ~ .kbside .kbsub__list{display:none}
 }
+.kbtour,.kblogout button{width:100%;background:none;border:0;font:inherit;cursor:pointer;text-align:left}
+.kblogout{margin:0}
+.kblink--danger{color:#B42318}
+.kblink--danger:hover{background:#FEF3F2}
+/* Theme bleu du projet d'origine */
+:root{--fond:#F4F8FB}
+.kbtop{background:var(--marine);border-bottom:1px solid #12303F}
+.kbburger span{background:#fff}
+.kbbrand{color:#fff}
+.kbname{color:#fff}
+.kbsearch input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.20);color:#fff}
+.kbsearch input::placeholder{color:rgba(255,255,255,.66)}
+.kbsearch input:focus{background:#fff;color:#1F2937;border-color:#fff}
+.kbavatar{background:rgba(255,255,255,.16);color:#fff}
+.kbavatar:hover{background:rgba(255,255,255,.28)}
+.kbside{background:#F6FAFD;border-right:1px solid #DCE7F1}
+.kbside .grp{color:#7A93A8}
+.kblink{color:#1F3A4D}
+.kblink:hover{background:#E7F0F8}
+.kblink.is-active{background:#E1EDF8;color:#0A5A96}
+.kblink .n{background:#E1EBF3;color:#5A7690}
+.kblink--danger{color:#B42318}
+.kblink--danger:hover{background:#FEF3F2}
+.kbsub>summary{color:#1F3A4D}

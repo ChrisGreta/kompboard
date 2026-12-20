@@ -134,6 +134,14 @@ final class AdminController extends BaseController
             $this->handleAction($tab);
         }
 
+        $this->renderAdminPage($tab);
+    }
+
+    /** Page d'administration commune : memes onglets, meme en-tete et meme volet partout. */
+    private function renderAdminPage(string $tab, array $extra = []): never
+    {
+        $user = App::requireUser();
+
         $folders = Database::fetchAll(
             'SELECT f.id, f.name, f.position,
                     (SELECT COUNT(*) FROM board_boards b WHERE b.folder_id = f.id) AS boards
@@ -167,7 +175,7 @@ final class AdminController extends BaseController
             $schemaStatus = [];
         }
 
-        \App\Core\Response::view('admin/index', [
+        \App\Core\Response::view('admin/index', array_merge([
             'layout'       => null,
             'isAdmin'      => ($user['role'] ?? '') === 'admin',
             'canCreate'    => in_array((string) ($user['role'] ?? ''), ['admin', 'cfc'], true),
@@ -185,7 +193,7 @@ final class AdminController extends BaseController
             'version'      => trim((string) @file_get_contents(BASE_PATH . '/version.txt')),
             'schemaStatus' => $schemaStatus,
             'flashes'      => Session::takeFlashes(),
-        ]);
+        ], $extra));
     }
 
     /** Etiquettes portees par les cartes de chaque session, avec leur couleur. */
@@ -975,11 +983,8 @@ final class AdminController extends BaseController
             $this->installSchema();
         }
 
-        $this->render('admin/maintenance', [
-            'pageTitle' => 'Maintenance',
-            'activeNav' => 'admin',
-            'tab'       => 'maintenance',
-            'backupDir' => Config::get('app.upload_dir'),
+        $this->renderAdminPage('maintenance', [
+            'backupDir'     => Config::get('app.upload_dir'),
             'schemaStatus'  => Schema::status(),
             'schemaVersion' => Schema::version(),
             'schemaCurrent' => Schema::fingerprint(),

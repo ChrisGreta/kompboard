@@ -1,3 +1,11 @@
+## 0.36.8 — 20/12/2026
+- Le volet de gauche porte une rubrique Compte commune a toutes les pages : Mon compte,
+  Calendrier, Visite guidee et Se deconnecter, en plus de l'acces Administration.
+- L'onglet Maintenance etait dessine par une autre page que Dossiers, Formations et
+  Utilisateurs : il passe par la meme en-tete, le meme volet et la meme barre d'onglets.
+- Retour au bleu du projet d'origine : bandeau marine, recherche claire sur fond sombre,
+  volet legerement bleute et onglet actif en marine au lieu du violet.
+
 ## 0.36.7 — 20/12/2026
 - Le nom s'écrit désormais kompBoard partout : bandeau, titres d'onglet, pieds de page,
   page de connexion, espace élève, manifeste, installateur, messages du terminal et documentation.
