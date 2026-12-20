@@ -1,3 +1,10 @@
+## 0.36.2 — 20/12/2026
+- Administration : nouvel onglet « Base tampon ». Il liste les formations mises en favori dans kompBuffer
+  avec leur etat : 1 chargement de la fiche, 2 referentiel charge (REAC ou programme), puis liens a valider et
+  simulation prete.
+- Un bouton ouvre kompBuffer deja connecte, par une entree automatique qui passe la cle en parametre.
+  Adresse et cle se reglent dans la configuration : buffer.url et buffer.secret.
+
 # Journal des évolutions — KompBoard
 
 ## 0.36.1 — Horaires en popup et barre tricolore

@@ -56,6 +56,68 @@ final class AdminController extends BaseController
         $this->redirect('/admin/utilisateurs');
     }
 
+    /** Pont vers kompBuffer : apercu des favoris et entree automatique. */
+    public function basetampon(string $sub = ''): never
+    {
+        App::requireAdmin();
+        $url = rtrim((string) Config::get('buffer.url', 'https://app.skills4ai.eu/certif-buffer/public'), '/');
+        $secret = (string) Config::get('buffer.secret', '');
+
+        if ($sub === 'entrer') {
+            if ($secret === '') {
+                $this->flash('error', 'Aucune cle buffer dans la configuration : renseignez buffer.secret.');
+                $this->redirect('/admin/basetampon');
+            }
+            header('Location: ' . $url . '/pont.php?cle=' . rawurlencode($secret));
+            exit;
+        }
+
+        \App\Core\Response::view('admin/buffer', [
+            'tab'              => 'basetampon',
+            'bufferUrl'        => $url,
+            'bufferConfigured' => $secret !== '',
+            'etat'             => $this->bufferEtat($url, $secret),
+        ]);
+    }
+
+    /** Lecture seule de l etat des favoris, sans session cote buffer. */
+    private function bufferEtat(string $url, string $secret): array
+    {
+        if ($secret === '') {
+            return ['erreur' => 'Cle absente de la configuration.'];
+        }
+        $cible = $url . '/pont.php?etat=1&cle=' . rawurlencode($secret);
+        $corps = false;
+        $code = 0;
+        if (function_exists('curl_init')) {
+            $ch = curl_init($cible);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 6,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_FOLLOWLOCATION => true,
+            ]);
+            $corps = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+        } else {
+            $contexte = stream_context_create(['http' => ['timeout' => 6, 'ignore_errors' => true]]);
+            $corps = @file_get_contents($cible, false, $contexte);
+        }
+        if ($code === 403) {
+            return ['erreur' => 'kompBuffer refuse la cle : buffer.secret ne correspond pas a security.secret_key.'];
+        }
+        if ($corps === false || $corps === '') {
+            return ['erreur' => 'kompBuffer injoignable a l adresse ' . $url . '.'];
+        }
+        $donnees = json_decode((string) $corps, true);
+        if (!is_array($donnees) || !isset($donnees['fiches'])) {
+            return ['erreur' => 'Reponse illisible de kompBuffer (version anterieure a la 7.118 ?).'];
+        }
+
+        return $donnees;
+    }
+
     /** Rendu commun des onglets, avec traitement des formulaires. */
     private function renderTab(string $tab): never
     {
