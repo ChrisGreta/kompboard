@@ -1,3 +1,9 @@
+## 0.36.4 — 20/12/2026
+- Le volet de gauche des pages rendues par l'ancien gabarit (Dossiers, Maintenance, formations) reprend
+  le menu du reste de l'application : Formations, Administration, puis Dossiers avec « Toutes les
+  formations » et la liste des dossiers, au lieu de Tableau de bord / Mes tableaux / Calendrier.
+- Les dossiers sont desormais listes par PHP, sans attendre le script de navigation.
+
 ## 0.36.3 — 20/12/2026
 - L'accès à la base tampon devient un onglet à part entière de la barre d'administration, placé après
   Déploiement, avec une pastille et un liseré bleu marine #14304a qui rappellent kompBuffer.
