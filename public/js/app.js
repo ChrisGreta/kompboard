@@ -1,5 +1,5 @@
 /**
- * Kanban collaboratif — amorçage du front-end.
+ * kompBoard — amorçage du front-end.
  *
  * Ce module est chargé sur toutes les pages : il initialise l'état global,
  * le client API, le thème, la navigation mobile, les toasts et le menu

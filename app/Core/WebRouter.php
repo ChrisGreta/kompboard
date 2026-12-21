@@ -7,6 +7,8 @@ use App\Controllers\Web\AdminController;
 use App\Controllers\Web\AuthController;
 use App\Controllers\Web\BoardController;
 use App\Controllers\Web\DashboardController;
+use App\Controllers\Web\FormateurController;
+use App\Controllers\Web\StudentController;
 use App\Controllers\Web\InstallController;
 use App\Controllers\Web\ReadOnlyBoardController;
 use App\Controllers\Web\SettingsController;
@@ -41,6 +43,15 @@ final class WebRouter
         $first = $segments[0] ?? '';
         $params = [];
 
+        // Les pages du modele kanban (tableau de bord, calendrier, recherche, tableaux)
+        // et l'administration lisent des colonnes absentes du schema board_* :
+        // on renvoie vers le tableau formateur, sauf pour la maintenance qui reste utile.
+        $legacyPages = in_array($first, ['dashboard', 'calendar', 'search', 'boards'], true);
+        if ($legacyPages) {
+            Session::flash('info', 'Cette page sera reconstruite sur le nouveau modele : le tableau formateur est accessible a l accueil.');
+            Response::redirect('/');
+        }
+
         // Le contributeur junior n'a accès qu'à son tableau et à son compte.
         if (in_array($first, ['calendar', 'search'], true)
             && (User::current()['role'] ?? '') === User::ROLE_JUNIOR) {
@@ -48,6 +59,10 @@ final class WebRouter
         }
         switch ($first) {
             case '':
+                $controller = FormateurController::class;
+                $action = 'index';
+                $params = [];
+                break;
             case 'dashboard':
                 $controller = DashboardController::class;
                 $action = 'index';
@@ -101,6 +116,53 @@ final class WebRouter
                 $controller = ReadOnlyBoardController::class;
                 $action = 'show';
                 $params = [$segments[1] ?? '', $segments[2] ?? ''];
+                break;
+            case 'formateur':
+                $controller = FormateurController::class;
+                if (($segments[2] ?? '') === 'carte') {
+                    $action = 'card';
+                    $params = [$segments[1] ?? '', $segments[3] ?? '', $segments[4] ?? ''];
+                } elseif (($segments[2] ?? '') === 'etiquettes') {
+                    $action = 'etiquettes';
+                    $params = [$segments[1] ?? ''];
+                } elseif (($segments[2] ?? '') === 'volumes') {
+                    $controller->volumes($segments[1] ?? '');
+                } elseif (($segments[2] ?? '') === 'activite') {
+                    $action = 'activite';
+                    $params = [$segments[1] ?? ''];
+                } elseif (($segments[2] ?? '') === 'dossier') {
+                    $action = 'dossier';
+                    $params = [$segments[1] ?? ''];
+                } elseif (($segments[2] ?? '') === 'etudiants') {
+                    $action = 'students';
+                    $params = [$segments[1] ?? ''];
+                } elseif (($segments[2] ?? '') === 'livret') {
+                    $controller->livret($segments[1] ?? '', $segments[3] ?? '');
+                } else {
+                    $action = 'show';
+                    $params = [$segments[1] ?? ''];
+                }
+                break;
+            case 'eleve':
+                $controller = StudentController::class;
+                $second = $segments[1] ?? '';
+                if ($second === 'tableau') {
+                    $action = 'tableau';
+                } elseif ($second === 'cahier') {
+                    $action = 'cahier';
+                } elseif ($second === 'carte') {
+                    $action = 'carte';
+                    $params = [$segments[2] ?? ''];
+                } elseif ($second === 'apercu') {
+                    if (($segments[2] ?? '') === 'sortie') {
+                        $controller->apercuSortie();
+                    }
+                    $controller->apercu($segments[2] ?? '');
+                } elseif ($second === 'sortie') {
+                    $action = 'sortie';
+                } else {
+                    $action = 'index';
+                }
                 break;
             case 'install':
                 $controller = InstallController::class;

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Kanban collaboratif — schéma complet
+--  kompBoard — schéma complet
 --  MySQL 5.7+ / MariaDB 10.3+ (o2switch : MySQL 8 ou MariaDB 10.6)
 --  Encodage utf8mb4, moteur InnoDB (clés étrangères et transactions)
 -- =====================================================================

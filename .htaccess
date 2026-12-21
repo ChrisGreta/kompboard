@@ -1,5 +1,5 @@
 # =====================================================================
-#  Kanban collaboratif — configuration Apache (o2switch / mutualisé)
+#  kompBoard — configuration Apache (o2switch / mutualisé)
 # =====================================================================
 Options -Indexes
 DirectoryIndex index.php

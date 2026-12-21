@@ -2,6 +2,7 @@
 // La visite guidée n'est proposée qu'une fois après chaque connexion.
 $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('show_tour') !== null;
 \App\Core\Session::forget('show_tour');
+$appName = 'kompBoard';
 ?>
 <!DOCTYPE html>
 <html lang="fr" data-theme="<?= e($currentUser['theme'] ?? 'light') ?>">
@@ -110,15 +111,18 @@ $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('
 <div class="shell">
     <?php if ($isAdmin): ?>
     <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+<?php
+$navFolders = [];
+try {
+    $navFolders = \App\Models\Pedagogie::folders();
+} catch (\Throwable $e) {
+    $navFolders = [];
+}
+$navFolder = isset($_GET['folder']) ? (int) $_GET['folder'] : 0;
+?>
         <nav class="sidebar__nav">
             <a class="sidebar__link<?= ($activeNav ?? '') === 'dashboard' ? ' is-active' : '' ?>" href="<?= url('/') ?>">
-                <span class="sidebar__ico" aria-hidden="true">▦</span> Tableau de bord
-            </a>
-            <a class="sidebar__link<?= ($activeNav ?? '') === 'boards' ? ' is-active' : '' ?>" href="<?= url('/boards') ?>">
-                <span class="sidebar__ico" aria-hidden="true">▤</span> Mes tableaux
-            </a>
-            <a class="sidebar__link<?= ($activeNav ?? '') === 'calendar' ? ' is-active' : '' ?>" href="<?= url('/calendar') ?>">
-                <span class="sidebar__ico" aria-hidden="true">▥</span> Calendrier
+                <span class="sidebar__ico" aria-hidden="true">▦</span> Formations
             </a>
             <?php if ($isAdmin): ?>
                 <a class="sidebar__link<?= ($activeNav ?? '') === 'admin' ? ' is-active' : '' ?>" href="<?= url('/admin') ?>">
@@ -129,7 +133,12 @@ $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('
 
         <div class="sidebar__section">
             <h2 class="sidebar__title">Dossiers</h2>
-            <ul class="sidebar__folders" data-sidebar-folders></ul>
+            <ul class="sidebar__folders">
+                <li><a class="sidebar__link<?= $navFolder === 0 ? ' is-active' : '' ?>" href="<?= url('/') ?>">Toutes les formations</a></li>
+                <?php foreach ($navFolders as $navF): ?>
+                    <li><a class="sidebar__link<?= $navFolder === (int) $navF['id'] ? ' is-active' : '' ?>" href="<?= url('/') . '?folder=' . (int) $navF['id'] ?>"><?= e($navF['name']) ?><span class="sidebar__count"><?= (int) $navF['boards'] ?></span></a></li>
+                <?php endforeach; ?>
+            </ul>
         </div>
 
         <?php if ($isAdmin): ?>
@@ -188,5 +197,13 @@ $showTour = !empty($currentUser) && empty($isJunior) && \App\Core\Session::get('
 <?php if (!empty($pageScripts)): foreach ($pageScripts as $script): ?>
 <script src="<?= asset('js/' . $script) ?>" type="module"></script>
 <?php endforeach; endif; ?>
+<?php $kbVersion = trim((string) @file_get_contents(BASE_PATH . '/version.txt')); $kbStamp = (int) @filemtime(BASE_PATH . '/version.txt'); ?>
+<footer class="app-footer" style="padding:16px 24px 22px;text-align:center;font-size:12px;color:#6B7280">
+    <span>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></span>
+    <?php if ($kbStamp > 0): ?>
+        <span> · fichiers du <?= e(date('d/m/Y H:i', $kbStamp)) ?></span>
+    <?php endif; ?>
+</footer>
+
 </body>
 </html>

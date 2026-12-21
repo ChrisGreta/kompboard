@@ -9,6 +9,7 @@ use App\Core\Database;
 use App\Core\ErrorHandler;
 use App\Core\HttpException;
 use App\Core\Request;
+use App\Core\Schema;
 use App\Core\Response;
 use App\Core\Session;
 use App\Models\User;
@@ -105,14 +106,15 @@ final class InstallController extends BaseController
             $errors[] = 'Copiez config/config.example.php vers config/config.php, puis renseignez vos identifiants MySQL o2switch.';
         }
 
-        $prefixOk = (string) Config::get('db.prefix', '') === '';
+        $prefix = (string) Config::get('db.prefix', '');
+        $prefixOk = $prefix === 'board_';
         $rows[] = [
             'label' => 'Préfixe des tables',
-            'value' => $prefixOk ? 'aucun' : 'non pris en charge par l’installateur',
+            'value' => $prefix === '' ? 'vide' : $prefix,
             'ok' => $prefixOk,
         ];
         if (!$prefixOk) {
-            $errors[] = 'Laissez db.prefix vide pour installer le schéma fourni.';
+            $errors[] = "Renseignez db.prefix = 'board_' : le schéma fourni crée des tables board_*.";
         }
 
         $appKey = (string) Config::get('security.app_key', '');
@@ -153,11 +155,10 @@ final class InstallController extends BaseController
             $this->redirect('/install?step=2');
         }
 
-        $schema = BASE_PATH . '/database/schema.sql';
         try {
-            $count = Database::runSqlFile($schema);
+            $count = Schema::install();
             App::resetInstalled();
-            Session::flash('success', "Schéma créé : $count instructions exécutées.");
+            Session::flash('success', 'Schéma installé : ' . $count . ' instruction(s) exécutée(s).');
             Response::redirect('/install?step=3');
         } catch (\Throwable $e) {
             $this->flash('error', 'Création du schéma impossible : ' . $e->getMessage());
@@ -190,7 +191,8 @@ final class InstallController extends BaseController
             Response::redirect('/install?step=3');
         }
 
-        $withDemo = Request::bool('with_demo');
+        // Jeu de démonstration pédagogique : livré séparément, pas à l'installation.
+        $withDemo = false;
         try {
             $id = Database::transaction(static function () use ($validator, $withDemo): int {
                 if ($withDemo) {

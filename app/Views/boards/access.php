@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= e($pageTitle ?? 'Tableau') ?> · <?= e($appName ?? 'Kanban Collaboratif') ?></title>
+    <title><?= e($pageTitle ?? 'Tableau') ?> · <?= e($appName ?? 'kompBoard') ?></title>
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="icon" href="<?= url('/public/img/favicon.svg') ?>" type="image/svg+xml">
 </head>
