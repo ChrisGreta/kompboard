@@ -630,9 +630,9 @@ final class Pedagogie
     /** Titres du buffer, avec leur avancement REAC et leurs liens valides. */
     public static function certifications(): array
     {
-        try {
-            return Database::fetchAll(
-                "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille,
+        $sql = static function (string $drapeau): string {
+            return "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille,
+                        c.volume_heures, c.volume_mode, {$drapeau} AS volume_valide,
                         (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' ORDER BY d.id DESC LIMIT 1) AS millesime,
                         (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS docs,
                         (SELECT COUNT(*) FROM reac_competence rc
@@ -656,12 +656,43 @@ final class Pedagogie
                          WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' AND l.statut = 'valide') AS liens
                  FROM rncp_certification c
                  WHERE c.actif = 'ACTIVE'
-                 ORDER BY c.numero_fiche"
-            );
+                 ORDER BY c.numero_fiche";
+        };
+        try {
+            return Database::fetchAll($sql('c.volume_valide'));
         } catch (\Throwable $e) {
+            if (str_contains($e->getMessage(), 'volume_valide')) {
+                try {
+                    return Database::fetchAll($sql('0'));
+                } catch (\Throwable $e2) {
+                    error_log('KompBoard certifications : ' . $e2->getMessage());
+                    return [];
+                }
+            }
             error_log('KompBoard certifications : ' . $e->getMessage());
             return [];
         }
+    }
+
+    /** Volume horaire du buffer : retourne aussi l etat de validation s il est disponible. */
+    public static function certificationVolume(string $code): ?array
+    {
+        try {
+            $row = Database::fetch(
+                'SELECT volume_heures, volume_mode, volume_valide FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+                ['c' => $code]
+            );
+        } catch (\Throwable $e) {
+            try {
+                $row = Database::fetch(
+                    'SELECT volume_heures, volume_mode, 0 AS volume_valide FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+                    ['c' => $code]
+                );
+            } catch (\Throwable $e2) {
+                return null;
+            }
+        }
+        return $row === null ? null : $row;
     }
 
     /** Sessions enregistrees, par tableau. */
