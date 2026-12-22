@@ -616,7 +616,11 @@ final class Pedagogie
     {
         return Database::fetchAll(
             'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
-                    b.objectif_couverture, f.name AS folder_name
+                    b.objectif_couverture, f.name AS folder_name,
+                    CASE WHEN b.code_rncp IS NULL OR b.code_rncp = \'\' THEN \'\'
+                         ELSE COALESCE((SELECT c.source FROM rncp_certification c
+                                        WHERE c.numero_fiche = b.code_rncp LIMIT 1), \'rncp\')
+                    END AS source
              FROM board_boards b
              LEFT JOIN board_folders f ON f.id = b.folder_id
              ORDER BY f.position, f.name, b.title'
@@ -628,7 +632,7 @@ final class Pedagogie
     {
         try {
             return Database::fetchAll(
-                "SELECT c.numero_fiche, c.intitule, c.actif, c.millesime,
+                "SELECT c.numero_fiche, c.intitule, c.actif, c.millesime, c.source, c.famille,
                         (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS docs,
                         (SELECT COUNT(*) FROM reac_competence rc
                          JOIN reac_document d ON d.id = rc.reac_document_id
