@@ -1,3 +1,7 @@
+## 0.36.15 — 22/12/2026
+- Volume horaire validé dans kompBuffer : la lecture des certifications connaît désormais volume_heures, volume_mode et volume_valide (avec repli tant que la migration 025 du buffer n est pas appliquée). La création d une session depuis un titre et l assistant « Nouvelle session » reprennent automatiquement le volume validé.
+- Les listes de titres et l écran Base tampon affichent « volume validé · X h » ou « volume à valider · X h » ; le volume prérempli reste modifiable dans l assistant.
+
 ## 0.36.14 — 22/12/2026
 - Nouvelle session de formation : la liste des titres actifs était vide à cause d'une colonne `millesime` inexistante sur `rncp_certification` dans la requête (l'erreur était masquée). Le millésime est désormais lu sur le document REAC analysé, et le même défaut est corrigé dans les deux lectures faites à la création. Un même titre peut donc de nouveau avoir plusieurs sessions, chacune avec son propre libellé et ses propres étudiants.
 - Mode sombre : les accordéons par source et leurs cartes de formation gardaient un fond blanc et des textes sombres. Les couleurs suivent maintenant le thème, sur la page Formations comme dans Administration → Formations.
