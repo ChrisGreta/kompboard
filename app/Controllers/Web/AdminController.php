@@ -271,7 +271,9 @@ final class AdminController extends BaseController
         }
 
         $certification = Database::fetch(
-            'SELECT numero_fiche, intitule, millesime FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+            'SELECT c.numero_fiche, c.intitule,
+                (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = \'parse\' ORDER BY d.id DESC LIMIT 1) AS millesime
+         FROM rncp_certification c WHERE c.numero_fiche = :c LIMIT 1',
             ['c' => $code]
         );
         if ($certification === null) {
@@ -743,7 +745,9 @@ final class AdminController extends BaseController
         $volume = $wiz['volume'] ?? null;
 
         $certification = Database::fetch(
-            'SELECT numero_fiche, intitule, millesime FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+            'SELECT c.numero_fiche, c.intitule,
+                (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = \'parse\' ORDER BY d.id DESC LIMIT 1) AS millesime
+         FROM rncp_certification c WHERE c.numero_fiche = :c LIMIT 1',
             ['c' => $code]
         );
         if ($certification === null) {
