@@ -56,16 +56,23 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 <?php if ($etape === 1): ?>
 <section class="panel">
     <h2>Choisir la formation</h2>
-    <p class="hint">Seuls les titres dont le REAC est analysé et les liens validés apparaissent ici.</p>
+    <p class="hint">Seuls les titres validés dans kompBuffer apparaissent ici : compétences prêtes et volume validé.</p>
     <form method="post" action="<?= url('/admin/session/nouvelle?etape=1') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="etape" value="1">
+        <label class="f">Source
+            <select id="kb-source-filter">
+                <option value="">Toutes les sources</option>
+                <option value="rncp">RNCP</option>
+                <option value="education_nationale">Éducation nationale</option>
+            </select>
+        </label>
         <label class="f">Titre RNCP
-            <select name="code_rncp" required>
+            <select id="kb-code-rncp" name="code_rncp" required>
                 <option value="">— choisir —</option>
                 <?php foreach ($certifications as $cert): ?>
-                    <?php $ok = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
-                    <option value="<?= e((string) $cert['numero_fiche']) ?>" <?= $ok ? '' : 'disabled' ?> <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?><?= $ok ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
+                    <?php $src = (string) ($cert['source'] ?? 'rncp'); $estProg = $src === 'education_nationale'; ?>
+                    <option value="<?= e((string) $cert['numero_fiche']) ?>" data-source="<?= e($src) ?>" <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -194,5 +201,27 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 <?php endif; ?>
 </main>
 <footer style="text-align:center;color:#9CA3AF;font-size:11px">kompBoard <?= e($kbVersion) ?></footer>
+<script>
+(function () {
+    var source = document.getElementById('kb-source-filter');
+    var titre = document.getElementById('kb-code-rncp');
+    if (!source || !titre) { return; }
+    function filtrer() {
+        var choix = source.value;
+        for (var i = 0; i < titre.options.length; i++) {
+            var option = titre.options[i];
+            if (!option.value) { continue; }
+            var ok = !choix || option.getAttribute('data-source') === choix;
+            option.hidden = !ok;
+            option.disabled = !ok;
+        }
+        if (titre.selectedOptions && titre.selectedOptions[0] && titre.selectedOptions[0].disabled) {
+            titre.value = '';
+        }
+    }
+    source.addEventListener('change', filtrer);
+    filtrer();
+})();
+</script>
 </body>
 </html>
