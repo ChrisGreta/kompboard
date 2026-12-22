@@ -126,7 +126,8 @@ final class WebRouter
                     $action = 'etiquettes';
                     $params = [$segments[1] ?? ''];
                 } elseif (($segments[2] ?? '') === 'volumes') {
-                    $controller->volumes($segments[1] ?? '');
+                    $action = 'volumes';
+                    $params = [$segments[1] ?? ''];
                 } elseif (($segments[2] ?? '') === 'activite') {
                     $action = 'activite';
                     $params = [$segments[1] ?? ''];
@@ -137,7 +138,8 @@ final class WebRouter
                     $action = 'students';
                     $params = [$segments[1] ?? ''];
                 } elseif (($segments[2] ?? '') === 'livret') {
-                    $controller->livret($segments[1] ?? '', $segments[3] ?? '');
+                    $action = 'livret';
+                    $params = [$segments[1] ?? '', $segments[3] ?? ''];
                 } else {
                     $action = 'show';
                     $params = [$segments[1] ?? ''];
@@ -155,9 +157,11 @@ final class WebRouter
                     $params = [$segments[2] ?? ''];
                 } elseif ($second === 'apercu') {
                     if (($segments[2] ?? '') === 'sortie') {
-                        $controller->apercuSortie();
+                        $action = 'apercuSortie';
+                    } else {
+                        $action = 'apercu';
+                        $params = [$segments[2] ?? ''];
                     }
-                    $controller->apercu($segments[2] ?? '');
                 } elseif ($second === 'sortie') {
                     $action = 'sortie';
                 } else {
