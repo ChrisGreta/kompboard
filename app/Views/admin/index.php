@@ -136,7 +136,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 <?php elseif ($tab === 'tableaux'): ?>
 <section class="panel">
     <h2>Nouvelle session de formation</h2>
-    <p class="sub2">Choisissez un titre du buffer : le tableau est généré depuis ses compétences, critères, savoir-faire et savoirs validés. Un même titre peut avoir plusieurs sessions.</p>
+    <p class="sub2">Choisissez un titre du buffer : le tableau est généré depuis ses compétences, critères, savoir-faire et savoirs validés. Un même titre peut avoir plusieurs sessions. Si son volume horaire a été validé dans kompBuffer, il est repris automatiquement.</p>
     <?php if (($certifications ?? []) === []): ?>
         <p class="vide">Aucun titre actif dans le buffer : vérifiez l'import RNCP de certif-buffer.</p>
     <?php else: ?>
@@ -147,7 +147,7 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <select name="code_rncp" required style="min-width:420px">
             <?php foreach ($certifications as $cert): ?>
                 <?php $complet = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
-                <option value="<?= e($cert['numero_fiche']) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?= (int) $cert['competences'] ?> competences, <?= (int) $cert['criteres'] ?> criteres, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?= $complet ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?></option>
+                <option value="<?= e($cert['numero_fiche']) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?= (int) $cert['competences'] ?> competences, <?= (int) $cert['criteres'] ?> criteres, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?= $complet ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
             <?php endforeach; ?>
         </select></label></p>
         <p><label>Nom de la session<br><input type="text" name="session_label" placeholder="Session 2026-2027" required style="width:260px"></label></p>
