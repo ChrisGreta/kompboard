@@ -71,14 +71,28 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
             <select id="kb-code-rncp" name="code_rncp" required>
                 <option value="">— choisir —</option>
                 <?php foreach ($certifications as $cert): ?>
-                    <?php $src = (string) ($cert['source'] ?? 'rncp'); $estProg = $src === 'education_nationale'; ?>
-                    <option value="<?= e((string) $cert['numero_fiche']) ?>" data-source="<?= e($src) ?>" <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
+                    <?php
+                    $src = (string) ($cert['source'] ?? 'rncp');
+                    $estProg = $src === 'education_nationale';
+                    $niveauCode = strtoupper((string) ($cert['niveau_code'] ?? ''));
+                    $niveauxCollege = ['6E' => '6ème', '5E' => '5ème', '4E' => '4ème', '3E' => '3ème'];
+                    $niveauCollege = $niveauxCollege[$niveauCode] ?? $niveauCode;
+                    $discipline = trim(explode(' - ', (string) $cert['intitule'])[0]);
+                    if (strcasecmp($discipline, 'Technologie') === 0) {
+                        $discipline = 'Technologies';
+                    }
+                    $nomSessionPropose = $estProg
+                        ? trim('Collège - ' . $niveauCollege . ($discipline !== '' ? ' - ' . $discipline : ''))
+                        : 'RNCP - ' . mb_substr((string) $cert['intitule'], 0, 80);
+                    ?>
+                    <option value="<?= e((string) $cert['numero_fiche']) ?>" data-source="<?= e($src) ?>" data-session-name="<?= e($nomSessionPropose) ?>" <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <label class="f">Nom de la session
-            <input type="text" name="session_label" placeholder="Session 2026-2027" required value="<?= e((string) ($wizard['label'] ?? '')) ?>">
-        </label>
+        <div class="actions">
+            <label class="f" style="margin:0">Début <input type="date" name="start_date" value="<?= e((string) ($wizard['start_date'] ?? '')) ?>"></label>
+            <label class="f" style="margin:0">Fin <input type="date" name="end_date" value="<?= e((string) ($wizard['end_date'] ?? '')) ?>"></label>
+        </div>
         <label class="f">Dossier
             <select name="folder_id">
                 <option value="0">Sans dossier</option>
@@ -87,10 +101,9 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
                 <?php endforeach; ?>
             </select>
         </label>
-        <div class="actions">
-            <label class="f" style="margin:0">Début <input type="date" name="start_date" value="<?= e((string) ($wizard['start_date'] ?? '')) ?>"></label>
-            <label class="f" style="margin:0">Fin <input type="date" name="end_date" value="<?= e((string) ($wizard['end_date'] ?? '')) ?>"></label>
-        </div>
+        <label class="f">Nom de la session
+            <input id="kb-session-label" type="text" name="session_label" placeholder="Nom proposé automatiquement" required value="<?= e((string) ($wizard['label'] ?? '')) ?>" autocomplete="off">
+        </label>
         <div class="actions"><button class="btn" type="submit">Continuer</button></div>
     </form>
 </section>
@@ -205,7 +218,21 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 (function () {
     var source = document.getElementById('kb-source-filter');
     var titre = document.getElementById('kb-code-rncp');
+    var nom = document.getElementById('kb-session-label');
     if (!source || !titre) { return; }
+    var derniereProposition = '';
+    function optionChoisie() {
+        return titre.selectedOptions && titre.selectedOptions[0] ? titre.selectedOptions[0] : null;
+    }
+    function proposerNom(forcer) {
+        var option = optionChoisie();
+        if (!nom || !option || !option.value) { return; }
+        var proposition = option.getAttribute('data-session-name') || '';
+        if (forcer || nom.value.trim() === '' || nom.value === derniereProposition) {
+            nom.value = proposition;
+        }
+        derniereProposition = proposition;
+    }
     function filtrer() {
         var choix = source.value;
         for (var i = 0; i < titre.options.length; i++) {
@@ -215,11 +242,14 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
             option.hidden = !ok;
             option.disabled = !ok;
         }
-        if (titre.selectedOptions && titre.selectedOptions[0] && titre.selectedOptions[0].disabled) {
+        if (optionChoisie() && optionChoisie().disabled) {
             titre.value = '';
         }
+        proposerNom(false);
     }
     source.addEventListener('change', filtrer);
+    titre.addEventListener('change', function () { proposerNom(false); });
+    proposerNom(nom && nom.value.trim() === '');
     filtrer();
 })();
 </script>
