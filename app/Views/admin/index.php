@@ -136,18 +136,24 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 <?php elseif ($tab === 'tableaux'): ?>
 <section class="panel">
     <h2>Nouvelle session de formation</h2>
-    <p class="sub2">Choisissez un titre du buffer : le tableau est généré depuis ses compétences, critères, savoir-faire et savoirs validés. Un même titre peut avoir plusieurs sessions. Si son volume horaire a été validé dans kompBuffer, il est repris automatiquement.</p>
+    <p class="sub2">Seuls les titres validés dans kompBuffer apparaissent ici : compétences prêtes et volume validé. Le tableau est généré depuis leurs compétences, critères, savoir-faire et savoirs. Un même titre peut avoir plusieurs sessions.</p>
     <?php if (($certifications ?? []) === []): ?>
-        <p class="vide">Aucun titre actif dans le buffer : vérifiez l'import RNCP de certif-buffer.</p>
+        <p class="vide">Aucune formation validée dans kompBuffer : validez d'abord ses compétences et son volume dans certif-buffer.</p>
     <?php else: ?>
     <form method="post" action="<?= url('/admin/tableaux') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="board_create">
+        <p><label>Source<br>
+        <select id="kb-source-filter" style="min-width:220px">
+            <option value="">Toutes les sources</option>
+            <option value="rncp">RNCP</option>
+            <option value="education_nationale">Éducation nationale</option>
+        </select></label></p>
         <p><label>Titre RNCP<br>
-        <select name="code_rncp" required style="min-width:420px">
+        <select id="kb-code-rncp" name="code_rncp" required style="min-width:420px">
             <?php foreach ($certifications as $cert): ?>
-                <?php $complet = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
-                <option value="<?= e($cert['numero_fiche']) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?= (int) $cert['competences'] ?> competences, <?= (int) $cert['criteres'] ?> criteres, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?= $complet ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
+                <?php $src = (string) ($cert['source'] ?? 'rncp'); $estProg = $src === 'education_nationale'; ?>
+                <option value="<?= e($cert['numero_fiche']) ?>" data-source="<?= e($src) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
             <?php endforeach; ?>
         </select></label></p>
         <p><label>Nom de la session<br><input type="text" name="session_label" placeholder="Session 2026-2027" required style="width:260px"></label></p>
@@ -166,6 +172,29 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <p><label><input type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
         <button class="btn" type="submit">Créer la session</button>
     </form>
+    <script>
+    (function () {
+        var source = document.getElementById('kb-source-filter');
+        var titre = document.getElementById('kb-code-rncp');
+        if (!source || !titre) { return; }
+        function filtrer() {
+            var choix = source.value;
+            var premier = null;
+            for (var i = 0; i < titre.options.length; i++) {
+                var option = titre.options[i];
+                var ok = !choix || option.getAttribute('data-source') === choix;
+                option.hidden = !ok;
+                option.disabled = !ok;
+                if (ok && !premier) { premier = option; }
+            }
+            if (titre.selectedOptions && titre.selectedOptions[0] && titre.selectedOptions[0].disabled && premier) {
+                titre.value = premier.value;
+            }
+        }
+        source.addEventListener('change', filtrer);
+        filtrer();
+    })();
+    </script>
     <?php endif; ?>
 </section>
 <section class="panel">
