@@ -113,6 +113,13 @@ html[data-theme="dark"] .bcard{border-color:#243147}
 html[data-theme="dark"] code{background:#182338;color:#CFE0F0}
 html[data-theme="dark"] .grp{color:#7A93A8}
 html[data-theme="dark"] footer{color:#8FA3B6}
+/* Accordéons par source et cartes de formation en mode sombre */
+html[data-theme="dark"] .srcacc,html[data-theme="dark"] .srccat{background:#131C2E;border-color:#243147}
+html[data-theme="dark"] .srcacc>summary::before,html[data-theme="dark"] .srccat>summary::before{color:#9FB0C3}
+html[data-theme="dark"] .srcacc__name,html[data-theme="dark"] .srccat__name{color:#E8EEF8}
+html[data-theme="dark"] .srcacc__detail,html[data-theme="dark"] .srccat__detail{color:#9FB0C3}
+html[data-theme="dark"] .srcacc__count,html[data-theme="dark"] .srccat__count{background:#1B2A40;color:#B9C9F5}
+html[data-theme="dark"] .bcard .m b{color:#C7D8E4}
 /* Icones d'en-tete et menu du compte */
 .kbicon{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;border:0;cursor:pointer;padding:0}
 .kbicon:hover{background:rgba(255,255,255,.28)}
