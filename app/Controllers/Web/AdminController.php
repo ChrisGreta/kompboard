@@ -149,6 +149,10 @@ final class AdminController extends BaseController
 
         $boards = Database::fetchAll(
             'SELECT b.id, b.title, b.folder_id, b.code_rncp, b.millesime, f.name AS folder_name,
+                    CASE WHEN b.code_rncp IS NULL OR b.code_rncp = \'\' THEN \'\'
+                         ELSE COALESCE((SELECT c.source FROM rncp_certification c
+                                        WHERE c.numero_fiche = b.code_rncp LIMIT 1), \'rncp\')
+                    END AS source,
                     (SELECT COUNT(*) FROM board_cards c WHERE c.board_id = b.id) AS cards,
                     (SELECT COUNT(*) FROM board_cards c JOIN board_columns col ON col.id = c.column_id
                      WHERE c.board_id = b.id AND col.is_done = 1) AS done
