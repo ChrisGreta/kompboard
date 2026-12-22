@@ -317,6 +317,13 @@ final class AdminController extends BaseController
             );
         }
 
+        if ($volume === null) {
+            $volumeBuffer = Pedagogie::certificationVolume($code);
+            if ($volumeBuffer !== null && !empty($volumeBuffer['volume_valide']) && $volumeBuffer['volume_heures'] !== null) {
+                $volume = (float) $volumeBuffer['volume_heures'];
+            }
+        }
+
         $millesime = $certification['millesime'] ?? null;
         $title = mb_substr($certification['intitule'] . ' · ' . $label, 0, 150);
 
@@ -660,13 +667,17 @@ final class AdminController extends BaseController
                     if ($plan === []) {
                         throw new \RuntimeException('Ce titre n a pas de REAC analysé dans le buffer.');
                     }
+                    $volumeBuffer = Pedagogie::certificationVolume($code);
+                    $volumeValideBuffer = ($volumeBuffer !== null && !empty($volumeBuffer['volume_valide']) && $volumeBuffer['volume_heures'] !== null)
+                        ? (float) $volumeBuffer['volume_heures']
+                        : null;
                     $wiz = [
                         'code_rncp'  => $code,
                         'label'      => $label,
                         'start_date' => trim((string) ($_POST['start_date'] ?? '')),
                         'end_date'   => trim((string) ($_POST['end_date'] ?? '')),
                         'folder_id'  => (int) ($_POST['folder_id'] ?? 0),
-                        'volume'     => null,
+                        'volume'     => $volumeValideBuffer,
                         'learners'   => '',
                         'trainers'   => [],
                     ];
@@ -743,6 +754,12 @@ final class AdminController extends BaseController
         $label = (string) $wiz['label'];
         $folderId = (int) ($wiz['folder_id'] ?? 0);
         $volume = $wiz['volume'] ?? null;
+        if ($volume === null) {
+            $volumeBuffer = Pedagogie::certificationVolume($code);
+            if ($volumeBuffer !== null && !empty($volumeBuffer['volume_valide']) && $volumeBuffer['volume_heures'] !== null) {
+                $volume = (float) $volumeBuffer['volume_heures'];
+            }
+        }
 
         $certification = Database::fetch(
             'SELECT c.numero_fiche, c.intitule,
