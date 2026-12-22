@@ -1,3 +1,8 @@
+## 0.36.12 — 22/12/2026
+- Page Formations : les formations sont rangées dans un accordéon par source, « RNCP · Titres professionnels » puis « Éducation nationale · Programmes scolaires » (et « Sans source » au besoin). Chaque en-tête indique le nombre de formations ; le premier volet est ouvert, les autres s'ouvrent au toucher. Accordéon natif, sans script.
+- Onglet Administration → Formations : mêmes accordéons par source ; les dossiers restent rappelés à l'intérieur de chaque source. Le déplacement, le renommage et la suppression d'une formation sont inchangés.
+- La source est lue sur la certification du buffer via le code de la formation ; une formation sans code reste classée « Sans source ».
+
 ## 0.36.11 — 20/12/2026
 - Les entrees du profil quittent le volet et reviennent dans le menu du compte, ouverts par
   l'avatar de l'en-tete : Mon compte, Mot de passe, Administration, Calendrier, Visite guidee
