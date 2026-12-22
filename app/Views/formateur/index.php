@@ -37,6 +37,16 @@
 .newf .plus{font-size:26px;line-height:1;color:#6D28D9}
 .newf b{font-size:15px}
 .newf span{font-size:12.5px;color:#5B21B6}
+.srccat{border:1px solid #E5E7EB;border-radius:12px;background:#fff;margin:0 0 12px;overflow:hidden}
+.srccat>summary{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;list-style:none;user-select:none;flex-wrap:wrap}
+.srccat>summary::-webkit-details-marker{display:none}
+.srccat>summary::before{content:'▸';color:#6B7280;font-size:14px;transition:transform .15s;flex:0 0 auto}
+.srccat[open]>summary::before{transform:rotate(90deg)}
+.srccat>summary:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+.srccat__name{font-size:15px;font-weight:700;color:var(--marine)}
+.srccat__detail{font-size:12px;color:#6B7280}
+.srccat__count{margin-left:auto;background:#EEF2FF;color:#3730A3;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.srccat__body{padding:0 16px 16px}
 </style>
 </head>
 <body>
@@ -51,8 +61,38 @@
 <?php if ($cards === []): ?>
     <p class="vide">Aucune formation enregistrée pour le moment.</p>
 <?php else: ?>
-<div class="grid">
-<?php foreach ($cards as $card): ?>
+<?php
+// Regroupement des formations par source, puis accordeon natif (details/summary).
+$sourceFormation = static function (string $source): array {
+    $source = strtolower(trim($source));
+    if ($source === 'education_nationale') {
+        return ['cle' => 'education_nationale', 'libelle' => 'Éducation nationale', 'detail' => 'Programmes scolaires'];
+    }
+    if ($source === 'rncp') {
+        return ['cle' => 'rncp', 'libelle' => 'RNCP', 'detail' => 'Titres professionnels'];
+    }
+    return ['cle' => 'autre', 'libelle' => 'Sans source', 'detail' => ''];
+};
+$groupesSource = [];
+foreach ($cards as $card) {
+    $src = $sourceFormation((string) ($card['board']['source'] ?? 'rncp'));
+    $groupesSource[$src['cle']]['info'] = $src;
+    $groupesSource[$src['cle']]['cards'][] = $card;
+}
+$ordreSource = ['rncp' => 0, 'education_nationale' => 1, 'autre' => 2];
+uksort($groupesSource, static fn (string $a, string $b): int => ($ordreSource[$a] ?? 9) <=> ($ordreSource[$b] ?? 9));
+$premierSource = true;
+?>
+<?php foreach ($groupesSource as $groupe): ?>
+<details class="srccat"<?= $premierSource ? ' open' : '' ?>>
+    <summary>
+        <span class="srccat__name"><?= e($groupe['info']['libelle']) ?></span>
+        <?php if ($groupe['info']['detail'] !== ''): ?><span class="srccat__detail"><?= e($groupe['info']['detail']) ?></span><?php endif; ?>
+        <span class="srccat__count"><?= count($groupe['cards']) ?> formation<?= count($groupe['cards']) > 1 ? 's' : '' ?></span>
+    </summary>
+    <div class="srccat__body">
+    <div class="grid">
+<?php foreach ($groupe['cards'] as $card): ?>
     <?php $b = $card['board']; ?>
     <a class="cardf" href="<?= url('/formateur/' . (int) $b['id']) ?>">
         <h3><?= e($b['title']) ?></h3>
@@ -98,14 +138,20 @@
         </p>
     </a>
 <?php endforeach; ?>
-    <?php if (!empty($canCreate)): ?>
+    </div>
+    </div>
+</details>
+<?php $premierSource = false; ?>
+<?php endforeach; ?>
+<?php if (!empty($canCreate)): ?>
+<div class="grid" style="margin-top:14px">
     <a class="newf" href="<?= url('/admin/session/nouvelle') ?>">
         <span class="plus">＋</span>
         <b>Nouvelle formation</b>
         <span>Nouvelle session de formation à venir : titre RNCP, volume horaire, apprenants, formateurs.</span>
     </a>
-    <?php endif; ?>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 </main>
 <footer>kompBoard <?= e($kbVersion !== '' ? $kbVersion : 'version inconnue') ?></footer>
