@@ -65,7 +65,7 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
                 <option value="">— choisir —</option>
                 <?php foreach ($certifications as $cert): ?>
                     <?php $ok = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
-                    <option value="<?= e((string) $cert['numero_fiche']) ?>" <?= $ok ? '' : 'disabled' ?> <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?><?= $ok ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?></option>
+                    <option value="<?= e((string) $cert['numero_fiche']) ?>" <?= $ok ? '' : 'disabled' ?> <?= (string) ($wizard['code_rncp'] ?? '') === (string) $cert['numero_fiche'] ? 'selected' : '' ?>><?= e((string) $cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?><?= $ok ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
@@ -91,7 +91,7 @@ td{padding:7px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
 <?php elseif ($etape === 2): ?>
 <section class="panel">
     <h2>Évaluer le temps de formation</h2>
-    <p class="hint">Le volume total est proposé à 600 h. Il peut être abaissé, par exemple à 450 h : chaque compétence est alors recalculée au prorata de son poids.</p>
+    <p class="hint">Le volume total est proposé à 600 h ; s'il a été validé dans kompBuffer, il est repris automatiquement. Il peut être abaissé, par exemple à 450 h : chaque compétence est alors recalculée au prorata de son poids.</p>
     <form method="post" action="<?= url('/admin/session/nouvelle?etape=2') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="etape" value="2">
