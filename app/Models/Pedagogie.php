@@ -728,7 +728,7 @@ final class Pedagogie
 "
                     . "WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0 AND cl.niveau_code = c.numero_fiche AND cl.type = 'savoir')"
                 : '0';
-            return "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille,
+            return "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille, c.niveau_code,
                         c.volume_heures, c.volume_mode, {$drapeau} AS volume_valide,
                         CASE WHEN {$estProgramme} THEN
                             (SELECT COUNT(*) FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche)
