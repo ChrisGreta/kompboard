@@ -67,8 +67,16 @@
                         <?php endif; ?>
                     </td>
                     <td>
-                        <?php if (!empty($fiche['pret'])): ?>
-                            prêt pour la simulation
+                        <?php if (!empty($fiche['volume_valide']) && isset($fiche['volume_heures'])): ?>
+                            <?php if ($fiche['volume_heures'] !== null): ?>
+                                <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;background:#E7F6EC;color:#1E8E3E">volume validé · <?= (int) round((float) $fiche['volume_heures']) ?> h</span>
+                            <?php else: ?>
+                                <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;background:#F3F4F6;color:#6B7280">volume validé</span>
+                            <?php endif; ?>
+                        <?php elseif (isset($fiche['volume_heures']) && $fiche['volume_heures'] !== null): ?>
+                            <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;background:#FEF0D9;color:#9A5B00">volume à valider · <?= (int) round((float) $fiche['volume_heures']) ?> h</span>
+                        <?php elseif (!empty($fiche['pret'])): ?>
+                            prêt pour le volume
                         <?php elseif (!empty($fiche['etape2']) && (int) ($fiche['liens_a_valider'] ?? 0) > 0): ?>
                             <?= (int) $fiche['liens_a_valider'] ?> lien(s) à valider
                         <?php elseif (empty($fiche['etape2'])): ?>
