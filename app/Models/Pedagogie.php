@@ -632,7 +632,8 @@ final class Pedagogie
     {
         try {
             return Database::fetchAll(
-                "SELECT c.numero_fiche, c.intitule, c.actif, c.millesime, c.source, c.famille,
+                "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille,
+                        (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' ORDER BY d.id DESC LIMIT 1) AS millesime,
                         (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS docs,
                         (SELECT COUNT(*) FROM reac_competence rc
                          JOIN reac_document d ON d.id = rc.reac_document_id
@@ -658,6 +659,7 @@ final class Pedagogie
                  ORDER BY c.numero_fiche"
             );
         } catch (\Throwable $e) {
+            error_log('KompBoard certifications : ' . $e->getMessage());
             return [];
         }
     }
