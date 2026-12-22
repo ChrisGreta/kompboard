@@ -1,3 +1,7 @@
+## 0.36.14 — 22/12/2026
+- Nouvelle session de formation : la liste des titres actifs était vide à cause d'une colonne `millesime` inexistante sur `rncp_certification` dans la requête (l'erreur était masquée). Le millésime est désormais lu sur le document REAC analysé, et le même défaut est corrigé dans les deux lectures faites à la création. Un même titre peut donc de nouveau avoir plusieurs sessions, chacune avec son propre libellé et ses propres étudiants.
+- Mode sombre : les accordéons par source et leurs cartes de formation gardaient un fond blanc et des textes sombres. Les couleurs suivent maintenant le thème, sur la page Formations comme dans Administration → Formations.
+
 ## 0.36.13 – 22/12/2026
 - Dossier de la barre latérale : un dossier comptant une formation ouvrait une page vide. Le filtre compare l'identifiant du dossier de la formation à celui du lien, mais la requête des formations ne renvoyait pas ce dossier (`folder_id`) : toutes les cartes étaient écartées. Le champ est désormais renvoyé, et « Titres professionnels - Tertiaire » affiche bien sa formation.
 - Sans changement pour l'affichage « Toutes les formations » ni pour les autres filtres.
