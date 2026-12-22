@@ -1,3 +1,7 @@
+## 0.36.13 – 22/12/2026
+- Dossier de la barre latérale : un dossier comptant une formation ouvrait une page vide. Le filtre compare l'identifiant du dossier de la formation à celui du lien, mais la requête des formations ne renvoyait pas ce dossier (`folder_id`) : toutes les cartes étaient écartées. Le champ est désormais renvoyé, et « Titres professionnels - Tertiaire » affiche bien sa formation.
+- Sans changement pour l'affichage « Toutes les formations » ni pour les autres filtres.
+
 ## 0.36.12 — 22/12/2026
 - Page Formations : les formations sont rangées dans un accordéon par source, « RNCP · Titres professionnels » puis « Éducation nationale · Programmes scolaires » (et « Sans source » au besoin). Chaque en-tête indique le nombre de formations ; le premier volet est ouvert, les autres s'ouvrent au toucher. Accordéon natif, sans script.
 - Onglet Administration → Formations : mêmes accordéons par source ; les dossiers restent rappelés à l'intérieur de chaque source. Le déplacement, le renommage et la suppression d'une formation sont inchangés.
