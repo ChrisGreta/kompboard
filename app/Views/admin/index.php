@@ -51,6 +51,17 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 .ms__opt:hover{background:#F3F4F6}
 .ms__pill{display:inline-block;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;line-height:1.5;white-space:nowrap}
 .vide{color:#6B7280;padding:10px 0;font-size:13px}
+.srcacc{border:1px solid var(--bord);border-radius:10px;background:#fff;margin:0 0 12px;overflow:hidden}
+.srcacc>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;list-style:none;user-select:none;flex-wrap:wrap}
+.srcacc>summary::-webkit-details-marker{display:none}
+.srcacc>summary::before{content:'▸';color:#6B7280;font-size:14px;transition:transform .15s;flex:0 0 auto}
+.srcacc[open]>summary::before{transform:rotate(90deg)}
+.srcacc>summary:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+.srcacc__name{font-size:14px;font-weight:700;color:var(--marine)}
+.srcacc__detail{font-size:12px;color:#6B7280}
+.srcacc__count{margin-left:auto;background:#EEF2FF;color:#3730A3;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.srcacc__body{padding:0 14px 14px}
+.srcacc__body>.grp:first-child{margin-top:10px}
 </style>
 </head>
 <body>
@@ -159,14 +170,46 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 </section>
 <section class="panel">
     <h2>Formations</h2>
-    <p class="sub2"><?= count($boards) ?> formation(s), <?= count($folders) ?> dossier(s)</p>
-    <?php if ($grouped === []): ?>
+    <p class="sub2"><?= count($boards) ?> formation(s), <?= count($folders) ?> dossier(s) · regroupées par source</p>
+    <?php if ($boards === []): ?>
         <p class="vide">Aucune formation.</p>
-    <?php endif; ?>
-    <?php foreach ($grouped as $folderName => $items): ?>
-        <div class="grp"><?= e($folderName) ?></div>
-        <div class="bcards">
-        <?php foreach ($items as $board): ?>
+    <?php else: ?>
+    <?php
+    // Accordéons par source ; les dossiers restent rappelés à l intérieur de chaque source.
+    $sourceFormation = static function (string $source): array {
+        $source = strtolower(trim($source));
+        if ($source === 'education_nationale') {
+            return ['cle' => 'education_nationale', 'libelle' => 'Éducation nationale', 'detail' => 'Programmes scolaires'];
+        }
+        if ($source === 'rncp') {
+            return ['cle' => 'rncp', 'libelle' => 'RNCP', 'detail' => 'Titres professionnels'];
+        }
+        return ['cle' => 'autre', 'libelle' => 'Sans source', 'detail' => ''];
+    };
+    $groupesSource = [];
+    foreach ($boards as $board) {
+        $src = $sourceFormation((string) ($board['source'] ?? 'rncp'));
+        $nomDossier = ($board['folder_name'] ?? '') !== '' ? (string) $board['folder_name'] : 'Sans dossier';
+        $groupesSource[$src['cle']]['info'] = $src;
+        $groupesSource[$src['cle']]['dossiers'][$nomDossier][] = $board;
+    }
+    $ordreSource = ['rncp' => 0, 'education_nationale' => 1, 'autre' => 2];
+    uksort($groupesSource, static fn (string $a, string $b): int => ($ordreSource[$a] ?? 9) <=> ($ordreSource[$b] ?? 9));
+    $premierSource = true;
+    ?>
+    <?php foreach ($groupesSource as $groupe): ?>
+        <?php $nbFormations = array_sum(array_map('count', $groupe['dossiers'])); ?>
+        <details class="srcacc"<?= $premierSource ? ' open' : '' ?>>
+            <summary>
+                <span class="srcacc__name"><?= e($groupe['info']['libelle']) ?></span>
+                <?php if ($groupe['info']['detail'] !== ''): ?><span class="srcacc__detail"><?= e($groupe['info']['detail']) ?></span><?php endif; ?>
+                <span class="srcacc__count"><?= $nbFormations ?> formation<?= $nbFormations > 1 ? 's' : '' ?></span>
+            </summary>
+            <div class="srcacc__body">
+            <?php foreach ($groupe['dossiers'] as $folderName => $items): ?>
+                <div class="grp"><?= e($folderName) ?></div>
+                <div class="bcards">
+                <?php foreach ($items as $board): ?>
             <article class="bcard">
                 <h4><?= e($board['title']) ?></h4>
                 <p class="m"><b><?= (int) $board['cards'] ?></b> carte(s) · <b><?= (int) $board['done'] ?></b> terminée(s)<?php if (($board['code_rncp'] ?? '') !== ''): ?> · <?= e($board['code_rncp']) ?><?php endif; ?></p>
@@ -208,9 +251,14 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                     </form>
                 </details>
             </article>
-        <?php endforeach; ?>
-        </div>
+                <?php endforeach; ?>
+                </div>
+            <?php endforeach; ?>
+            </div>
+        </details>
+        <?php $premierSource = false; ?>
     <?php endforeach; ?>
+    <?php endif; ?>
 </section>
 
 <?php elseif ($tab === 'maintenance'): ?>
