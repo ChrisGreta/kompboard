@@ -1,3 +1,7 @@
+## 0.36.17 — 22/12/2026
+- Nouvelle session de formation : la période (début et fin) est maintenant placée avant le nom. Un nom de session est proposé automatiquement à partir du titre choisi, par exemple « Collège - 5ème - Technologies » pour EN-TECH-5E, et reste modifiable avant la création. L assistant suit le même ordre.
+- La case « Créer malgré des liens REAC non validés » est masquée et désactivée pour les programmes d éducation nationale, qui n ont pas de liens REAC.
+
 ## 0.36.16 — 22/12/2026
 - Nouvelle session de formation et assistant : préfiltre par source (RNCP ou Éducation nationale). Seuls les titres ayant atteint le niveau validé dans kompBuffer sont proposés : volume validé et compétences prêtes, ce qui écarte les fiches sans compétences.
 - Programmes de technologie : les compteurs affichent désormais les thèmes, compétences, critères, savoir-faire et savoirs réels lus dans le programme et sa check-list, au lieu de 0 compétence et 0 critère. La création d une session depuis un programme généré est également prise en charge.
