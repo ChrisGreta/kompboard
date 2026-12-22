@@ -1,3 +1,7 @@
+## 0.36.16 — 22/12/2026
+- Nouvelle session de formation et assistant : préfiltre par source (RNCP ou Éducation nationale). Seuls les titres ayant atteint le niveau validé dans kompBuffer sont proposés : volume validé et compétences prêtes, ce qui écarte les fiches sans compétences.
+- Programmes de technologie : les compteurs affichent désormais les thèmes, compétences, critères, savoir-faire et savoirs réels lus dans le programme et sa check-list, au lieu de 0 compétence et 0 critère. La création d une session depuis un programme généré est également prise en charge.
+
 ## 0.36.15 — 22/12/2026
 - Volume horaire validé dans kompBuffer : la lecture des certifications connaît désormais volume_heures, volume_mode et volume_valide (avec repli tant que la migration 025 du buffer n est pas appliquée). La création d une session depuis un titre et l assistant « Nouvelle session » reprennent automatiquement le volume validé.
 - Les listes de titres et l écran Base tampon affichent « volume validé · X h » ou « volume à valider · X h » ; le volume prérempli reste modifiable dans l assistant.
