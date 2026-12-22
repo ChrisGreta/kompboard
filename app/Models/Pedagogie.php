@@ -615,7 +615,7 @@ final class Pedagogie
     public static function boards(): array
     {
         return Database::fetchAll(
-            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
+            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime, b.folder_id,
                     b.objectif_couverture, f.name AS folder_name,
                     CASE WHEN b.code_rncp IS NULL OR b.code_rncp = \'\' THEN \'\'
                          ELSE COALESCE((SELECT c.source FROM rncp_certification c
