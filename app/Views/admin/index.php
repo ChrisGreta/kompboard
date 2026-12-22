@@ -152,11 +152,23 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
         <p><label>Titre RNCP<br>
         <select id="kb-code-rncp" name="code_rncp" required style="min-width:420px">
             <?php foreach ($certifications as $cert): ?>
-                <?php $src = (string) ($cert['source'] ?? 'rncp'); $estProg = $src === 'education_nationale'; ?>
-                <option value="<?= e($cert['numero_fiche']) ?>" data-source="<?= e($src) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
+                <?php
+                $src = (string) ($cert['source'] ?? 'rncp');
+                $estProg = $src === 'education_nationale';
+                $niveauCode = strtoupper((string) ($cert['niveau_code'] ?? ''));
+                $niveauxCollege = ['6E' => '6ème', '5E' => '5ème', '4E' => '4ème', '3E' => '3ème'];
+                $niveauCollege = $niveauxCollege[$niveauCode] ?? $niveauCode;
+                $discipline = trim(explode(' - ', (string) $cert['intitule'])[0]);
+                if (strcasecmp($discipline, 'Technologie') === 0) {
+                    $discipline = 'Technologies';
+                }
+                $nomSessionPropose = $estProg
+                    ? trim('Collège - ' . $niveauCollege . ($discipline !== '' ? ' - ' . $discipline : ''))
+                    : 'RNCP - ' . mb_substr((string) $cert['intitule'], 0, 80);
+                ?>
+                <option value="<?= e($cert['numero_fiche']) ?>" data-source="<?= e($src) ?>" data-session-name="<?= e($nomSessionPropose) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
             <?php endforeach; ?>
         </select></label></p>
-        <p><label>Nom de la session<br><input type="text" name="session_label" placeholder="Session 2026-2027" required style="width:260px"></label></p>
         <div class="formrow">
             <label>Début <input type="date" name="start_date"></label>
             <label>Fin <input type="date" name="end_date"></label>
@@ -169,14 +181,44 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                 </select>
             </label>
         </div>
-        <p><label><input type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
+        <p><label>Nom de la session<br>
+            <input id="kb-session-label" type="text" name="session_label" placeholder="Nom proposé automatiquement" required style="width:320px" autocomplete="off"></label></p>
+        <p id="kb-force-row"><label><input id="kb-force" type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
         <button class="btn" type="submit">Créer la session</button>
     </form>
     <script>
     (function () {
         var source = document.getElementById('kb-source-filter');
         var titre = document.getElementById('kb-code-rncp');
+        var nom = document.getElementById('kb-session-label');
+        var forceRangee = document.getElementById('kb-force-row');
+        var forceCase = document.getElementById('kb-force');
         if (!source || !titre) { return; }
+        var derniereProposition = '';
+        function optionChoisie() {
+            return titre.selectedOptions && titre.selectedOptions[0] ? titre.selectedOptions[0] : null;
+        }
+        function proposerNom(forcer) {
+            var option = optionChoisie();
+            if (!nom || !option) { return; }
+            var proposition = option.getAttribute('data-session-name') || '';
+            if (forcer || nom.value.trim() === '' || nom.value === derniereProposition) {
+                nom.value = proposition;
+            }
+            derniereProposition = proposition;
+        }
+        function majForce() {
+            var option = optionChoisie();
+            var estProgramme = !!option && option.getAttribute('data-source') === 'education_nationale';
+            if (forceRangee) {
+                forceRangee.hidden = estProgramme;
+                forceRangee.style.display = estProgramme ? 'none' : '';
+            }
+            if (forceCase) {
+                forceCase.disabled = estProgramme;
+                if (estProgramme) { forceCase.checked = false; }
+            }
+        }
         function filtrer() {
             var choix = source.value;
             var premier = null;
@@ -187,12 +229,17 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                 option.disabled = !ok;
                 if (ok && !premier) { premier = option; }
             }
-            if (titre.selectedOptions && titre.selectedOptions[0] && titre.selectedOptions[0].disabled && premier) {
+            if (optionChoisie() && optionChoisie().disabled && premier) {
                 titre.value = premier.value;
             }
+            proposerNom(false);
+            majForce();
         }
         source.addEventListener('change', filtrer);
+        titre.addEventListener('change', function () { proposerNom(false); majForce(); });
+        proposerNom(true);
         filtrer();
+        majForce();
     })();
     </script>
     <?php endif; ?>
