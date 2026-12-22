@@ -271,7 +271,7 @@ final class AdminController extends BaseController
         }
 
         $certification = Database::fetch(
-            'SELECT c.numero_fiche, c.intitule,
+            'SELECT c.numero_fiche, c.intitule, c.source,
                 (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = \'parse\' ORDER BY d.id DESC LIMIT 1) AS millesime
          FROM rncp_certification c WHERE c.numero_fiche = :c LIMIT 1',
             ['c' => $code]
@@ -280,41 +280,70 @@ final class AdminController extends BaseController
             throw new \RuntimeException('Ce titre est inconnu du buffer.');
         }
 
-        $doc = Database::fetch(
-            "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
-            ['c' => $code]
-        );
-        if ($doc === null) {
-            throw new \RuntimeException('Le REAC de ce titre n est pas encore analysé dans le buffer.');
-        }
-        $docId = (int) $doc['id'];
-
-        $competences = Database::fetchAll(
-            'SELECT id, numero, libelle FROM reac_competence WHERE reac_document_id = :d ORDER BY numero',
-            ['d' => $docId]
-        );
-        if ($competences === []) {
-            throw new \RuntimeException('Aucune compétence pour ce REAC : importez les listes de contrôle avant de créer la session.');
-        }
-
-        $criteres = (int) Database::fetchColumn(
-            'SELECT COUNT(*) FROM reac_critere cr JOIN reac_competence rc ON rc.id = cr.reac_competence_id WHERE rc.reac_document_id = :d',
-            ['d' => $docId]
-        );
-        if ($criteres === 0) {
-            throw new \RuntimeException('Aucun critère de performance pour ce titre.');
-        }
-
-        $liens = (int) Database::fetchColumn(
-            "SELECT COUNT(*) FROM reac_lien l JOIN reac_competence rc ON rc.id = l.reac_competence_id
-             WHERE rc.reac_document_id = :d AND l.statut = 'valide'",
-            ['d' => $docId]
-        );
-        if ($liens < count($competences) && !Request::bool('force')) {
-            throw new \RuntimeException(
-                'Les liens REAC ne sont pas tous validés (' . $liens . '/' . count($competences)
-                . '). Terminez la validation dans le buffer, ou cochez la création forcée.'
+        $estProgramme = (string) ($certification['source'] ?? 'rncp') === 'education_nationale';
+        if ($estProgramme) {
+            $rowsCompetences = Database::fetchAll(
+                'SELECT nc.id, nc.libelle
+                 FROM rncp_competence nc
+                 JOIN rncp_bloc nb ON nb.id = nc.bloc_id
+                 WHERE nc.numero_fiche = :c AND nc.disparue = 0
+                 ORDER BY nb.ordre, nb.code, nc.ordre, nc.id',
+                ['c' => $code]
             );
+            $competences = [];
+            foreach ($rowsCompetences as $index => $row) {
+                $row['numero'] = $index + 1;
+                $competences[] = $row;
+            }
+            if ($competences === []) {
+                throw new \RuntimeException('Aucune compétence pour ce programme : générez-le dans kompBuffer.');
+            }
+            $criteres = (int) Database::fetchColumn(
+                "SELECT COUNT(*) FROM ref_checklist cl
+                 JOIN rncp_competence nc ON nc.id = cl.competence_id
+                 WHERE nc.numero_fiche = :c AND cl.niveau_code = :n AND cl.type = 'critere'",
+                ['c' => $code, 'n' => $code]
+            );
+            if ($criteres === 0) {
+                throw new \RuntimeException('Aucun critère pour ce programme : complétez sa check-list dans kompBuffer.');
+            }
+        } else {
+            $doc = Database::fetch(
+                "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
+                ['c' => $code]
+            );
+            if ($doc === null) {
+                throw new \RuntimeException('Le REAC de ce titre n est pas encore analysé dans le buffer.');
+            }
+            $docId = (int) $doc['id'];
+
+            $competences = Database::fetchAll(
+                'SELECT id, numero, libelle FROM reac_competence WHERE reac_document_id = :d ORDER BY numero',
+                ['d' => $docId]
+            );
+            if ($competences === []) {
+                throw new \RuntimeException('Aucune compétence pour ce REAC : importez les listes de contrôle avant de créer la session.');
+            }
+
+            $criteres = (int) Database::fetchColumn(
+                'SELECT COUNT(*) FROM reac_critere cr JOIN reac_competence rc ON rc.id = cr.reac_competence_id WHERE rc.reac_document_id = :d',
+                ['d' => $docId]
+            );
+            if ($criteres === 0) {
+                throw new \RuntimeException('Aucun critère de performance pour ce titre.');
+            }
+
+            $liens = (int) Database::fetchColumn(
+                "SELECT COUNT(*) FROM reac_lien l JOIN reac_competence rc ON rc.id = l.reac_competence_id
+                 WHERE rc.reac_document_id = :d AND l.statut = 'valide'",
+                ['d' => $docId]
+            );
+            if ($liens < count($competences) && !Request::bool('force')) {
+                throw new \RuntimeException(
+                    'Les liens REAC ne sont pas tous validés (' . $liens . '/' . count($competences)
+                    . '). Terminez la validation dans le buffer, ou cochez la création forcée.'
+                );
+            }
         }
 
         if ($volume === null) {
@@ -327,7 +356,7 @@ final class AdminController extends BaseController
         $millesime = $certification['millesime'] ?? null;
         $title = mb_substr($certification['intitule'] . ' · ' . $label, 0, 150);
 
-        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $competences, $millesime, $volume): void {
+        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $competences, $millesime, $volume, $estProgramme): void {
             $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
             $boardId = Database::insert('board_boards', [
                 'folder_id'   => $folderId > 0 ? $folderId : null,
@@ -366,28 +395,69 @@ final class AdminController extends BaseController
                     'competence_code' => 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
                 ]);
 
-                foreach (Database::fetchAll('SELECT id, ordre, libelle FROM reac_critere WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $critere) {
-                    Database::insert('board_card_criteria', [
-                        'card_id'  => $cardId,
-                        'label'    => mb_substr((string) $critere['libelle'], 0, 500),
-                        'position' => (int) $critere['ordre'],
-                    ]);
-                }
-                foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir_faire WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $sf) {
-                    Database::insert('board_card_items', [
-                        'card_id'    => $cardId,
-                        'item_type'  => 'savoir_faire',
-                        'label'      => mb_substr((string) $sf['libelle'], 0, 1000),
-                        'position'   => (int) $sf['ordre'],
-                    ]);
-                }
-                foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $savoir) {
-                    Database::insert('board_card_items', [
-                        'card_id'    => $cardId,
-                        'item_type'  => 'savoir',
-                        'label'      => mb_substr((string) $savoir['libelle'], 0, 1000),
-                        'position'   => (int) $savoir['ordre'],
-                    ]);
+                if ($estProgramme) {
+                    foreach (Database::fetchAll(
+                        "SELECT ordre, libelle FROM ref_checklist
+                         WHERE competence_id = :c AND niveau_code = :n AND type = 'critere'
+                         ORDER BY ordre, id",
+                        ['c' => (int) $competence['id'], 'n' => $code]
+                    ) as $critere) {
+                        Database::insert('board_card_criteria', [
+                            'card_id'  => $cardId,
+                            'label'    => mb_substr((string) $critere['libelle'], 0, 500),
+                            'position' => (int) $critere['ordre'],
+                        ]);
+                    }
+                    foreach (Database::fetchAll(
+                        "SELECT ordre, libelle FROM ref_checklist
+                         WHERE competence_id = :c AND niveau_code = :n AND type = 'savoir_faire'
+                         ORDER BY ordre, id",
+                        ['c' => (int) $competence['id'], 'n' => $code]
+                    ) as $sf) {
+                        Database::insert('board_card_items', [
+                            'card_id'    => $cardId,
+                            'item_type'  => 'savoir_faire',
+                            'label'      => mb_substr((string) $sf['libelle'], 0, 1000),
+                            'position'   => (int) $sf['ordre'],
+                        ]);
+                    }
+                    foreach (Database::fetchAll(
+                        "SELECT ordre, libelle FROM ref_checklist
+                         WHERE competence_id = :c AND niveau_code = :n AND type = 'savoir'
+                         ORDER BY ordre, id",
+                        ['c' => (int) $competence['id'], 'n' => $code]
+                    ) as $savoir) {
+                        Database::insert('board_card_items', [
+                            'card_id'    => $cardId,
+                            'item_type'  => 'savoir',
+                            'label'      => mb_substr((string) $savoir['libelle'], 0, 1000),
+                            'position'   => (int) $savoir['ordre'],
+                        ]);
+                    }
+                } else {
+                    foreach (Database::fetchAll('SELECT id, ordre, libelle FROM reac_critere WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $critere) {
+                        Database::insert('board_card_criteria', [
+                            'card_id'  => $cardId,
+                            'label'    => mb_substr((string) $critere['libelle'], 0, 500),
+                            'position' => (int) $critere['ordre'],
+                        ]);
+                    }
+                    foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir_faire WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $sf) {
+                        Database::insert('board_card_items', [
+                            'card_id'    => $cardId,
+                            'item_type'  => 'savoir_faire',
+                            'label'      => mb_substr((string) $sf['libelle'], 0, 1000),
+                            'position'   => (int) $sf['ordre'],
+                        ]);
+                    }
+                    foreach (Database::fetchAll('SELECT ordre, libelle FROM reac_savoir WHERE reac_competence_id = :c ORDER BY ordre, id', ['c' => (int) $competence['id']]) as $savoir) {
+                        Database::insert('board_card_items', [
+                            'card_id'    => $cardId,
+                            'item_type'  => 'savoir',
+                            'label'      => mb_substr((string) $savoir['libelle'], 0, 1000),
+                            'position'   => (int) $savoir['ordre'],
+                        ]);
+                    }
                 }
             }
 
@@ -665,7 +735,7 @@ final class AdminController extends BaseController
                     }
                     $plan = Pedagogie::certificationPlan($code);
                     if ($plan === []) {
-                        throw new \RuntimeException('Ce titre n a pas de REAC analysé dans le buffer.');
+                        throw new \RuntimeException('Ce titre n a pas de compétences validées dans le buffer.');
                     }
                     $volumeBuffer = Pedagogie::certificationVolume($code);
                     $volumeValideBuffer = ($volumeBuffer !== null && !empty($volumeBuffer['volume_valide']) && $volumeBuffer['volume_heures'] !== null)
@@ -762,7 +832,7 @@ final class AdminController extends BaseController
         }
 
         $certification = Database::fetch(
-            'SELECT c.numero_fiche, c.intitule,
+            'SELECT c.numero_fiche, c.intitule, c.source,
                 (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = \'parse\' ORDER BY d.id DESC LIMIT 1) AS millesime
          FROM rncp_certification c WHERE c.numero_fiche = :c LIMIT 1',
             ['c' => $code]
@@ -770,6 +840,7 @@ final class AdminController extends BaseController
         if ($certification === null) {
             throw new \RuntimeException('Ce titre est inconnu du buffer.');
         }
+        $estProgramme = (string) ($certification['source'] ?? 'rncp') === 'education_nationale';
 
         $plan = Pedagogie::certificationPlan($code);
         if ($plan === []) {
@@ -792,7 +863,7 @@ final class AdminController extends BaseController
         $learners = (string) ($wiz['learners'] ?? '');
 
         $boardId = 0;
-        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $plan, $certification, $volume, $trainers, $learners, $labels, &$boardId): void {
+        Database::transaction(function () use ($title, $folderId, $code, $label, $start, $end, $plan, $certification, $volume, $trainers, $learners, $labels, $estProgramme, &$boardId): void {
             $position = (int) Database::fetchColumn('SELECT COALESCE(MAX(position), 0) + 1 FROM board_boards');
             $boardId = Database::insert('board_boards', [
                 'folder_id'   => $folderId > 0 ? $folderId : null,
@@ -844,7 +915,49 @@ final class AdminController extends BaseController
                 ]);
                 $cards[$numero] = $cardId;
 
-                if ($docId > 0) {
+                if ($estProgramme) {
+                    $competenceId = (int) ($item['source_id'] ?? 0);
+                    if ($competenceId > 0) {
+                        foreach (Database::fetchAll(
+                            "SELECT ordre, libelle FROM ref_checklist
+                             WHERE competence_id = :c AND niveau_code = :n AND type = 'critere'
+                             ORDER BY ordre, id",
+                            ['c' => $competenceId, 'n' => $code]
+                        ) as $critere) {
+                            Database::insert('board_card_criteria', [
+                                'card_id'  => $cardId,
+                                'label'    => mb_substr((string) $critere['libelle'], 0, 500),
+                                'position' => (int) $critere['ordre'],
+                            ]);
+                        }
+                        foreach (Database::fetchAll(
+                            "SELECT ordre, libelle FROM ref_checklist
+                             WHERE competence_id = :c AND niveau_code = :n AND type = 'savoir_faire'
+                             ORDER BY ordre, id",
+                            ['c' => $competenceId, 'n' => $code]
+                        ) as $sf) {
+                            Database::insert('board_card_items', [
+                                'card_id'   => $cardId,
+                                'item_type' => 'savoir_faire',
+                                'label'     => mb_substr((string) $sf['libelle'], 0, 1000),
+                                'position'  => (int) $sf['ordre'],
+                            ]);
+                        }
+                        foreach (Database::fetchAll(
+                            "SELECT ordre, libelle FROM ref_checklist
+                             WHERE competence_id = :c AND niveau_code = :n AND type = 'savoir'
+                             ORDER BY ordre, id",
+                            ['c' => $competenceId, 'n' => $code]
+                        ) as $savoir) {
+                            Database::insert('board_card_items', [
+                                'card_id'   => $cardId,
+                                'item_type' => 'savoir',
+                                'label'     => mb_substr((string) $savoir['libelle'], 0, 1000),
+                                'position'  => (int) $savoir['ordre'],
+                            ]);
+                        }
+                    }
+                } elseif ($docId > 0) {
                     $competence = Database::fetch(
                         'SELECT id FROM reac_competence WHERE reac_document_id = :d AND numero = :n LIMIT 1',
                         ['d' => $docId, 'n' => $numero]
