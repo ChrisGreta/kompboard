@@ -1,3 +1,6 @@
+## 0.36.19 — 23/12/2026
+- Renommage de l'ancienne Base tampon en kompBuffer : l'onglet d'administration, le titre de la page et les mentions du fichier de configuration portent le nom de l'application. Les routes techniques /admin/basetampon restent inchangées.
+
 ## 0.36.18 — 22/12/2026
 - Vue élève : correction du routage de l aperçu élève qui produisait une erreur interne. Le bouton d ouverture d un élève fonctionne de nouveau, ainsi que les routes formateur « volumes » et « livret » ayant le même défaut.
 
