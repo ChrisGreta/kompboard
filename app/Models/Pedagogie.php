@@ -81,6 +81,11 @@ final class Pedagogie
     /** Competences d un titre du buffer, avec leur poids et leurs etiquettes generiques. */
     public static function certificationPlan(string $code): array
     {
+        $cert = Database::fetch('SELECT source FROM rncp_certification WHERE numero_fiche = :c LIMIT 1', ['c' => $code]);
+        if ($cert !== null && (string) ($cert['source'] ?? 'rncp') === 'education_nationale') {
+            return self::certificationPlanProgramme($code);
+        }
+
         $doc = Database::fetch(
             "SELECT id FROM reac_document WHERE numero_fiche = :c AND statut = 'parse' ORDER BY id DESC LIMIT 1",
             ['c' => $code]
@@ -91,7 +96,7 @@ final class Pedagogie
         $docId = (int) $doc['id'];
 
         $rows = Database::fetchAll(
-            "SELECT rc.numero, rc.libelle,
+            "SELECT rc.id, rc.numero, rc.libelle,
                     (SELECT COUNT(*) FROM reac_critere cr WHERE cr.reac_competence_id = rc.id) AS criteria,
                     (SELECT COUNT(*) FROM reac_savoir_faire sf WHERE sf.reac_competence_id = rc.id) AS sf,
                     (SELECT COUNT(*) FROM reac_savoir sv WHERE sv.reac_competence_id = rc.id) AS savoirs
@@ -132,6 +137,7 @@ final class Pedagogie
             $numero = (int) $row['numero'];
             $plan[] = [
                 'numero'   => $numero,
+                'source_id' => (int) $row['id'],
                 'code'     => 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
                 'label'    => (string) $row['libelle'],
                 'criteria' => (int) $row['criteria'],
@@ -140,6 +146,75 @@ final class Pedagogie
                 'weight'   => $w,
                 'part'     => $total > 0 ? $w / $total : 0.0,
                 'labels'   => $labels[$numero] ?? [],
+            ];
+        }
+
+        return $plan;
+    }
+
+    /** Plan d un programme de l education nationale : themes et check-lists du buffer. */
+    private static function certificationPlanProgramme(string $code): array
+    {
+        $rows = Database::fetchAll(
+            "SELECT nc.id, nc.ordre, nc.libelle,
+                    (SELECT COUNT(*) FROM ref_checklist cl
+                     WHERE cl.competence_id = nc.id AND cl.niveau_code = :n AND cl.type = 'critere') AS criteria,
+                    (SELECT COUNT(*) FROM ref_checklist cl
+                     WHERE cl.competence_id = nc.id AND cl.niveau_code = :n AND cl.type = 'savoir_faire') AS sf,
+                    (SELECT COUNT(*) FROM ref_checklist cl
+                     WHERE cl.competence_id = nc.id AND cl.niveau_code = :n AND cl.type = 'savoir') AS savoirs
+             FROM rncp_competence nc
+             JOIN rncp_bloc nb ON nb.id = nc.bloc_id
+             WHERE nc.numero_fiche = :c AND nc.disparue = 0
+             ORDER BY nb.ordre, nb.code, nc.ordre, nc.id",
+            ['c' => $code, 'n' => $code]
+        );
+        if ($rows === []) {
+            return [];
+        }
+
+        $labels = [];
+        try {
+            foreach (Database::fetchAll(
+                'SELECT nc.id, et.libelle
+                 FROM rncp_competence nc
+                 JOIN ref_competence_etiquette ce ON ce.competence_id = nc.id
+                 JOIN ref_etiquette et ON et.id = ce.etiquette_id AND et.actif = 1
+                 WHERE nc.numero_fiche = :c AND nc.disparue = 0
+                 ORDER BY et.libelle',
+                ['c' => $code]
+            ) as $link) {
+                $labels[(int) $link['id']][] = (string) $link['libelle'];
+            }
+        } catch (\Throwable $ignored) {
+            $labels = [];
+        }
+
+        $total = 0.0;
+        foreach ($rows as $row) {
+            $w = (float) ((int) $row['criteria'] + (int) $row['sf'] + (int) $row['savoirs']);
+            $total += $w > 0 ? $w : 1.0;
+        }
+
+        $plan = [];
+        $numero = 0;
+        foreach ($rows as $row) {
+            $numero++;
+            $w = (float) ((int) $row['criteria'] + (int) $row['sf'] + (int) $row['savoirs']);
+            if ($w <= 0) {
+                $w = 1.0;
+            }
+            $plan[] = [
+                'numero'   => $numero,
+                'source_id' => (int) $row['id'],
+                'code'     => 'CP' . str_pad((string) $numero, 2, '0', STR_PAD_LEFT),
+                'label'    => (string) $row['libelle'],
+                'criteria' => (int) $row['criteria'],
+                'sf'       => (int) $row['sf'],
+                'savoirs'  => (int) $row['savoirs'],
+                'weight'   => $w,
+                'part'     => $total > 0 ? $w / $total : 0.0,
+                'labels'   => $labels[(int) $row['id']] ?? [],
             ];
         }
 
@@ -615,8 +690,12 @@ final class Pedagogie
     public static function boards(): array
     {
         return Database::fetchAll(
-            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime,
-                    b.objectif_couverture, f.name AS folder_name
+            'SELECT b.id, b.title, b.description, b.code_rncp, b.code_titre, b.millesime, b.folder_id,
+                    b.objectif_couverture, f.name AS folder_name,
+                    CASE WHEN b.code_rncp IS NULL OR b.code_rncp = \'\' THEN \'\'
+                         ELSE COALESCE((SELECT c.source FROM rncp_certification c
+                                        WHERE c.numero_fiche = b.code_rncp LIMIT 1), \'rncp\')
+                    END AS source
              FROM board_boards b
              LEFT JOIN board_folders f ON f.id = b.folder_id
              ORDER BY f.position, f.name, b.title'
@@ -626,36 +705,138 @@ final class Pedagogie
     /** Titres du buffer, avec leur avancement REAC et leurs liens valides. */
     public static function certifications(): array
     {
-        try {
-            return Database::fetchAll(
-                "SELECT c.numero_fiche, c.intitule, c.actif, c.millesime,
-                        (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS docs,
-                        (SELECT COUNT(*) FROM reac_competence rc
-                         JOIN reac_document d ON d.id = rc.reac_document_id
-                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS competences,
-                        (SELECT COUNT(*) FROM reac_critere cr
-                         JOIN reac_competence rc ON rc.id = cr.reac_competence_id
-                         JOIN reac_document d ON d.id = rc.reac_document_id
-                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS criteres,
-                        (SELECT COUNT(*) FROM reac_savoir_faire sf
-                         JOIN reac_competence rc ON rc.id = sf.reac_competence_id
-                         JOIN reac_document d ON d.id = rc.reac_document_id
-                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS savoir_faire,
-                        (SELECT COUNT(*) FROM reac_savoir s
-                         JOIN reac_competence rc ON rc.id = s.reac_competence_id
-                         JOIN reac_document d ON d.id = rc.reac_document_id
-                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse') AS savoirs,
-                        (SELECT COUNT(*) FROM reac_lien l
-                         JOIN reac_competence rc ON rc.id = l.reac_competence_id
-                         JOIN reac_document d ON d.id = rc.reac_document_id
-                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' AND l.statut = 'valide') AS liens
+        $sql = static function (string $drapeau, bool $avecChecklist = true): string {
+            $estProgramme = "c.source = 'education_nationale'";
+            $crit = $avecChecklist
+                ? "(SELECT COUNT(*) FROM ref_checklist cl
+"
+                    . "JOIN rncp_competence rc ON rc.id = cl.competence_id
+"
+                    . "WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0 AND cl.niveau_code = c.numero_fiche AND cl.type = 'critere')"
+                : '0';
+            $sf = $avecChecklist
+                ? "(SELECT COUNT(*) FROM ref_checklist cl
+"
+                    . "JOIN rncp_competence rc ON rc.id = cl.competence_id
+"
+                    . "WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0 AND cl.niveau_code = c.numero_fiche AND cl.type = 'savoir_faire')"
+                : '0';
+            $sav = $avecChecklist
+                ? "(SELECT COUNT(*) FROM ref_checklist cl
+"
+                    . "JOIN rncp_competence rc ON rc.id = cl.competence_id
+"
+                    . "WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0 AND cl.niveau_code = c.numero_fiche AND cl.type = 'savoir')"
+                : '0';
+            return "SELECT c.numero_fiche, c.intitule, c.actif, c.source, c.famille, c.niveau_code,
+                        c.volume_heures, c.volume_mode, {$drapeau} AS volume_valide,
+                        CASE WHEN {$estProgramme} THEN
+                            (SELECT COUNT(*) FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche)
+                        ELSE 0 END AS blocs,
+                        CASE WHEN {$estProgramme} THEN NULL ELSE
+                            (SELECT d.millesime FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' ORDER BY d.id DESC LIMIT 1)
+                        END AS millesime,
+                        CASE WHEN {$estProgramme} THEN 0 ELSE
+                            (SELECT COUNT(*) FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                        END AS docs,
+                        CASE WHEN {$estProgramme} THEN
+                            (SELECT COUNT(*) FROM rncp_competence rc WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0)
+                        ELSE
+                            (SELECT COUNT(*) FROM reac_competence rc
+                             JOIN reac_document d ON d.id = rc.reac_document_id
+                             WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                        END AS competences,
+                        CASE WHEN {$estProgramme} THEN {$crit} ELSE
+                            (SELECT COUNT(*) FROM reac_critere cr
+                             JOIN reac_competence rc ON rc.id = cr.reac_competence_id
+                             JOIN reac_document d ON d.id = rc.reac_document_id
+                             WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                        END AS criteres,
+                        CASE WHEN {$estProgramme} THEN {$sf} ELSE
+                            (SELECT COUNT(*) FROM reac_savoir_faire sf
+                             JOIN reac_competence rc ON rc.id = sf.reac_competence_id
+                             JOIN reac_document d ON d.id = rc.reac_document_id
+                             WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                        END AS savoir_faire,
+                        CASE WHEN {$estProgramme} THEN {$sav} ELSE
+                            (SELECT COUNT(*) FROM reac_savoir s
+                             JOIN reac_competence rc ON rc.id = s.reac_competence_id
+                             JOIN reac_document d ON d.id = rc.reac_document_id
+                             WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                        END AS savoirs,
+                        CASE WHEN {$estProgramme} THEN 0 ELSE
+                            (SELECT COUNT(*) FROM reac_lien l
+                             JOIN reac_competence rc ON rc.id = l.reac_competence_id
+                             JOIN reac_document d ON d.id = rc.reac_document_id
+                             WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' AND l.statut = 'valide')
+                        END AS liens
                  FROM rncp_certification c
                  WHERE c.actif = 'ACTIVE'
-                 ORDER BY c.numero_fiche"
-            );
+                   AND {$drapeau} = 1
+                   AND (
+                        ({$estProgramme}
+                         AND EXISTS (SELECT 1 FROM rncp_bloc b WHERE b.numero_fiche = c.numero_fiche)
+                         AND EXISTS (SELECT 1 FROM rncp_competence rc WHERE rc.numero_fiche = c.numero_fiche AND rc.disparue = 0))
+                        OR
+                        (COALESCE(c.source, 'rncp') <> 'education_nationale'
+                         AND EXISTS (SELECT 1 FROM reac_document d WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                         AND EXISTS (SELECT 1 FROM reac_competence rc
+                                     JOIN reac_document d ON d.id = rc.reac_document_id
+                                     WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                         AND EXISTS (SELECT 1 FROM reac_critere cr
+                                     JOIN reac_competence rc ON rc.id = cr.reac_competence_id
+                                     JOIN reac_document d ON d.id = rc.reac_document_id
+                                     WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse')
+                         AND NOT EXISTS (SELECT 1 FROM reac_lien l
+                                         JOIN reac_competence rc ON rc.id = l.reac_competence_id
+                                         JOIN reac_document d ON d.id = rc.reac_document_id
+                                         WHERE d.numero_fiche = c.numero_fiche AND d.statut = 'parse' AND l.statut <> 'valide'))
+                   )
+                 ORDER BY (c.source = 'education_nationale'), c.numero_fiche";
+        };
+        try {
+            return Database::fetchAll($sql('c.volume_valide'));
         } catch (\Throwable $e) {
+            if (str_contains($e->getMessage(), 'volume_valide')) {
+                try {
+                    return Database::fetchAll($sql('0'));
+                } catch (\Throwable $e2) {
+                    error_log('KompBoard certifications : ' . $e2->getMessage());
+                    return [];
+                }
+            }
+            if (str_contains($e->getMessage(), 'ref_checklist')) {
+                try {
+                    return Database::fetchAll($sql('c.volume_valide', false));
+                } catch (\Throwable $e3) {
+                    error_log('KompBoard certifications : ' . $e3->getMessage());
+                    return [];
+                }
+            }
+            error_log('KompBoard certifications : ' . $e->getMessage());
             return [];
         }
+    }
+
+    /** Volume horaire du buffer : retourne aussi l etat de validation s il est disponible. */
+    public static function certificationVolume(string $code): ?array
+    {
+        try {
+            $row = Database::fetch(
+                'SELECT volume_heures, volume_mode, volume_valide FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+                ['c' => $code]
+            );
+        } catch (\Throwable $e) {
+            try {
+                $row = Database::fetch(
+                    'SELECT volume_heures, volume_mode, 0 AS volume_valide FROM rncp_certification WHERE numero_fiche = :c LIMIT 1',
+                    ['c' => $code]
+                );
+            } catch (\Throwable $e2) {
+                return null;
+            }
+        }
+        return $row === null ? null : $row;
     }
 
     /** Sessions enregistrees, par tableau. */

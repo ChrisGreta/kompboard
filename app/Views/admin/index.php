@@ -51,6 +51,17 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 .ms__opt:hover{background:#F3F4F6}
 .ms__pill{display:inline-block;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;line-height:1.5;white-space:nowrap}
 .vide{color:#6B7280;padding:10px 0;font-size:13px}
+.srcacc{border:1px solid var(--bord);border-radius:10px;background:#fff;margin:0 0 12px;overflow:hidden}
+.srcacc>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;list-style:none;user-select:none;flex-wrap:wrap}
+.srcacc>summary::-webkit-details-marker{display:none}
+.srcacc>summary::before{content:'▸';color:#6B7280;font-size:14px;transition:transform .15s;flex:0 0 auto}
+.srcacc[open]>summary::before{transform:rotate(90deg)}
+.srcacc>summary:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+.srcacc__name{font-size:14px;font-weight:700;color:var(--marine)}
+.srcacc__detail{font-size:12px;color:#6B7280}
+.srcacc__count{margin-left:auto;background:#EEF2FF;color:#3730A3;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.srcacc__body{padding:0 14px 14px}
+.srcacc__body>.grp:first-child{margin-top:10px}
 </style>
 </head>
 <body>
@@ -125,21 +136,39 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
 <?php elseif ($tab === 'tableaux'): ?>
 <section class="panel">
     <h2>Nouvelle session de formation</h2>
-    <p class="sub2">Choisissez un titre du buffer : le tableau est généré depuis ses compétences, critères, savoir-faire et savoirs validés. Un même titre peut avoir plusieurs sessions.</p>
+    <p class="sub2">Seuls les titres validés dans kompBuffer apparaissent ici : compétences prêtes et volume validé. Le tableau est généré depuis leurs compétences, critères, savoir-faire et savoirs. Un même titre peut avoir plusieurs sessions.</p>
     <?php if (($certifications ?? []) === []): ?>
-        <p class="vide">Aucun titre actif dans le buffer : vérifiez l'import RNCP de certif-buffer.</p>
+        <p class="vide">Aucune formation validée dans kompBuffer : validez d'abord ses compétences et son volume dans certif-buffer.</p>
     <?php else: ?>
     <form method="post" action="<?= url('/admin/tableaux') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="board_create">
+        <p><label>Source<br>
+        <select id="kb-source-filter" style="min-width:220px">
+            <option value="">Toutes les sources</option>
+            <option value="rncp">RNCP</option>
+            <option value="education_nationale">Éducation nationale</option>
+        </select></label></p>
         <p><label>Titre RNCP<br>
-        <select name="code_rncp" required style="min-width:420px">
+        <select id="kb-code-rncp" name="code_rncp" required style="min-width:420px">
             <?php foreach ($certifications as $cert): ?>
-                <?php $complet = (int) $cert['competences'] > 0 && (int) $cert['criteres'] > 0 && (int) $cert['liens'] >= (int) $cert['competences']; ?>
-                <option value="<?= e($cert['numero_fiche']) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?= (int) $cert['competences'] ?> competences, <?= (int) $cert['criteres'] ?> criteres, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?= $complet ? ' · valide' : ' · liens ' . (int) $cert['liens'] . '/' . (int) $cert['competences'] ?></option>
+                <?php
+                $src = (string) ($cert['source'] ?? 'rncp');
+                $estProg = $src === 'education_nationale';
+                $niveauCode = strtoupper((string) ($cert['niveau_code'] ?? ''));
+                $niveauxCollege = ['6E' => '6ème', '5E' => '5ème', '4E' => '4ème', '3E' => '3ème'];
+                $niveauCollege = $niveauxCollege[$niveauCode] ?? $niveauCode;
+                $discipline = trim(explode(' - ', (string) $cert['intitule'])[0]);
+                if (strcasecmp($discipline, 'Technologie') === 0) {
+                    $discipline = 'Technologies';
+                }
+                $nomSessionPropose = $estProg
+                    ? trim('Collège - ' . $niveauCollege . ($discipline !== '' ? ' - ' . $discipline : ''))
+                    : 'RNCP - ' . mb_substr((string) $cert['intitule'], 0, 80);
+                ?>
+                <option value="<?= e($cert['numero_fiche']) ?>" data-source="<?= e($src) ?>" data-session-name="<?= e($nomSessionPropose) ?>"><?= e($cert['numero_fiche']) ?> · <?= e(mb_substr((string) $cert['intitule'], 0, 90)) ?> — <?php if ($estProg): ?><?= (int) ($cert['blocs'] ?? 0) ?> thèmes, <?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php else: ?><?= (int) $cert['competences'] ?> compétences, <?= (int) $cert['criteres'] ?> critères, <?= (int) $cert['savoir_faire'] ?> SF, <?= (int) $cert['savoirs'] ?> savoirs<?php endif; ?><?php if (!empty($cert['volume_valide']) && $cert['volume_heures'] !== null): ?> · volume validé <?= (int) round((float) $cert['volume_heures']) ?> h<?php endif; ?></option>
             <?php endforeach; ?>
         </select></label></p>
-        <p><label>Nom de la session<br><input type="text" name="session_label" placeholder="Session 2026-2027" required style="width:260px"></label></p>
         <div class="formrow">
             <label>Début <input type="date" name="start_date"></label>
             <label>Fin <input type="date" name="end_date"></label>
@@ -152,21 +181,111 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                 </select>
             </label>
         </div>
-        <p><label><input type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
+        <p><label>Nom de la session<br>
+            <input id="kb-session-label" type="text" name="session_label" placeholder="Nom proposé automatiquement" required style="width:320px" autocomplete="off"></label></p>
+        <p id="kb-force-row"><label><input id="kb-force" type="checkbox" name="force" value="1"> Créer malgré des liens REAC non validés</label></p>
         <button class="btn" type="submit">Créer la session</button>
     </form>
+    <script>
+    (function () {
+        var source = document.getElementById('kb-source-filter');
+        var titre = document.getElementById('kb-code-rncp');
+        var nom = document.getElementById('kb-session-label');
+        var forceRangee = document.getElementById('kb-force-row');
+        var forceCase = document.getElementById('kb-force');
+        if (!source || !titre) { return; }
+        var derniereProposition = '';
+        function optionChoisie() {
+            return titre.selectedOptions && titre.selectedOptions[0] ? titre.selectedOptions[0] : null;
+        }
+        function proposerNom(forcer) {
+            var option = optionChoisie();
+            if (!nom || !option) { return; }
+            var proposition = option.getAttribute('data-session-name') || '';
+            if (forcer || nom.value.trim() === '' || nom.value === derniereProposition) {
+                nom.value = proposition;
+            }
+            derniereProposition = proposition;
+        }
+        function majForce() {
+            var option = optionChoisie();
+            var estProgramme = !!option && option.getAttribute('data-source') === 'education_nationale';
+            if (forceRangee) {
+                forceRangee.hidden = estProgramme;
+                forceRangee.style.display = estProgramme ? 'none' : '';
+            }
+            if (forceCase) {
+                forceCase.disabled = estProgramme;
+                if (estProgramme) { forceCase.checked = false; }
+            }
+        }
+        function filtrer() {
+            var choix = source.value;
+            var premier = null;
+            for (var i = 0; i < titre.options.length; i++) {
+                var option = titre.options[i];
+                var ok = !choix || option.getAttribute('data-source') === choix;
+                option.hidden = !ok;
+                option.disabled = !ok;
+                if (ok && !premier) { premier = option; }
+            }
+            if (optionChoisie() && optionChoisie().disabled && premier) {
+                titre.value = premier.value;
+            }
+            proposerNom(false);
+            majForce();
+        }
+        source.addEventListener('change', filtrer);
+        titre.addEventListener('change', function () { proposerNom(false); majForce(); });
+        proposerNom(true);
+        filtrer();
+        majForce();
+    })();
+    </script>
     <?php endif; ?>
 </section>
 <section class="panel">
     <h2>Formations</h2>
-    <p class="sub2"><?= count($boards) ?> formation(s), <?= count($folders) ?> dossier(s)</p>
-    <?php if ($grouped === []): ?>
+    <p class="sub2"><?= count($boards) ?> formation(s), <?= count($folders) ?> dossier(s) · regroupées par source</p>
+    <?php if ($boards === []): ?>
         <p class="vide">Aucune formation.</p>
-    <?php endif; ?>
-    <?php foreach ($grouped as $folderName => $items): ?>
-        <div class="grp"><?= e($folderName) ?></div>
-        <div class="bcards">
-        <?php foreach ($items as $board): ?>
+    <?php else: ?>
+    <?php
+    // Accordéons par source ; les dossiers restent rappelés à l intérieur de chaque source.
+    $sourceFormation = static function (string $source): array {
+        $source = strtolower(trim($source));
+        if ($source === 'education_nationale') {
+            return ['cle' => 'education_nationale', 'libelle' => 'Éducation nationale', 'detail' => 'Programmes scolaires'];
+        }
+        if ($source === 'rncp') {
+            return ['cle' => 'rncp', 'libelle' => 'RNCP', 'detail' => 'Titres professionnels'];
+        }
+        return ['cle' => 'autre', 'libelle' => 'Sans source', 'detail' => ''];
+    };
+    $groupesSource = [];
+    foreach ($boards as $board) {
+        $src = $sourceFormation((string) ($board['source'] ?? 'rncp'));
+        $nomDossier = ($board['folder_name'] ?? '') !== '' ? (string) $board['folder_name'] : 'Sans dossier';
+        $groupesSource[$src['cle']]['info'] = $src;
+        $groupesSource[$src['cle']]['dossiers'][$nomDossier][] = $board;
+    }
+    $ordreSource = ['rncp' => 0, 'education_nationale' => 1, 'autre' => 2];
+    uksort($groupesSource, static fn (string $a, string $b): int => ($ordreSource[$a] ?? 9) <=> ($ordreSource[$b] ?? 9));
+    $premierSource = true;
+    ?>
+    <?php foreach ($groupesSource as $groupe): ?>
+        <?php $nbFormations = array_sum(array_map('count', $groupe['dossiers'])); ?>
+        <details class="srcacc"<?= $premierSource ? ' open' : '' ?>>
+            <summary>
+                <span class="srcacc__name"><?= e($groupe['info']['libelle']) ?></span>
+                <?php if ($groupe['info']['detail'] !== ''): ?><span class="srcacc__detail"><?= e($groupe['info']['detail']) ?></span><?php endif; ?>
+                <span class="srcacc__count"><?= $nbFormations ?> formation<?= $nbFormations > 1 ? 's' : '' ?></span>
+            </summary>
+            <div class="srcacc__body">
+            <?php foreach ($groupe['dossiers'] as $folderName => $items): ?>
+                <div class="grp"><?= e($folderName) ?></div>
+                <div class="bcards">
+                <?php foreach ($items as $board): ?>
             <article class="bcard">
                 <h4><?= e($board['title']) ?></h4>
                 <p class="m"><b><?= (int) $board['cards'] ?></b> carte(s) · <b><?= (int) $board['done'] ?></b> terminée(s)<?php if (($board['code_rncp'] ?? '') !== ''): ?> · <?= e($board['code_rncp']) ?><?php endif; ?></p>
@@ -208,9 +327,14 @@ input:focus,select:focus{outline:none;border-color:var(--violet)}
                     </form>
                 </details>
             </article>
-        <?php endforeach; ?>
-        </div>
+                <?php endforeach; ?>
+                </div>
+            <?php endforeach; ?>
+            </div>
+        </details>
+        <?php $premierSource = false; ?>
     <?php endforeach; ?>
+    <?php endif; ?>
 </section>
 
 <?php elseif ($tab === 'maintenance'): ?>

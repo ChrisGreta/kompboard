@@ -1,3 +1,34 @@
+## 0.36.19 — 23/12/2026
+- Renommage de l'ancienne Base tampon en kompBuffer : l'onglet d'administration, le titre de la page et les mentions du fichier de configuration portent le nom de l'application. Les routes techniques /admin/basetampon restent inchangées.
+
+## 0.36.18 — 22/12/2026
+- Vue élève : correction du routage de l aperçu élève qui produisait une erreur interne. Le bouton d ouverture d un élève fonctionne de nouveau, ainsi que les routes formateur « volumes » et « livret » ayant le même défaut.
+
+## 0.36.17 — 22/12/2026
+- Nouvelle session de formation : la période (début et fin) est maintenant placée avant le nom. Un nom de session est proposé automatiquement à partir du titre choisi, par exemple « Collège - 5ème - Technologies » pour EN-TECH-5E, et reste modifiable avant la création. L assistant suit le même ordre.
+- La case « Créer malgré des liens REAC non validés » est masquée et désactivée pour les programmes d éducation nationale, qui n ont pas de liens REAC.
+
+## 0.36.16 — 22/12/2026
+- Nouvelle session de formation et assistant : préfiltre par source (RNCP ou Éducation nationale). Seuls les titres ayant atteint le niveau validé dans kompBuffer sont proposés : volume validé et compétences prêtes, ce qui écarte les fiches sans compétences.
+- Programmes de technologie : les compteurs affichent désormais les thèmes, compétences, critères, savoir-faire et savoirs réels lus dans le programme et sa check-list, au lieu de 0 compétence et 0 critère. La création d une session depuis un programme généré est également prise en charge.
+
+## 0.36.15 — 22/12/2026
+- Volume horaire validé dans kompBuffer : la lecture des certifications connaît désormais volume_heures, volume_mode et volume_valide (avec repli tant que la migration 025 du buffer n est pas appliquée). La création d une session depuis un titre et l assistant « Nouvelle session » reprennent automatiquement le volume validé.
+- Les listes de titres et l écran Base tampon affichent « volume validé · X h » ou « volume à valider · X h » ; le volume prérempli reste modifiable dans l assistant.
+
+## 0.36.14 — 22/12/2026
+- Nouvelle session de formation : la liste des titres actifs était vide à cause d'une colonne `millesime` inexistante sur `rncp_certification` dans la requête (l'erreur était masquée). Le millésime est désormais lu sur le document REAC analysé, et le même défaut est corrigé dans les deux lectures faites à la création. Un même titre peut donc de nouveau avoir plusieurs sessions, chacune avec son propre libellé et ses propres étudiants.
+- Mode sombre : les accordéons par source et leurs cartes de formation gardaient un fond blanc et des textes sombres. Les couleurs suivent maintenant le thème, sur la page Formations comme dans Administration → Formations.
+
+## 0.36.13 – 22/12/2026
+- Dossier de la barre latérale : un dossier comptant une formation ouvrait une page vide. Le filtre compare l'identifiant du dossier de la formation à celui du lien, mais la requête des formations ne renvoyait pas ce dossier (`folder_id`) : toutes les cartes étaient écartées. Le champ est désormais renvoyé, et « Titres professionnels - Tertiaire » affiche bien sa formation.
+- Sans changement pour l'affichage « Toutes les formations » ni pour les autres filtres.
+
+## 0.36.12 — 22/12/2026
+- Page Formations : les formations sont rangées dans un accordéon par source, « RNCP · Titres professionnels » puis « Éducation nationale · Programmes scolaires » (et « Sans source » au besoin). Chaque en-tête indique le nombre de formations ; le premier volet est ouvert, les autres s'ouvrent au toucher. Accordéon natif, sans script.
+- Onglet Administration → Formations : mêmes accordéons par source ; les dossiers restent rappelés à l'intérieur de chaque source. Le déplacement, le renommage et la suppression d'une formation sont inchangés.
+- La source est lue sur la certification du buffer via le code de la formation ; une formation sans code reste classée « Sans source ».
+
 ## 0.36.11 — 20/12/2026
 - Les entrees du profil quittent le volet et reviennent dans le menu du compte, ouverts par
   l'avatar de l'en-tete : Mon compte, Mot de passe, Administration, Calendrier, Visite guidee
