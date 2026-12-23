@@ -9,5 +9,5 @@
     <a class="<?= ($tab ?? '') === 'users' ? 'on' : '' ?>" href="<?= url('/admin/utilisateurs') ?>">Utilisateurs</a>
     <a class="<?= ($tab ?? '') === 'maintenance' ? 'on' : '' ?>" href="<?= url('/admin/maintenance') ?>">Maintenance</a>
     <a class="<?= ($tab ?? '') === 'deploiement' ? 'on' : '' ?>" href="<?= url('/admin/deploiement') ?>">Déploiement</a>
-    <a class="tab-buffer<?= ($tab ?? '') === 'basetampon' ? ' on' : '' ?>" href="<?= url('/admin/basetampon') ?>"><span class="dot" aria-hidden="true"></span>Base tampon</a>
+    <a class="tab-buffer<?= ($tab ?? '') === 'basetampon' ? ' on' : '' ?>" href="<?= url('/admin/basetampon') ?>"><span class="dot" aria-hidden="true"></span>kompBuffer</a>
 </nav>
