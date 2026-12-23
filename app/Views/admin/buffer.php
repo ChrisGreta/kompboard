@@ -2,7 +2,7 @@
 
 <section class="panel">
     <header class="panel__head">
-        <h2>Base tampon · kompBuffer</h2>
+        <h2>kompBuffer</h2>
         <p class="panel__sub">Le référentiel se prépare dans kompBuffer ; le tableau de formation se construit ici. Le bouton ouvre kompBuffer déjà connecté, sans ressaisie de la clé.</p>
     </header>
     <p><strong>Adresse :</strong> <code><?= e($bufferUrl) ?></code></p>
@@ -16,9 +16,9 @@
         </p>
         <pre style="background:#F9FAFB;border:1px solid #E5E7EB;border-radius:10px;padding:12px;overflow:auto;font-size:12px">'buffer' =&gt; [
     'url'    =&gt; 'https://app.skills4ai.eu/certif-buffer/public',
-    'secret' =&gt; 'la même valeur que security.secret_key dans certif-buffer',
+    'secret' =&gt; 'la même valeur que security.secret_key dans kompBuffer',
 ],</pre>
-        <p class="panel__sub">La valeur attendue est celle du fichier <code>config.php</code> de certif-buffer, rubrique <code>security</code>, clé <code>secret_key</code>.</p>
+        <p class="panel__sub">La valeur attendue est celle du fichier <code>config.php</code> de kompBuffer, rubrique <code>security</code>, clé <code>secret_key</code>.</p>
     <?php endif; ?>
 </section>
 
